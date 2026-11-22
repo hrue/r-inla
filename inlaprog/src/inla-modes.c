@@ -374,8 +374,7 @@ int inla_qsample(const char *filename, const char *outfile, const char *nsamples
 
 	if (verbose) {
 		LOG_INFO_WRAPPER(fprintf(stderr, "inla_qsample: end post %.2fs\n", GMRFLib_timer() - t_ref);
-				 fprintf(stderr, "inla_qsample: total time %.2fs\n", GMRFLib_timer() - t_reff);
-		    );
+				 fprintf(stderr, "inla_qsample: total time %.2fs\n", GMRFLib_timer() - t_reff););
 	}
 
 	return 0;
@@ -395,7 +394,7 @@ int inla_qlogdet(const char *filename, const char *dfile, const char *constrfile
 
 	int nd = dM->nrow;
 	if (0) {
-		for(int i = 0; i < nd; i++) {
+		for (int i = 0; i < nd; i++) {
 			fprintf(stderr, "d[%1d] = %g\n", i, GMRFLib_matrix_get(i, 0, dM));
 		}
 	}
@@ -423,7 +422,6 @@ int inla_qlogdet(const char *filename, const char *dfile, const char *constrfile
 		GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
 	}
 
-
 	GMRFLib_openmp->max_threads_outer = GMRFLib_openmp->max_threads_nested[0] = 1;
 	GMRFLib_openmp->max_threads_inner = GMRFLib_openmp->max_threads_nested[1] = 8;
 
@@ -447,7 +445,7 @@ int inla_qlogdet(const char *filename, const char *dfile, const char *constrfile
 	GMRFLib_store_tp *store = Calloc(1, GMRFLib_store_tp);
 
 #pragma omp parallel for num_threads(1)
-	for(int i = 0; i < nd; i++) {
+	for (int i = 0; i < nd; i++) {
 		GMRFLib_dfill(graph->n, GMRFLib_matrix_get(i, 0, dM), c);
 		GMRFLib_init_problem_store(thread_id, &problem, NULL, NULL, c, NULL, graph, tab->Qfunc, tab->Qfunc_arg, constr,
 					   store, stiles_idx, NULL);
