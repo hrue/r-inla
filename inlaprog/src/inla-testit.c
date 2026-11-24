@@ -3917,10 +3917,10 @@ int testit(int argc, char **argv)
 
 		double tref[2] = { 0.0 };
 		for (int i = 0; i < m; i++) {
-			double a = GMRFLib_uniform();
+			volatile double a = GMRFLib_uniform();
 
 			tref[0] -= GMRFLib_timer();
-#       pragma omp simd
+//#       pragma omp simd
 			for (int j = 0; j < n; j++) {
 				y[j] = a;
 			}
@@ -3937,7 +3937,7 @@ int testit(int argc, char **argv)
 			}
 			Assert(ISZERO(err));
 		}
-		printf("plain:  %.4f  _fill:  %.4f\n", tref[0] / (tref[0] + tref[1]), tref[1] / (tref[0] + tref[1]));
+		printf("plain:  %.4f  _dfill:  %.4f\n", tref[0] / (tref[0] + tref[1]), tref[1] / (tref[0] + tref[1]));
 
 		int *iy = Malloc(n + ex, int);
 		int *iyy = Malloc(n + ex, int);
@@ -3947,10 +3947,10 @@ int testit(int argc, char **argv)
 
 		double treff[2] = { 0.0 };
 		for (int i = 0; i < m; i++) {
-			int ia = (int) (INT_MAX * GMRFLib_uniform());
+			volatile int ia = (int) (INT_MAX * GMRFLib_uniform());
 
 			treff[0] -= GMRFLib_timer();
-#       pragma omp simd
+//#       pragma omp simd
 			for (int j = 0; j < n; j++) {
 				iy[j] = ia;
 			}
@@ -3977,10 +3977,10 @@ int testit(int argc, char **argv)
 
 		double trefff[2] = { 0.0 };
 		for (int i = 0; i < m; i++) {
-			bool ba = (GMRFLib_uniform() > 0.5 ? true : false);
+			volatile bool ba = (GMRFLib_uniform() > 0.5 ? true : false);
 
 			trefff[0] -= GMRFLib_timer();
-#       pragma omp simd
+//#       pragma omp simd
 			for (int j = 0; j < n; j++) {
 				by[j] = ba;
 			}
