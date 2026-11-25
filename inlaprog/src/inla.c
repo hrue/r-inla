@@ -5485,12 +5485,10 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 			for (int ii = 0; ii < a->n; ii++) {
 				for (int jj = ii; jj < a->n; jj++) {
-					double dist;
-
-					dist = gsl_matrix_get(a->dist, ii, jj);
-					val = var * inla_dmatern_cf(dist, range, nu);
-					gsl_matrix_set(S, ii, jj, val);
-					gsl_matrix_set(S, jj, ii, val);
+					double dist = gsl_matrix_get(a->dist, ii, jj);
+					double val_local = var * inla_dmatern_cf(dist, range, nu);
+					gsl_matrix_set(S, ii, jj, val_local);
+					gsl_matrix_set(S, jj, ii, val_local);
 				}
 			}
 			// need a '-' as we're computing the |S| instead of |Q|.
