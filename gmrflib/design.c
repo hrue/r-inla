@@ -153,20 +153,17 @@ int GMRFLib_design_grid(GMRFLib_design_tp **design, int nhyper)
 	};
 
 	int len = (nhyper == 1 ? sizeof(w1) / sizeof(double) : sizeof(w2) / sizeof(double));
-
 	*design = Calloc(1, GMRFLib_design_tp);
 	(*design)->nfactors = nhyper;
 	(*design)->nexperiments = len;
 	(*design)->experiment = Calloc(len, double *);
 	(*design)->int_weight = Calloc(len, double);
-
 	(*design)->std_scale = GMRFLib_TRUE;
 
 	switch (nhyper) {
 	case 1:
 		for (int j = 0; j < len; j++) {
 			(*design)->experiment[j] = Calloc(nhyper, double);
-
 			Memcpy((*design)->experiment[j], x1 + j, nhyper * sizeof(double));
 			(*design)->int_weight[j] = w1[j];
 		}
@@ -174,7 +171,6 @@ int GMRFLib_design_grid(GMRFLib_design_tp **design, int nhyper)
 	case 2:
 		for (int j = 0; j < len; j++) {
 			(*design)->experiment[j] = Calloc(nhyper, double);
-
 			Memcpy((*design)->experiment[j], x2 + 2 * j, nhyper * sizeof(double));
 			(*design)->int_weight[j] = w2[j];
 		}
