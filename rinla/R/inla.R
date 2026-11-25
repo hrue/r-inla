@@ -1743,7 +1743,7 @@
                                        ))
                         }
 
-                        cov <- match(xx, levels(gp$random.spec[[r]]$values)) - 1L
+                        cov <- match(xx, levels(gp$random.spec[[r]]$values)) - 1L + inla.ifelse(nrep > 1L || ngroup > 1L, (replicate - 1L) * NG + (group - 1) * N, 0L)
                         cov[is.na(cov)] <- -1L
                         covariate[[r]] <- cov
                     } else {
