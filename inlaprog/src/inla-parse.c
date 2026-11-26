@@ -2061,8 +2061,9 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			}
 		}
 
-		Free(ds->data_observations.y);
-		Free(ds->data_observations.nb);
+		// still in use. do not free (quantile link)
+		// Free(ds->data_observations.y);
+		// Free(ds->data_observations.nb);
 	}
 		break;
 
@@ -9384,7 +9385,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	{
 		for (i = 0; i < n_data; i++) {
 			Link_param_tp *link_param = Calloc(1, Link_param_tp);
-
 			link_param->idx = i;
 			link_param->quantile = ds->data_observations.quantile;
 			link_param->Ntrial = ds->data_observations.nb[i];
