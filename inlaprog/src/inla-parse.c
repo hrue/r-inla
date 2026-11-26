@@ -18239,6 +18239,8 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		sdef->s = s;
 		sdef->cyclic = mb->f_cyclic[mb->nf];
 		sdef->log_prec_omp = log_prec;
+		GMRFLib_seasonal_setup(sdef);
+
 		GMRFLib_make_seasonal_graph(&(mb->f_graph[mb->nf]), sdef);
 		mb->f_Qfunc_arg[mb->nf] = (void *) sdef;
 

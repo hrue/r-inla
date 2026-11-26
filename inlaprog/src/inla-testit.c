@@ -7259,6 +7259,112 @@ int testit(int argc, char **argv)
 	}
 		break;
 
+	case 220: 
+	{
+		int n = atoi(args[0]);
+		int s = atoi(args[1]);
+		P(n);
+		P(s);
+
+		GMRFLib_seasonaldef_tp *sdef = Calloc(1, GMRFLib_seasonaldef_tp);
+		sdef->n = n;
+		sdef->s = s;
+		sdef->cyclic = 0;
+		sdef->log_prec_omp = NULL;
+		GMRFLib_seasonal_setup(sdef);
+		
+		GMRFLib_graph_tp *graph = NULL;
+		GMRFLib_make_seasonal_graph(&graph, sdef);
+
+		double *Q = Calloc(ISQR(n), double);
+		double *Qref = Calloc(ISQR(n), double);
+		for(int i = 0; i < n; i++){
+			Q[ i + i * n ] = GMRFLib_seasonal(0, i, i, NULL, sdef);
+			for(int jj = 0; jj < graph->nnbs[i]; jj++){
+				int j = graph->nbs[i][jj];
+				Q[ i + j * n ] = GMRFLib_seasonal(0, i, j, NULL, sdef);
+			}
+		}
+
+		for(int i = 0; i < n; i++) {
+			if (i + s <= n) {
+				for(int j = i; j < i + s; j++) {
+					for(int jj = i; jj < i + s; jj++) {
+						Qref[j + jj * n]++;
+					}
+				}
+			}
+		}
+
+		size_t nn = (size_t) n;
+		for(size_t i = 0; i < nn; i++) {
+			for(size_t j = 0; j < nn; j++) {
+				printf("%3.0f", Q[ i + j * nn ]);
+			}
+			printf("\n");
+		}
+
+		printf("Qref\n");
+		for(size_t i = 0; i < nn; i++) {
+			for(size_t j = 0; j < nn; j++) {
+				printf("%3.0f", Qref[ i + j * nn ]);
+			}
+			printf("\n");
+		}
+
+		int agree = 1;
+		for(size_t i = 0; i < nn; i++) {
+			for(size_t j = 0; j < nn; j++) {
+				agree = agree && (Q[ i + j * nn ] == Qref[ i + j * nn ]);
+			}
+		}
+		printf("Q == Qref ? %s\n", (agree ? "YES" : "NO")); 
+
+		gsl_matrix *Qm = gsl_matrix_alloc(nn, nn);
+		for (size_t j = 0; j < nn; j++) {
+			for (size_t i = 0; i < nn; i++) {
+				gsl_matrix_set(Qm, i, j, Q[i + j * nn]);
+			}
+		}
+		gsl_eigen_symmv_workspace *work = NULL;
+		gsl_matrix *U = GMRFLib_gsl_duplicate_matrix(Qm);
+		gsl_vector *S = gsl_vector_alloc(Qm->size1);
+		work = gsl_eigen_symmv_alloc(Qm->size1);
+		gsl_eigen_symmv(Qm, S, U, work);
+
+		int nz = 0;
+		for(size_t i = 0; i < nn; i++) {
+			if (ABS(gsl_vector_get(S, i)) < FLT_EPSILON) nz++;
+			printf("eigenvalue[%1zu] = %f\n", i, gsl_vector_get(S, i));
+		}
+		printf("rank-deficiancy: %d\n", nz);
+	}
+	break;
+
+	case 221: 
+	{
+		int n = atoi(args[0]);
+		int s = atoi(args[1]);
+		P(n);
+		P(s);
+
+		GMRFLib_seasonaldef_tp *sdef = Calloc(1, GMRFLib_seasonaldef_tp);
+		sdef->n = n;
+		sdef->s = s;
+		sdef->cyclic = 1;
+		sdef->log_prec_omp = NULL;
+		Assert(sdef->cyclic);
+		GMRFLib_seasonal_setup(sdef);
+		Assert(sdef->cyclic);
+		GMRFLib_graph_tp *graph = NULL;
+		GMRFLib_make_seasonal_graph(&graph, sdef);
+		Assert(sdef->cyclic);
+		GMRFLib_seasonal_scale(0, sdef);
+		Assert(sdef->cyclic);
+		P(sdef->prec_scale[0]);
+	}
+	break;
+
 	default:
 	{
 		printf("\nNo such test: %d\n", test_no);
