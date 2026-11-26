@@ -10397,6 +10397,19 @@
                     doc = "New 0-inflated nBinomial",
                     hyper = list(
                         theta1 = list(
+                            hyperid = 56420,
+                            name = "size",
+                            short.name = "size",
+                            output.name = "size for the 0nbinomial observations (1/overdispersion)",
+                            output.name.intern = "log size for the 0nbinomial observations (1/overdispersion)",
+                            initial = log(10),
+                            fixed = FALSE,
+                            prior = "pc.mgamma",
+                            param = 7,
+                            to.theta = function(x) log(x),
+                            from.theta = function(x) exp(x)
+                        ), 
+                        theta2 = list(
                             hyperid = 56421,
                             name = "beta1",
                             short.name = "beta1",
@@ -10409,7 +10422,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta2 = list(
+                        theta3 = list(
                             hyperid = 56422,
                             name = "beta2",
                             short.name = "beta2",
@@ -10422,7 +10435,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta3 = list(
+                        theta4 = list(
                             hyperid = 56423,
                             name = "beta3",
                             short.name = "beta3",
@@ -10435,7 +10448,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta4 = list(
+                        theta5 = list(
                             hyperid = 56424,
                             name = "beta4",
                             short.name = "beta4",
@@ -10448,7 +10461,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta5 = list(
+                        theta6 = list(
                             hyperid = 56425,
                             name = "beta5",
                             short.name = "beta5",
@@ -10461,7 +10474,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta6 = list(
+                        theta7 = list(
                             hyperid = 56426,
                             name = "beta6",
                             short.name = "beta6",
@@ -10474,7 +10487,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta7 = list(
+                        theta8 = list(
                             hyperid = 56427,
                             name = "beta7",
                             short.name = "beta7",
@@ -10487,7 +10500,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta8 = list(
+                        theta9 = list(
                             hyperid = 56428,
                             name = "beta8",
                             short.name = "beta8",
@@ -10500,7 +10513,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta9 = list(
+                        theta10 = list(
                             hyperid = 56429,
                             name = "beta9",
                             short.name = "beta9",
@@ -10513,7 +10526,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta10 = list(
+                        theta11 = list(
                             hyperid = 56430,
                             name = "beta10",
                             short.name = "beta10",
@@ -10538,6 +10551,19 @@
                     doc = "New 0-inflated nBinomialS",
                     hyper = list(
                         theta1 = list(
+                            hyperid = 56440,
+                            name = "size",
+                            short.name = "size",
+                            output.name = "size for the 0nbinomialS observations (1/overdispersion)",
+                            output.name.intern = "log size for the 0nbinomialS observations (1/overdispersion)",
+                            initial = log(10),
+                            fixed = FALSE,
+                            prior = "pc.mgamma",
+                            param = 7,
+                            to.theta = function(x) log(x),
+                            from.theta = function(x) exp(x)
+                        ), 
+                        theta2 = list(
                             hyperid = 56441,
                             name = "beta1",
                             short.name = "beta1",
@@ -10550,7 +10576,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta2 = list(
+                        theta3 = list(
                             hyperid = 56442,
                             name = "beta2",
                             short.name = "beta2",
@@ -10563,7 +10589,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta3 = list(
+                        theta4 = list(
                             hyperid = 56443,
                             name = "beta3",
                             short.name = "beta3",
@@ -10576,7 +10602,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta4 = list(
+                        theta5 = list(
                             hyperid = 56444,
                             name = "beta4",
                             short.name = "beta4",
@@ -10589,7 +10615,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta5 = list(
+                        theta6 = list(
                             hyperid = 56445,
                             name = "beta5",
                             short.name = "beta5",
@@ -10602,7 +10628,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta6 = list(
+                        theta7 = list(
                             hyperid = 56446,
                             name = "beta6",
                             short.name = "beta6",
@@ -10615,7 +10641,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta7 = list(
+                        theta8 = list(
                             hyperid = 56447,
                             name = "beta7",
                             short.name = "beta7",
@@ -10628,7 +10654,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta8 = list(
+                        theta9 = list(
                             hyperid = 56448,
                             name = "beta8",
                             short.name = "beta8",
@@ -10641,7 +10667,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta9 = list(
+                        theta10 = list(
                             hyperid = 56449,
                             name = "beta9",
                             short.name = "beta9",
@@ -10654,7 +10680,7 @@
                             to.theta = function(x) x,
                             from.theta = function(x) x
                         ),
-                        theta10 = list(
+                        theta11 = list(
                             hyperid = 56450,
                             name = "beta10",
                             short.name = "beta10",
@@ -13556,101 +13582,6 @@
                     link = c("default", "log"), 
                     pdf = "tpoisson"
                 ), 
-
-                iidgamma = list(
-                    doc = "(experimental)",
-                    hyper = list(
-                        theta1 = list(
-                            hyperid = 69001,
-                            name = "logshape",
-                            short.name = "shape",
-                            output.name = "Shape parameter for iid-gamma",
-                            output.name.intern = "Log shape parameter for iid-gamma",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(100, 100),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        ),
-                        theta2 = list(
-                            hyperid = 69002,
-                            name = "lograte",
-                            short.name = "rate",
-                            output.name = "Rate parameter for iid-gamma",
-                            output.name.intern = "Log rate parameter for iid-gamma",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(100, 100),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        )
-                    ),
-                    survival = FALSE,
-                    discrete = FALSE,
-                    link = c("default", "identity"),
-                    pdf = "iidgamma"
-                ),
-
-                iidlogitbeta = list(
-                    doc = "(experimental)",
-                    hyper = list(
-                        theta1 = list(
-                            hyperid = 70001,
-                            name = "log.a",
-                            short.name = "a",
-                            output.name = "a parameter for iid-beta",
-                            output.name.intern = "Log a parameter for iid-beta", 
-                            initial = 1,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(1, 1),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        ),
-                        theta2 = list(
-                            hyperid = 70002,
-                            name = "log.b",
-                            short.name = "b",
-                            output.name = "Rate parameter for iid-gamma",
-                            output.name.intern = "Log rate parameter for iid-gamma",
-                            initial = 1,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(1, 1),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        )
-                    ),
-                    survival = FALSE,
-                    discrete = FALSE,
-                    link = c("default", "logit", "loga"),
-                    pdf = "iidlogitbeta"
-                ),
-
-                loggammafrailty = list(
-                    doc = "(experimental)",
-                    hyper = list(
-                        theta = list(
-                            hyperid = 71001,
-                            name = "log precision",
-                            short.name = "prec",
-                            output.name = "precision for the gamma frailty", 
-                            output.name.intern = "log precision for the gamma frailty",
-                            initial = 4,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(1, 0.00005),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        )
-                    ),
-                    survival = FALSE,
-                    discrete = FALSE,
-                    link = c("default", "identity"),
-                    pdf = "loggammafrailty"
-                ),
 
                 logistic = list(
                     doc = "The Logistic likelihoood",

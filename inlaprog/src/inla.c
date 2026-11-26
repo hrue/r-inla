@@ -721,7 +721,8 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 				  fprintf(stderr, "\tThis binary does not know them and will IGNORE them.\n");
 				  fprintf(stderr, "\tUsually this means the R-package is newer than this binary [%s];\n",
 					  __GMRFLib_symbol_to_string(GITCOMMIT));
-				  fprintf(stderr, "\tPlease upgrade the binary with 'inla.stiles.install()'"););
+				  fprintf(stderr, "\tPlease upgrade the binary with 'inla.stiles.install()'");
+		    );
 	}
 
 	if (0) {
@@ -827,7 +828,8 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	if (need_link && !GMRFLib_gaussian_data) {
 		LOG_WARNING_WRAPPER(fprintf(stderr, "*** Warning *** You might want to consider to setting ``control.predictor=list(link=...)''\n");
 				    fprintf(stderr,
-					    "*** Warning *** otherwise the identity link will be used to compute the fitted values for NA data"););
+					    "*** Warning *** otherwise the identity link will be used to compute the fitted values for NA data");
+		    );
 	}
 
 	// register 'mb'
@@ -1879,49 +1881,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			}
 				break;
 
-			case L_IID_GAMMA:
-			{
-				if (!ds->data_fixed0) {
-					log_shape = theta[count];
-					val += PRIOR_EVAL(ds->data_prior0, &log_shape);
-					count++;
-				}
-				if (!ds->data_fixed1) {
-					double log_rate = theta[count];
-
-					val += PRIOR_EVAL(ds->data_prior1, &log_rate);
-					count++;
-				}
-			}
-				break;
-
-			case L_IID_LOGITBETA:
-			{
-				if (!ds->data_fixed0) {
-					double log_a = theta[count];
-
-					val += PRIOR_EVAL(ds->data_prior0, &log_a);
-					count++;
-				}
-				if (!ds->data_fixed1) {
-					double log_b = theta[count];
-
-					val += PRIOR_EVAL(ds->data_prior1, &log_b);
-					count++;
-				}
-			}
-				break;
-
-			case L_LOGGAMMA_FRAILTY:
-			{
-				if (!ds->data_fixed) {
-					log_precision = theta[count];
-					val += PRIOR_EVAL(ds->data_prior, &log_precision);
-					count++;
-				}
-			}
-				break;
-
 			case L_LOGISTIC:
 			{
 				if (!ds->data_fixed) {
@@ -2103,7 +2062,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			{
 				if (!ds->data_nfixed[0]) {
 					double log_size = theta[count];
-
 					val += PRIOR_EVAL(ds->data_nprior[0], &log_size);
 					count++;
 				}
@@ -7592,7 +7550,8 @@ int main(int argc, char **argv)
 								  fprintf(stderr, "*** ERROR *** Parse num.threads argument %1d: [%s]\n", ii + 1,
 									  token);
 								  fprintf(stderr, "              No 'muparser'-library in this build, so\n");
-								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n"););
+								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n");
+						    );
 						exit(1);
 					}
 				}

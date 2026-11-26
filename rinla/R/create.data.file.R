@@ -85,7 +85,6 @@
                                 "sn",
                                 "gev",
                                 "logistic",
-                                "iidgamma",
                                 "simplex",
                                 "gamma",
                                 "mgamma",
@@ -401,8 +400,8 @@
             my.stop(paste0("family:", family, ". NA's in truncation/event/lower/upper/time is not allowed"))
         }
 
-    } else if (inla.one.of(family, c("stochvol", "stochvolln", "stochvolt", "stochvolnig", "stochvolsn", "loggammafrailty",
-                                     "iidlogitbeta", "qkumar", "qloglogistic", "gp", "dgp",
+    } else if (inla.one.of(family, c("stochvol", "stochvolln", "stochvolt", "stochvolnig", "stochvolsn", 
+                                     "qkumar", "qloglogistic", "gp", "dgp",
                                      "pom", "egp", "logperiodogram"))) {
         response <- cbind(ind, y.orig)
         null.dat <- is.na(response[, 2L])

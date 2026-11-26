@@ -197,15 +197,8 @@ typedef enum {
 	L_ZEROINFLATEDPOISSON2,
 	L_ZERO_N_INFLATEDBINOMIAL2,
 	L_ZERO_N_INFLATEDBINOMIAL3,
-	L_LOGGAMMA_FRAILTY,
-	L_IID_GAMMA,
-	L_IID_LOGITBETA,
-	L_CIRCULAR_NORMAL__REMOVED,
-	L_WRAPPED_CAUCHY__REMOVED,
-	L_TEST_BINOMIAL_1__REMOVED,
 	L_SIMPLEX,
 	L_GAMMACOUNT,
-	L_SKEWNORMAL2____NO_LONGER_IN_USE,
 	L_QKUMAR,
 	L_QCONTPOISSON,					       /* DISABLED in models.R */
 	L_CENPOISSON,					       /* cencored poisson */
@@ -305,7 +298,6 @@ typedef enum {
 	F_COPY,
 	F_MEC,
 	F_MEB,
-	F_R_GENERIC________DISABLED,
 	F_SLM,
 	F_CLINEAR,					       /* constrained fixed effect */
 	F_SIGM,
@@ -715,19 +707,6 @@ typedef struct {
 	 * Log gamma frailty
 	 */
 	double **log_prec_loggamma_frailty;
-
-	/*
-	 * iid gamma 
-	 */
-	double *iid_gamma_scale;
-	double **iid_gamma_log_shape;
-	double **iid_gamma_log_rate;
-
-	/*
-	 * iid logitbeta 
-	 */
-	double **iid_logitbeta_log_a;
-	double **iid_logitbeta_log_b;
 
 	/*
 	 * Sinh-asinh
@@ -2352,11 +2331,7 @@ int loglikelihood_gompertz(int thread_id, int *lcache_idx, double *logll, double
 int loglikelihood_gompertzsurv(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_gp(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_gpoisson(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
-int loglikelihood_iid_gamma(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
-int loglikelihood_iid_logitbeta(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_inla(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
-int loglikelihood_loggamma_frailty(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf,
-				   void *arg);
 int loglikelihood_logistic(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_loglogistic(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_loglogisticsurv(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf,
@@ -2367,8 +2342,8 @@ int loglikelihood_logperiodogram(int thread_id, int *lcache_idx, double *logll, 
 int loglikelihood_mgamma(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_mgammasurv(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_mix_core(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg,
-			   int (*quadrature)(int, int *, double **, double **, int *, void *), int(*simpson)(int, int *, double **, double **,
-													     int *, void *));
+			   int (*quadrature)(int, int *, double **, double **, int *, void *), int (*simpson)(int, int *, double **, double **,
+													      int *, void *));
 int loglikelihood_mix_loggamma(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_mix_mloggamma(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_nbinomial2(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);

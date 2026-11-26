@@ -243,12 +243,13 @@ int main()
 }
 #endif
 
-void GMRFLib_SHA_Final_Fix(unsigned char *md) 
+void GMRFLib_SHA_Final_Fix(unsigned char *md)
 {
 	// since we're using this as a string in some part of the code (hash-functions). not very clever... so we need to replace
 	// '\0' with something else to ensure its interpreted as a string with length GMRFLib_SHA_DIGEST_LEN
 	for (size_t i = 0; i < GMRFLib_SHA_DIGEST_LEN; i++) {
-		if (md[i] == '\0') md[i]++;
+		if (md[i] == '\0')
+			md[i]++;
 	}
 	md[GMRFLib_SHA_DIGEST_LEN] = '\0';
 }
