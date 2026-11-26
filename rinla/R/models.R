@@ -8831,7 +8831,8 @@
                             to.theta = function(x) log(x),
                             from.theta = function(x) exp(x)
                         )
-                    )
+                    ),
+                    status = "disabled"
                 ),
                 loggamma = list(
                     ## > a = 1/inla.pc.rgamma(100000, lambda = 4.8)
@@ -8851,7 +8852,8 @@
                             to.theta = function(x) log(x),
                             from.theta = function(x) exp(x)
                         )
-                    )
+                    ), 
+                    status = "disabled"
                 ),
                 mloggamma = list(
                     ## > a = 1/inla.pc.rgamma(100000, lambda = 4.8)
@@ -8871,7 +8873,8 @@
                             to.theta = function(x) log(x),
                             from.theta = function(x) exp(x)
                         )
-                    )
+                    ), 
+                    status = "disabled"
                 )
             )
     )
@@ -18144,15 +18147,15 @@
             } else if (inla.strcasecmp(status.core, "disabled")) {
                 assign(var, TRUE, envir = envir)
                 msg <- paste("Model '", model, "' in section '", section, "' is marked as '",
-                    status, ".\n",
-                    "Usage is either not recommended and/or unsupported.\n",
-                    "Email <help@r-inla.org> for requests.\n",
+                    status, "'.\n",
+                    "  Usage is either not recommended and/or unsupported and/or need more work.\n",
+                    "  Email <help@r-inla.org> for requests.\n",
                     "\n",
                     sep = ""
                 )
                 var <- paste("enable.model.", section, ".", model, sep = "")
                 if (!(exists(var, envir = envir) && get(var, envir = envir))) {
-                    msg <- paste0(c(msg, paste(
+                    msg <- paste0(c(msg, paste0(
                         "  You can enable this model setting variable '", var,
                         "'\n  to 'TRUE' in environment inla.get.inlaEnv().\n",
                         "  If you chose to do so, you are on your own."
