@@ -38,7 +38,7 @@ unsigned char *GMRFLib_remap_sha(int *remap, int n, int nrhs)
 	GMRFLib_numa_get(NULL, &numa_node);
 	GMRFLib_SHA_IUPDATE(&numa_node, 1, c);
 	GMRFLib_SHA_Final(&c, md);
-	md[GMRFLib_SHA_DIGEST_LEN] = '\0';
+	GMRFLib_SHA_Final_Fix(md);
 
 	return (md);
 }

@@ -855,7 +855,7 @@ int GMRFLib_build_sparse_matrix_TAUCS(int thread_id, taucs_ccs_matrix **L, GMRFL
 	GMRFLib_SHA_Init(&c);
 	GMRFLib_SHA_IUPDATE(iperm, n, c);
 	GMRFLib_SHA_Final(&c, md);
-	md[GMRFLib_SHA_DIGEST_LEN] = '\0';
+	GMRFLib_SHA_Final_Fix(md);
 
 	if (fast_copy && cache->sha && cache->rowind && cache->colptr && cache->vperm2 &&
 	    (strcmp((const char *) cache->sha, (const char *) md) == 0)) {

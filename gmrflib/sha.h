@@ -64,5 +64,7 @@ void sha256_final(SHA256_CTX * ctx, uint8_t * hash);
 	}
 #       define GMRFLib_SHA_IUPDATE(_x, _len, _c) GMRFLib_SHA_UPDATE_CORE(_x, _len, int, _c)
 #       define GMRFLib_SHA_DUPDATE(_x, _len, _c) GMRFLib_SHA_UPDATE_CORE(_x, _len, double, _c)
+
+void GMRFLib_SHA_Final_Fix(unsigned char *md);
 __END_DECLS
 #endif

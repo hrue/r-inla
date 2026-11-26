@@ -2141,7 +2141,7 @@ int GMRFLib_graph_add_sha(GMRFLib_graph_tp *g)
 	}
 
 	GMRFLib_SHA_Final(&c, md);
-	md[GMRFLib_SHA_DIGEST_LEN] = '\0';
+	GMRFLib_SHA_Final_Fix(md);
 	g->sha = md;
 
 	return GMRFLib_SUCCESS;

@@ -7191,14 +7191,17 @@ int testit(int argc, char **argv)
 		GMRFLib_SHA_Init(&ctx);
 		GMRFLib_SHA_Update(&ctx, (const uint8_t *) text, strlen(text));
 		GMRFLib_SHA_Final(&ctx, buf);
+		// do not call this function, as buf is treated as string later on, so _Fix will change '\0'
+		// GMRFLib_SHA_Final_Fix(buf);
 
 #       if defined(INLA_WITH_OPENSSL)
 		printf("Use openssl depreciated functions\n");
 #       else
 		printf("Use stand-alone implementation\n");
 #       endif
+		printf("DIGEST_LEN %ld\n", GMRFLib_SHA_DIGEST_LEN);
 		printf("Result is       SHA256: ");
-		for (int i = 0; i < GMRFLib_SHA_DIGEST_LEN; i++) {
+		for (size_t i = 0; i < GMRFLib_SHA_DIGEST_LEN; i++) {
 			printf("%02x", buf[i]);
 		}
 		printf("\n");
