@@ -401,9 +401,6 @@ typedef enum {
 	LINK_PROBIT,
 	LINK_CLOGLOG,
 	LINK_LOGIT,
-	LINK_TEST1,
-	LINK_SPECIAL1,
-	LINK_SPECIAL2,					       /* exp(eta)*((1-x) + x*exp(beta)) for Poisson (JW) */
 	LINK_LOGOFFSET,
 	LINK_SSLOGIT,
 	LINK_LOGLOG,

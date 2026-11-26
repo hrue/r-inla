@@ -1533,49 +1533,6 @@ double link_sslogit(int thread_id, double x, map_arg_tp typ, void *param, double
 	return NAN;
 }
 
-double link_special2(int thread_id, double x, map_arg_tp typ, void *param, double *cov)
-{
-	/*
-	 * the link-functions calls the inverse map-function 
-	 */
-	Link_param_tp *p = NULL;
-	double beta, f;
-
-	if (!cov) {
-		char *msg = NULL;
-
-		GMRFLib_sprintf(&msg, "You need to pass the covariate to the link.model[special2] in the inla()-argument 'link.covariates'");
-		inla_error_general(msg);
-		exit(1);
-	}
-	if (cov[0] <= 0.0 || cov[0] >= 1.0) {
-		char *msg = NULL;
-
-		GMRFLib_sprintf(&msg, "The covariate to link.model[special2] must be between 0 and 1. Your is [%g].", cov[0]);
-		inla_error_general(msg);
-		exit(1);
-	}
-
-	p = (Link_param_tp *) param;
-	beta = p->beta[thread_id][0];
-	f = (1.0 - cov[0] + cov[0] * exp(beta));
-
-	switch (typ) {
-	case MAP_FORWARD:
-		return exp(x) * f;
-	case MAP_BACKWARD:
-		return log(x / f);
-	case MAP_DFORWARD:
-		return exp(x) * f;
-	case MAP_INCREASING:
-		return 1.0;
-	default:
-		abort();
-	}
-	return NAN;
-
-}
-
 double link_qpoisson(int thread_id, double x, map_arg_tp typ, void *param, double *cov)
 {
 	double shape, ret = 0.0;
@@ -1989,68 +1946,6 @@ double link_pqbinomial(int thread_id, double x, map_arg_tp typ, void *param, dou
 	}
 
 	return (ret);
-}
-
-double link_test1(int thread_id, double x, map_arg_tp typ, void *param, double *cov)
-{
-	/*
-	 * the link-functions calls the inverse map-function 
-	 */
-	Link_param_tp *p = NULL;
-	double beta;
-
-	p = (Link_param_tp *) param;
-	beta = p->beta[thread_id][0];
-
-	return map_exp(x - beta * cov[0], typ, param);
-}
-
-double link_special1(int thread_id, double x, map_arg_tp typ, void *param, double *cov)
-{
-	Link_param_tp *p = NULL;
-	int i;
-	double covariate_contribution, h = 1.0E-4, prec;
-
-	p = (Link_param_tp *) param;
-	prec = map_precision(p->log_prec[thread_id][0], MAP_FORWARD, NULL);
-	covariate_contribution = 0.0;
-	for (i = 0; i < p->order; i++) {
-		covariate_contribution += p->betas[i][thread_id][0] * cov[i];
-	}
-	Assert(!ISNAN(covariate_contribution));
-
-	switch (typ) {
-	case MAP_FORWARD:
-	{
-		return gsl_cdf_lognormal_Pinv(inla_cdf_normal(x), covariate_contribution - 0.5 / prec, 1.0 / sqrt(prec));
-	}
-		break;
-
-	case MAP_BACKWARD:
-	{
-		return GMRFLib_cdfnorm_inv(gsl_cdf_lognormal_P(x, covariate_contribution - 0.5 / prec, 1.0 / sqrt(prec)));
-	}
-		break;
-
-	case MAP_DFORWARD:
-	{
-		return (gsl_cdf_lognormal_Pinv(inla_cdf_normal(x + h), covariate_contribution - 0.5 / prec, 1.0 / sqrt(prec)) -
-			gsl_cdf_lognormal_Pinv(inla_cdf_normal(x - h), covariate_contribution - 0.5 / prec, 1.0 / sqrt(prec))) / (2.0 * h);
-	}
-		break;
-
-	case MAP_INCREASING:
-	{
-		return 1.0;
-	}
-		break;
-
-	default:
-		abort();
-	}
-
-	abort();
-	return 0.0;
 }
 
 double inla_boxcox_core(double y, double lambda)

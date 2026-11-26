@@ -9157,170 +9157,6 @@
                         )
                     ),
                     pdf = "powerlogit"
-                ),
-
-                test1 = list(
-                    doc = "A test1-link function (experimental)",
-                    hyper = list(
-                        theta = list(
-                            hyperid = 50001,
-                            name = "beta",
-                            short.name = "b",
-                            prior = "normal",
-                            param = c(0, 100),
-                            initial = 0,
-                            fixed = FALSE,
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        )
-                    ),
-                    pdf = NA
-                ),
-
-                special1 = list(
-                    doc = "A special1-link function (experimental)",
-                    hyper = list(
-                        theta1 = list(
-                            hyperid = 51001,
-                            name = "log precision",
-                            short.name = "prec",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(1, 1),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta2 = list(
-                            hyperid = 51002,
-                            name = "beta1",
-                            short.name = "beta1",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "mvnorm",
-                            param = c(0, 100),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta3 = list(
-                            hyperid = 51003,
-                            name = "beta2",
-                            short.name = "beta2",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta4 = list(
-                            hyperid = 51004,
-                            name = "beta3",
-                            short.name = "beta3",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta5 = list(
-                            hyperid = 51005,
-                            name = "beta4",
-                            short.name = "beta4",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta6 = list(
-                            hyperid = 51006,
-                            name = "beta5",
-                            short.name = "beta5",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta7 = list(
-                            hyperid = 51007,
-                            name = "beta6",
-                            short.name = "beta6",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta8 = list(
-                            hyperid = 51008,
-                            name = "beta7",
-                            short.name = "beta7",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta9 = list(
-                            hyperid = 51009,
-                            name = "beta8",
-                            short.name = "beta8",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta10 = list(
-                            hyperid = 51010,
-                            name = "beta9",
-                            short.name = "beta9",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        ),
-                        theta11 = list(
-                            hyperid = 51011,
-                            name = "beta10",
-                            short.name = "beta10",
-                            initial = 0,
-                            fixed = FALSE,
-                            prior = "none",
-                            param = numeric(0),
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        )
-                    ),
-                    pdf = NA
-                ),
-
-                special2 = list(
-                    doc = "A special2-link function (experimental)",
-                    hyper = list(
-                        theta = list(
-                            hyperid = 52001,
-                            name = "beta",
-                            short.name = "b",
-                            prior = "normal",
-                            param = c(0, 10),
-                            initial = 0,
-                            fixed = FALSE,
-                            to.theta = function(x) x,
-                            from.theta = function(x) x
-                        )
-                    ),
-                    pdf = NA
                 )
             )
     )
@@ -9427,7 +9263,7 @@
                     hyper = list(),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "logoffset", "quantile", "test1", "special1", "special2"),
+                    link = c("default", "log", "logoffset", "quantile"),
                     pdf = "poisson"
                 ),
 
@@ -9454,7 +9290,7 @@
                     hyper = list(),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "logoffset", "quantile", "test1", "special1", "special2"),
+                    link = c("default", "log", "logoffset", "quantile"),
                     pdf = "poisson"
                 ),
 
@@ -9463,7 +9299,7 @@
                     hyper = list(),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "logoffset", "test1", "special1", "special2"),
+                    link = c("default", "log", "logoffset"),
                     pdf = "cenpoisson"
                 ),
 
@@ -9472,7 +9308,7 @@
                     hyper = list(),
                     survival = FALSE,
                     discrete = TRUE,
-                    link = c("default", "log", "logoffset", "test1", "special1", "special2"),
+                    link = c("default", "log", "logoffset"),
                     pdf = "cenpoisson2"
                 ),
 

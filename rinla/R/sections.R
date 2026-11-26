@@ -323,7 +323,7 @@ inla.parse.Bmatrix.test <- function() {
     lmod <- control$control.link$model <- inla.model.validate.link.function(family, control$control.link$model)
     ord <- control$control.link$order
     cat("link.model = ", lmod, "\n", file = file, append = TRUE)
-    if (inla.one.of(lmod, c("special1"))) {
+    if (inla.one.of(lmod, c("XXXXXXXXX-not-in-use-XXXXXXXXX"))) {
         ## for these models, the argument order is required
         if (is.null(ord)) {
             stop(paste("For link-model:", lmod, ", 'order' must be specified."))

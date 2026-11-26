@@ -1370,14 +1370,8 @@ int inla_output_linkfunctions(const char *dir, inla_tp *mb)
 			fprintf(fp, "link_robit\n");
 		} else if (lf == link_sn) {
 			fprintf(fp, "link_sn\n");
-		} else if (lf == link_special1) {
-			fprintf(fp, "link_special1\n");
-		} else if (lf == link_special2) {
-			fprintf(fp, "link_special2\n");
 		} else if (lf == link_sslogit) {
 			fprintf(fp, "link_sslogit\n");
-		} else if (lf == link_test1) {
-			fprintf(fp, "link_test1\n");
 		} else if (lf == link_gev) {
 			fprintf(fp, "link_gev\n");
 		} else if (lf == link_cgev) {

@@ -2864,53 +2864,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			}
 				break;
 
-			case LINK_TEST1:
-			{
-				if (!ds->link_fixed[0]) {
-					beta = theta[count];
-					val += PRIOR_EVAL(ds->link_prior[0], &beta);
-					count++;
-				}
-			}
-				break;
-
-			case LINK_SPECIAL2:
-			{
-				if (!ds->link_fixed[0]) {
-					beta = theta[count];
-					val += PRIOR_EVAL(ds->link_prior[0], &beta);
-					count++;
-				}
-			}
-				break;
-
-			case LINK_SPECIAL1:
-			{
-				if (!ds->link_fixed[0]) {
-					log_precision = theta[count];
-					val += PRIOR_EVAL(ds->link_prior[0], &log_precision);
-					count++;
-				} else {
-					// log_precision = ds->link_parameters->log_prec[thread_id][0]; 
-				}
-
-				if (ds->link_order > 0) {
-					double *bbeta = Calloc(ds->link_order, double);
-
-					for (j = 0; j < ds->link_order; j++) {
-						if (!ds->link_fixed[j + 1]) {
-							bbeta[j] = theta[count];
-							count++;
-						} else {
-							bbeta[j] = ds->link_parameters->betas[j][thread_id][0];
-						}
-					}
-					val += PRIOR_EVAL(ds->link_prior[1], bbeta);
-					Free(bbeta);
-				}
-			}
-				break;
-
 			default:
 				GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
 			}
