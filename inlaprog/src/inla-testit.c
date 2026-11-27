@@ -3454,38 +3454,37 @@ int testit(int argc, char **argv)
 	case 117:
 	{
 		GMRFLib_sn_param_tp p;
+		// mean, stdev, skewness
+		double mom[3] = { 1.0, 3.0,  0.3 };
 
-		p.xi = GMRFLib_uniform();
-		p.omega = 1 + exp(GMRFLib_uniform() - 0.5);
-		p.alpha = 3.0 * (GMRFLib_uniform() - 0.5);
+		mom[0] = GMRFLib_uniform();
+		mom[1] = GMRFLib_uniform();
+		mom[2] = GMRFLib_uniform()/2.0;
+		
+		GMRFLib_sn_moments2par(&p, mom, mom+1, mom+2);
+		P(p.xi);
+		P(p.omega);
+		P(p.alpha);
 
-		int n = 100;
-		double mom[3];
+		double xlow = mom[0] - 6 * mom[1];
+		double xhigh = mom[0] + 6 * mom[1];
+		double dx = mom[1] / 100.0;
 
-		GMRFLib_sn_par2moments(mom, mom + 1, mom + 2, &p);
-
-		double xlow = mom[0] - 5 * mom[1];
-		double xhigh = mom[0] + 5 * mom[1];
-		double dx = mom[1] / 5.0;
-
-		n = (xhigh - xlow) / dx + 2;
-
+		int n = (xhigh - xlow) / dx + 2;
 		double *x = Calloc(n, double);
 		double *ld = Calloc(n, double);
 
 		int k = 0;
-
 		for (double xx = xlow; xx <= xhigh; xx += dx) {
 			x[k] = xx;
 			double xs = (xx - p.xi) / p.omega;
-
 			ld[k] = -0.5 * SQR(xs) + inla_logcdf_normal(p.alpha * xs);
 			k++;
 		}
 		n = k;
 
-		double std_mean = GMRFLib_uniform();
-		double std_sd = GMRFLib_uniform();
+		double std_mean = mom[0];
+		double std_sd = mom[1];
 
 		printf("std mean sd %g %g\n", std_mean, std_sd);
 		GMRFLib_density_tp *d1 = NULL, *d2 = NULL;
@@ -3497,19 +3496,22 @@ int testit(int argc, char **argv)
 			double z = xlow + GMRFLib_uniform() * (xhigh - xlow);
 			double pp = GMRFLib_uniform();
 
-			printf("z %g pp %g\n", z, pp);
-
 			double dd1, dd2;
-
 			GMRFLib_evaluate_logdensity(&dd1, z, d1);
 			GMRFLib_evaluate_logdensity(&dd2, z, d2);
-			printf("\tld %g %g\n", dd1, dd2);
+			printf("\tld z=%g %g %g\n", z, dd1, dd2);
+
+			printf("\tpp %g\n", pp);
 
 			double q1, q2;
-
 			GMRFLib_density_Pinv(&q1, pp, d1);
 			GMRFLib_density_Pinv(&q2, pp, d2);
-			printf("\tq  %g %g\n", q1, q2);
+			printf("\tPinv  %g %g\n", q1, q2);
+
+			double p1, p2;
+			GMRFLib_density_P(&p1, q1, d1);
+			GMRFLib_density_P(&p2, q2, d2);
+			printf("\tP  %g %g\n", p1, p2);
 		}
 	}
 		break;
