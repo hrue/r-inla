@@ -5140,11 +5140,9 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			 * n is the small length. yes, the total length is N=dim*n
 			 */
 			double n = (double) (mb->f_n[i] / dim);	/* YES! */
-
 			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * dim * (n - mb->f_rankdef[i])
 								   + (n - mb->f_rankdef[i]) / 2.0 * logdet));
 			val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec);
-
 			Free(theta_vec);
 		}
 			break;
@@ -5154,9 +5152,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			// this first part is just a copy from F_IID2D
 			int jj, count_ref = count;
 			int dim = 2;
-
-			Assert(dim > 0);
-
 			int nt = inla_iid_wishart_nparam(dim);
 			double log_jacobian = 0.0;
 			double *theta_vec = Calloc(nt, double);
@@ -5202,7 +5197,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			for (j = 0; j < dim; j++) {
 				for (jj = j + 1; jj < dim; jj++) {
 					double value = theta_vec[k] / sqrt(theta_vec[j] * theta_vec[jj]);
-
 					gsl_matrix_set(Q, j, jj, value);
 					gsl_matrix_set(Q, jj, j, value);
 					k++;
@@ -5214,7 +5208,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			if (count - count_ref > 0) {
 				if (nfixed) {
 					static char first = 1;
-
 					if (first) {
 						LOG_WARNING("Wishart prior is not corrected to account for %d fixed hyperparameters", nfixed);
 						first = 0;
@@ -5226,24 +5219,20 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 				 */
 				val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec) + log_jacobian;
 			}
-
 			Free(theta_vec);
 
 			for (j = 0; j < INTSLOPE_MAXTHETA; j++) {
 				if (_NOT_FIXED(f_fixed[i][k + j])) {
 					double gam = theta[count];
-
 					count++;
 					nt++;
 					val += PRIOR_EVAL(mb->f_prior[i][k + j], &gam);
 				}
 			}
-			_SET_GROUP_RHO(mb->f_ntheta[i]);
+			_SET_GROUP_RHO(nt);
 
 			inla_intslope_arg_tp *arg = (inla_intslope_arg_tp *) mb->f_Qfunc_arg_orig[i];
-
 			ngroup = mb->f_ngroup[i];
-
 			Assert(mb->f_rankdef[i] == 0);	       /* as this does not make sense if its not 0 */
 
 			logdet = GMRFLib_gsl_spd_logdet(Q) * arg->nsubject + log(arg->precision) * arg->n;
