@@ -1265,11 +1265,11 @@ int GMRFLib_idxval_find(int *id, double *val, GMRFLib_idxval_tp *h)
 
 void GMRFLib_idx_remove_duplicates(GMRFLib_idx_tp *h)
 {
+	// must already be sorted
 	if (!h)
 		return;
 
 	int j = 0;
-
 	for (int i = 1; i < h->n; i++) {
 		if (h->idx[i] > h->idx[j]) {
 			h->idx[++j] = h->idx[i];

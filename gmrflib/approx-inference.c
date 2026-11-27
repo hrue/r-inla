@@ -3737,7 +3737,7 @@ GMRFLib_gcpo_groups_tp *GMRFLib_gcpo_build(int thread_id, GMRFLib_ai_store_tp *a
 //#define NSUB 1
 		Assert(NSUB == 1 || BLOCK_SUB * NSUB == BLOCK);
 		GMRFLib_idx_tp **A_idx_block = NULL;
-		GMRFLib_idx_tp **A_idx_block_sub[NSUB] = { NULL };
+		GMRFLib_idx_tp ***A_idx_block_sub = Calloc(NSUB, GMRFLib_idx_tp **);
 
 		if (gcpo_param->min_overlap > 0) {
 			A_idx_block = Calloc(dn, GMRFLib_idx_tp *);
@@ -4213,22 +4213,22 @@ GMRFLib_gcpo_groups_tp *GMRFLib_gcpo_build(int thread_id, GMRFLib_ai_store_tp *a
 		GMRFLib_free_ai_store(local_ai_store);
 
 		if (A_idx_block) {
-			for (int i = 0; i < dn - BLOCK; i += BLOCK) {
+			for (int i = 0; i < dn; i++) {
 				GMRFLib_idx_free(A_idx_block[i]);
-				if (NSUB > 1) {
-					for (int j = 0; j < NSUB; j++) {
-						GMRFLib_idx_free(A_idx_block_sub[j][i]);
-					}
-				}
 			}
 			Free(A_idx_block);
-			if (NSUB > 1) {
-				for (int j = 0; j < NSUB; j++) {
+		}
+		if (A_idx_block_sub) {
+			for (int j = 0; j < NSUB; j++) {
+				if (A_idx_block_sub[j]) {
+					for (int i = 0; i < dn - BLOCK; i += BLOCK) {
+						GMRFLib_idx_free(A_idx_block_sub[j][i]);
+					}
 					Free(A_idx_block_sub[j]);
 				}
 			}
+			Free(A_idx_block_sub);
 		}
-
 	} else {
 		if (gcpo_param->verbose || detailed_output) {
 			printf("%s[%1d]: Use user-defined groups\n", __GMRFLib_FuncName, omp_get_thread_num());
