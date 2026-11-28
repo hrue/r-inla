@@ -1518,10 +1518,7 @@ int inla_output_detail(const char *dir, GMRFLib_density_tp **density, double *lo
 	ndiv = n / nrep;
 
 	double *d_mode = Calloc(n, double);
-
-	for (int i = 0; i < n; i++) {
-		d_mode[i] = NAN;
-	}
+	GMRFLib_dfill(n, NAN, d_mode);
 
 	ssdir = Strdup(sdir);
 	GMRFLib_sprintf(&ndir, "%s/%s", dir, ssdir);
@@ -1561,7 +1558,6 @@ int inla_output_detail(const char *dir, GMRFLib_density_tp **density, double *lo
 
 	if (modelname) {
 		char *nndir = NULL;
-
 		GMRFLib_sprintf(&nndir, "%s/%s", ndir, "MODEL");
 		FILE *fp = fopen(nndir, "w");
 
@@ -1576,7 +1572,6 @@ int inla_output_detail(const char *dir, GMRFLib_density_tp **density, double *lo
 	if (output->summary) {
 		if (inla_computed(density, n)) {
 			char *nndir = NULL;
-
 			GMRFLib_sprintf(&nndir, "%s/%s", ndir, "summary.dat");
 			Dinit_r(n, 3, nndir);
 

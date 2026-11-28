@@ -282,7 +282,6 @@ double GMRFLib_spline_eval_deriv(double x, GMRFLib_spline_tp *s)
 	// not yet implemented, I'm not sure I need this for P and Pinv
 	Assert(s->trans == GMRFLib_INTPOL_TRANS_NONE || s->trans == GMRFLib_INTPOL_TRANS_Pinv);
 	double val = 0.0;
-
 	int tnum = 0;
 
 	switch (s->cache) {
@@ -300,14 +299,12 @@ double GMRFLib_spline_eval_deriv(double x, GMRFLib_spline_tp *s)
 	}
 
 	gsl_interp_accel *acc = NULL;
-
 	if (s->accel) {
 		if (tnum >= 0 && tnum < s->cache_len) {
 			if (!(s->accel[tnum])) {
 #pragma omp critical (Name_bcc8a7f7a416bde91e4459c229fc294985c3674c)
 				if (!(s->accel[tnum])) {
 					gsl_interp_accel *ac = gsl_interp_accel_alloc();
-
 					s->accel[tnum] = ac;
 				}
 			}
@@ -319,10 +316,8 @@ double GMRFLib_spline_eval_deriv(double x, GMRFLib_spline_tp *s)
 		val = gsl_spline_eval_deriv(s->spline, TRUNCATE(x, s->xmin, s->xmax), acc);
 	} else if (s->trans == GMRFLib_INTPOL_TRANS_Pinv) {
 		double xx = GMRFLib_logit(x);
-
 		val = gsl_spline_eval_deriv(s->spline, TRUNCATE(xx, s->xmin, s->xmax), acc);
 		double em = exp(-xx);
-
 		val *= (em + 2.0 + 1.0 / em);
 	} else {
 		Assert(0 == 1);
@@ -344,7 +339,6 @@ double GMRFLib_spline_eval_deriv2(double x, GMRFLib_spline_tp *s)
 		val = NAN;
 	} else {
 		int tnum = 0;
-
 		switch (s->cache) {
 		case GMRFLib_INTPOL_CACHE_LEVEL12:
 			GMRFLib_CACHE_SET_IDX(tnum);
@@ -360,14 +354,12 @@ double GMRFLib_spline_eval_deriv2(double x, GMRFLib_spline_tp *s)
 		}
 
 		gsl_interp_accel *acc = NULL;
-
 		if (s->accel) {
 			if (tnum >= 0 && tnum < s->cache_len) {
 				if (!(s->accel[tnum])) {
 #pragma omp critical (Name_7db308fb16056e07320f9aa74e5445c74a6f298f)
 					if (!(s->accel[tnum])) {
 						gsl_interp_accel *ac = gsl_interp_accel_alloc();
-
 						s->accel[tnum] = ac;
 					}
 				}

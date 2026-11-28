@@ -6286,11 +6286,9 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			mb->transform_funcs[i]->arg = mb->predictor_invlinkfunc_arg[i];
 
 			double *cov = NULL;
-
 			if (mb->predictor_invlinkfunc_covariates && mb->predictor_invlinkfunc_covariates[i]) {
 				int ncov = mb->predictor_invlinkfunc_covariates[i]->ncol;
 				cov = Calloc(ncov, double);
-
 				GMRFLib_matrix_get_row(cov, i, mb->predictor_invlinkfunc_covariates[i]);
 			}
 			mb->transform_funcs[i]->cov = cov;     /* yes, we store a copy here */
@@ -6315,20 +6313,17 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			for (int ii = 0; ii < lc->n; ii++) {
 				i = lc->idx[ii];
 				double w = lc->weight[ii];
-
 				if (debug) {
 					printf("lc[%1d] decode [idx= %1d, weight= %.8f]\n", k, i, w);
 				}
 				if (lc->idx[ii] < mnpred) {
 					// replace this statement with a row of either pAA or A
 					GMRFLib_idxval_tp *AA = NULL;
-
 					if (lc->idx[ii] < mpred) {
 						AA = preopt->pAA_idxval[lc->idx[ii]];
 					} else {
 						AA = preopt->A_idxval[lc->idx[ii] - mpred];
 					}
-
 					for (j = 0; j < AA->n; j++) {
 						GMRFLib_idxval_addto(&idx, AA->idx[j] + mnpred, w * AA->val[j]);
 					}
@@ -6390,14 +6385,12 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 #pragma omp parallel for private(i) num_threads(GMRFLib_openmp->max_threads_outer)
 			for (i = 0; i < preopt->n; i++) {
 				double s = GMRFLib_dssqr(preopt->pAAt_idxval[i]->n, preopt->pAAt_idxval[i]->val);
-
 				scale[i] = 1.0 / (s0 + DMAX(0.0, s));
 			}
 		} else {
 #pragma omp parallel for private(i) num_threads(GMRFLib_openmp->max_threads_outer)
 			for (i = 0; i < preopt->n; i++) {
 				double s = GMRFLib_dsum(preopt->AtA_idxval[i][0]->n, preopt->AtA_idxval[i][0]->val);
-
 				scale[i] = 1.0 / (s0 + DMAX(0.0, s));
 			}
 		}
@@ -6432,7 +6425,6 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 				if ((norm_initial - norm) / norm_initial < 0.05)
 					break;
 			}
-
 			norm_initial = norm;
 		}
 
@@ -6569,12 +6561,10 @@ int inla_computed(GMRFLib_density_tp **d, int n)
 	/*
 	 * return 0 if all d[i]'s are NULL, and 1 otherwise. 
 	 */
-	int i;
-
 	if (!d) {
 		return INLA_OK;
 	}
-	for (i = 0; i < n; i++) {
+	for (int i = 0; i < n; i++) {
 		if (d[i]) {
 			return INLA_FAIL;
 		}
@@ -6588,43 +6578,52 @@ __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib_density_tp *density, map_func_tp *func,
 			void *func_arg, GMRFLib_transform_array_func_tp *tfunc)
 {
-	const int use_improved_mode = 1;
+	const int use_improved_mode = 0;		       /* should not be needed longer, as we have increate the number of
+								* integration points */
 
 	// this require 'i_max', 'np', 'z' and 'ldz'
 #define COMPUTE_MODE()							\
 	if (d_mode) {							\
+		double zm = z[i_max];					\
 		int ii = i_max;						\
 		if (ii > 0 && ii < np - 1) {				\
 			ii--;						\
 		} else if (ii == np - 1) {				\
 			ii -= 2;					\
 		}							\
-		double zm = inla_interpolate_mode(z + ii, ldz + ii);	\
+		zm = inla_interpolate_mode(z + ii, ldz + ii);		\
 		if (use_improved_mode) {				\
-			double zm_orig = zm;				\
-			int m = 5;					\
-			int low_ = IMAX(0, i_max - m);			\
-			int high_ = IMIN(np-1, i_max + m);		\
-			int len = high_ - low_ + 1;			\
-			GMRFLib_spline_tp *lds = GMRFLib_spline_create_x(z + low_, ldz + low_, len, GMRFLib_INTPOL_TRANS_NONE, GMRFLib_INTPOL_CACHE_NONE, 0); \
-			if (lds == NULL) {				\
-				*d_mode = zm_orig;			\
-			} else {					\
-				double step_size[2] = {0.0};		\
-				for(int iter = 0; iter < 2; iter++) {	\
-					step_size[iter] = GMRFLib_spline_eval_deriv(zm, lds) / GMRFLib_spline_eval_deriv2(zm, lds); \
-					zm -= step_size[iter];		\
-				}					\
-				if ((ABS(step_size[0]) >= ABS(step_size[1]))) {	\
-					*d_mode = zm;			\
-				} else {				\
-					/* emergency option */		\
-					*d_mode = zm_orig;		\
-				}					\
-				GMRFLib_spline_free(lds);		\
+			GMRFLib_spline_tp *lds = GMRFLib_spline_create_x(z, ldz, np, GMRFLib_INTPOL_TRANS_NONE, GMRFLib_INTPOL_CACHE_NONE, 0); \
+			int iz_max_low = IMAX(0, i_max-1);		\
+			int iz_max_high = IMIN(np-1, i_max+1);		\
+			double zm_low = z[iz_max_low];			\
+			double zm_high = z[iz_max_high];		\
+			const int nz = 10;				\
+			double zz[nz];					\
+			double dz = (zm_high - zm_low) / (nz-1);	\
+			for(int i = 0; i < nz; i++) {			\
+				zz[i] = zm_low + i * dz;		\
 			}						\
+			double ldzz[nz];				\
+			GMRFLib_spline_eval_x(nz, zz, lds, ldzz);	\
+			int iz_mode = 0;				\
+			GMRFLib_max_value(ldzz, nz, &iz_mode);		\
+			zm = zz[iz_mode];				\
+			double zm_orig = zm;				\
+			double step_size[3] = {0.0};			\
+			for(int iter = 0; iter < 3; iter++) {		\
+				step_size[iter] = GMRFLib_spline_eval_deriv(zm, lds) / GMRFLib_spline_eval_deriv2(zm, lds); \
+				zm -= step_size[iter];			\
+			}						\
+			if ((ABS(step_size[2]) <= ABS(step_size[1]))) { \
+				*d_mode = zm;				\
+			} else {					\
+				/* emergency option */			\
+				*d_mode = zm_orig;			\
+			}						\
+			GMRFLib_spline_free(lds);			\
 		} else {						\
-			*d_mode =  zm;					\
+			*d_mode = zm;					\
 		}							\
 	}
 
@@ -6692,8 +6691,8 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 	}
 
 	if (density->type == GMRFLib_DENSITY_TYPE_GAUSSIAN) {
-		// then we can do better
-		np = GMRFLib_INT_GHQ_POINTS;
+		// then we can do better. increase 'np' a little as the mode can be somewhat inaccurate unless np is high enough
+		np = IMAX(GMRFLib_INT_GHQ_POINTS, 25);
 		double *wp = NULL;
 		double mean = density->user_mean;
 		double stdev = density->user_stdev;
@@ -6705,9 +6704,7 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 		double *z = Malloc_get(np);
 
 		int i_max = 0;
-
-		m1 = 0.0;
-		m2 = 0.0;
+		m1 = m2 = 0.0;
 
 		if (d_mode) {
 			if (plain) {
@@ -6723,13 +6720,12 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					ldz[i] = -0.5 * SQR(xp[i]);
 				}
 			} else if (func) {
-				if ((intptr_t) func == (intptr_t) map_exp || (intptr_t) func == (intptr_t) link_log) {
+				if (((intptr_t) *func == (intptr_t) map_exp) || ((intptr_t) *func == (intptr_t) link_log)) {
 					// spell out the most common case
 					for (int i = 0; i < np; i++) {
 						double x = xp[i] * stdev + mean;
 						double f = exp(x);
 						double tmp = wp[i] * f;
-
 						m1 += tmp;
 						m2 += tmp * f;
 						z[i] = f;
@@ -6749,17 +6745,36 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					}
 				}
 			} else if (tfunc) {
-				if ((intptr_t) tfunc == (intptr_t) map_exp || (intptr_t) tfunc == (intptr_t) link_log) {
+				if ((intptr_t) tfunc->func == (intptr_t) map_exp || (intptr_t) tfunc->func == (intptr_t) link_log) {
 					// spell out the most common case
-					for (int i = 0; i < np; i++) {
-						double x = xp[i] * stdev + mean;
-						double f = exp(x);
-						double tmp = wp[i] * f;
+					if (0) {
+						// old code
+						for (int i = 0; i < np; i++) {
+							double x = xp[i] * stdev + mean;
+							double f = exp(x);
+							double tmp = wp[i] * f;
 
-						m1 += tmp;
-						m2 += tmp * f;
-						z[i] = f;
-						ldz[i] = -0.5 * SQR(xp[i]) - x;
+							m1 += tmp;
+							m2 += tmp * f;
+							z[i] = f;
+							ldz[i] = -0.5 * SQR(xp[i]) - x;
+						}
+					} else {
+						// new vectorized code
+						double x_user[np];
+#pragma omp simd
+						for(int i = 0; i < np; i++) {
+							x_user[i] = xp[i] * stdev + mean;
+						}
+						GMRFLib_exp(np, x_user, z);
+						m1 = m2 = 0.0;
+#pragma omp simd reduction(+: m1, m2)
+						for(int i = 0; i < np; i++) {
+							double tmp = wp[i] * z[i];
+							m1 += tmp;
+							m2 += tmp * z[i];
+							ldz[i] = -0.5 * SQR(xp[i]) - x_user[i];
+						}
 					}
 				} else {
 					for (int i = 0; i < np; i++) {
@@ -6785,7 +6800,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					double x = xp[i] * stdev + mean;
 					double f = _MAP_X_plain(x);
 					double tmp = wp[i] * f;
-
 					m1 += tmp;
 					m2 += tmp * f;
 				}
@@ -6794,7 +6808,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					double x = xp[i] * stdev + mean;
 					double f = _MAP_X_func(x);
 					double tmp = wp[i] * f;
-
 					m1 += tmp;
 					m2 += tmp * f;
 				}
@@ -6803,7 +6816,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					double x = xp[i] * stdev + mean;
 					double f = _MAP_X_tfunc(x);
 					double tmp = wp[i] * f;
-
 					m1 += tmp;
 					m2 += tmp * f;
 				}
@@ -6868,7 +6880,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 		xpm = Malloc_get(npm);
 		ldm = Malloc_get(npm);
 		double *ldm2 = Malloc_get(npm);
-
 		if (GMRFLib_INT_NUM_INTERPOL == 3) {
 			const double div3 = 1.0 / 3.0;
 
@@ -6931,13 +6942,10 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 		m1 = GMRFLib_ddot(npm, ldm, xx);
 
 		double *xx2 = ldm2;			       /* use same ptr */
-
 		GMRFLib_sqr(npm, xx, xx2);
 		m2 = GMRFLib_ddot(npm, ldm, xx2);
-
 		m1 /= m0;
 		m2 /= m0;
-
 		*d_mean = m1;
 		*d_stdev = sqrt(DMAX(0.0, m2 - SQR(m1)));
 
@@ -7828,21 +7836,17 @@ int main(int argc, char **argv)
 
 	if (G.mode == INLA_MODE_DEFAULT || G.mode == INLA_MODE_HYPER) {
 		char cwd_buff[1024 + 1], *cwd = NULL;
-
 		cwd = getcwd(cwd_buff, (size_t) 1024);
 
 		// in this way, we can do both options, '-d..' and list of models
 		int nm = GMRFLib_model_n;
-
 		if (!model_n_is_set) {
 			nm = argc - optind;
 		}
 
 		for (int k = 0; k < nm; k++) {
-
 			GMRFLib_model_idx = (model_n_is_set ? k : 0);
 			arg = (model_n_is_set ? optind : optind + k);
-
 			if (verbose) {
 				printf("\ncwd[%s]\n", cwd);
 				printf("Process file/directory[%s] model[%1d/%1d/] threads[%1d] max.threads[%1d] blas_threads_force[%1d]",
@@ -7921,7 +7925,6 @@ int main(int argc, char **argv)
 				Free(mb->x_file);
 				if (mb->preopt->mode_theta) {
 					mb->theta_file = Calloc(mb->ntheta, double);
-
 					Memcpy(mb->theta_file, mb->preopt->mode_theta, mb->ntheta * sizeof(double));
 				} else {
 					mb->theta_file = NULL;

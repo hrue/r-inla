@@ -6902,9 +6902,7 @@ int GMRFLib_ai_compute_lincomb(GMRFLib_density_tp ***lindens, double **cross, in
 		mean = imean = 0.0;
 		for (int j = 0; j < Alin[i]->n; j++) {
 			int k = Alin[i]->idx[j];
-
 			weight = (double) Alin[i]->weight[j];
-
 			mean += weight * problem->mean_constr[k];
 			imean += weight * improved_mean[k];
 		}
@@ -6917,7 +6915,6 @@ int GMRFLib_ai_compute_lincomb(GMRFLib_density_tp ***lindens, double **cross, in
 		/*
 		 * do calculations for the E(xi*x_j) 
 		 */
-
 		*cross = Calloc(ISQR(nlin), double);
 
 		/*
@@ -6925,10 +6922,8 @@ int GMRFLib_ai_compute_lincomb(GMRFLib_density_tp ***lindens, double **cross, in
 		 */
 		int klen = (ISQR(nlin) + nlin) / 2;
 		GMRFLib_lc_ij_tp *arr = Calloc(klen, GMRFLib_lc_ij_tp);
-
 		{
 			int k, i;
-
 			for (k = 0, i = 0; i < nlin; i++) {
 				for (int j = i; j < nlin; j++) {
 					arr[k].i = i;
