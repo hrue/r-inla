@@ -18,7 +18,7 @@ sim.1poisson <- function(prob, lambda) {
     return (y)
 }
 
-## chose link-function to use for the zero-inflation probability
+## chose link-function to use for the one-inflation probability
 link.simple <- "logit"
 inv.link <- inla.link.invlogit
 ## link.simple <- "probit"
