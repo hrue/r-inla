@@ -1434,7 +1434,7 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 	double val = 0.0, log_precision, log_precision0, log_precision1, rho, rho_intern, beta, beta_intern, logit_rho,
 	    group_rho = NAN, group_rho_intern = NAN, ngroup = NAN, normc_g = 0.0, n_orig = NAN, N_orig = NAN, rankdef_orig = NAN,
-	    h2_intern, phi, phi_intern, a_intern, dof_intern, logdet, group_prec = NAN, group_prec_intern = NAN, grankdef = 0.0,
+	    phi, phi_intern, a_intern, dof_intern, logdet, group_prec = NAN, group_prec_intern = NAN, grankdef = 0.0, 
 	    gcorr = 1.0, log_halflife, log_shape, alpha, gama, alpha1, alpha2;
 
 	inla_tp *mb = NULL;
@@ -3563,49 +3563,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			if (_NOT_FIXED(f_fixed[i][1])) {
 				val += PRIOR_EVAL(mb->f_prior[i][1], &beta_intern);
 			}
-		}
-			break;
-
-		case F_GENERIC2:
-		{
-			/*
-			 * OOPS: even though the parameters are (log_prec, h2_inter), the prior is defined on (log_prec, log_prec_unstruct), with the proper
-			 * Jacobian added. 
-			 */
-			double h2;
-
-			if (_NOT_FIXED(f_fixed[i][0])) {
-				log_precision = theta[count];
-				count++;
-			} else {
-				log_precision = mb->f_theta[i][0][thread_id][0];
-			}
-			if (_NOT_FIXED(f_fixed[i][1])) {
-				h2_intern = theta[count];
-				count++;
-			} else {
-				h2_intern = mb->f_theta[i][1][thread_id][0];
-			}
-			h2 = map_probability(h2_intern, MAP_FORWARD, NULL);
-			_SET_GROUP_RHO(2);
-
-			double log_prec_unstruct = log(h2 / (1.0 - h2)) + log_precision;
-			double n = (double) mb->f_n[i];
-
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (n / 2.0 + (n - mb->f_rankdef[i]) / 2.0) +
-								   +(n - mb->f_rankdef[i]) / 2.0 * log_precision + n / 2.0 * log_prec_unstruct));
-
-			if (_NOT_FIXED(f_fixed[i][0])) {
-				val += PRIOR_EVAL(mb->f_prior[i][0], &log_precision);
-			}
-			if (_NOT_FIXED(f_fixed[i][1])) {
-				val += PRIOR_EVAL(mb->f_prior[i][1], &log_prec_unstruct);
-			}
-			/*
-			 * The Jacobian for the change of variables, is
-			 * 
-			 * | d log_prec_unstruct / d h2_intern | = 1, so no need to correct for the Jacobian from the change of variables. 
-			 */
 		}
 			break;
 

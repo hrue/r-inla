@@ -10585,10 +10585,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		mb->f_id[mb->nf] = F_GENERIC1;
 		mb->f_ntheta[mb->nf] = 2;
 		mb->f_modelname[mb->nf] = Strdup("Generic1 model");
-	} else if (_OneOf("GENERIC2")) {
-		mb->f_id[mb->nf] = F_GENERIC2;
-		mb->f_ntheta[mb->nf] = 2;
-		mb->f_modelname[mb->nf] = Strdup("Generic2 model");
 	} else if (_OneOf("GENERIC3")) {
 		mb->f_id[mb->nf] = F_GENERIC3;
 		mb->f_ntheta[mb->nf] = GENERIC3_MAXTHETA;
@@ -11062,13 +11058,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 	}
 		break;
 
-	case F_GENERIC2:
-	{
-		inla_read_prior0(mb, ini, sec, &(mb->f_prior[mb->nf][0]), "LOGGAMMA", NULL);	/* precision Cmatrix */
-		inla_read_prior1(mb, ini, sec, &(mb->f_prior[mb->nf][1]), "LOGGAMMA", NULL);	/* the other precision, but theta1 = h^2 */
-	}
-		break;
-
 	case F_GENERIC3:
 	{
 		for (i = 0; i < GENERIC3_MAXTHETA; i++) {
@@ -11413,55 +11402,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->f_Qfunc_arg[mb->nf] = (void *) arg;
 			mb->f_locations[mb->nf] = NULL;
 			mb->f_N[mb->nf] = mb->f_n[mb->nf] = nn;
-			mb->f_rankdef[mb->nf] = 0.0;	       /* default */
-			if (mb->verbose) {
-				for (i = 0; i < IMIN(PREVIEW, mb->f_graph[mb->nf]->n); i++) {
-					printf("\t\t\tC(%1d,%1d) = %g\n", i, i, arg->tab->Qfunc(thread_id, i, i, NULL, arg->tab->Qfunc_arg));
-				}
-			}
-		}
-			break;
-
-		case F_GENERIC2:
-		{
-			/*
-			 * use field: CMATRIX to set both graph and n.
-			 */
-			inla_generic2_tp *arg = Calloc(1, inla_generic2_tp);
-			int nn = -1, ii;
-			GMRFLib_graph_tp *g = NULL;
-
-			filename = Strdup(iniparser_getstring(ini, inla_string_join(secname, "CMATRIX"), NULL));
-			if (!filename) {
-				inla_error_missing_required_field(__GMRFLib_FuncName, secname, "Cmatrix");
-			}
-			if (mb->verbose) {
-				printf("\t\tread Cmatrix from file=[%s]\n", filename);
-			}
-			GMRFLib_tabulate_Qfunc_from_file(&(arg->tab), &g, (const char *) filename, -1, NULL);
-			arg->log_prec = log_prec;
-			arg->h2_intern = h2_intern;
-			arg->n = nn = g->n;
-			arg->N = 2 * arg->n;
-
-			GMRFLib_ged_tp *ged = NULL;
-
-			GMRFLib_ged_init(&ged, NULL);
-			for (ii = 0; ii < nn; ii++) {
-				GMRFLib_ged_add(ged, ii, ii + nn);
-			}
-			GMRFLib_ged_insert_graph(ged, g, nn);
-			GMRFLib_graph_free(g);
-			GMRFLib_ged_build(&g, ged);
-			Assert(g->n == 2 * nn);
-			GMRFLib_ged_free(ged);
-
-			mb->f_graph[mb->nf] = g;
-			mb->f_Qfunc[mb->nf] = Qfunc_generic2;
-			mb->f_Qfunc_arg[mb->nf] = (void *) arg;
-			mb->f_locations[mb->nf] = NULL;
-			mb->f_n[mb->nf] = nn;
-			mb->f_N[mb->nf] = 2 * nn;
 			mb->f_rankdef[mb->nf] = 0.0;	       /* default */
 			if (mb->verbose) {
 				for (i = 0; i < IMIN(PREVIEW, mb->f_graph[mb->nf]->n); i++) {
@@ -13986,8 +13926,8 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
 			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
 
-			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].to_theta);
+			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][2].from_theta);
+			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][2].to_theta);
 
 			mb->theta[mb->ntheta] = mean_x;
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
@@ -14708,108 +14648,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].to_theta);
 
 			mb->theta[mb->ntheta] = beta_intern;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_probability;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-		}
-	}
-		break;
-
-	case F_GENERIC2:
-	{
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL0"), G.log_prec_initial);
-		if (!mb->f_fixed[mb->nf][0] && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed) {
-				mb->f_fixed[mb->nf][0] = 1;
-			}
-		}
-		_SetInitial(0, tmp);
-		HYPER_INIT(log_prec, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_precision[%g]\n", tmp);
-			printf("\t\tfixed=[%1d]\n", mb->f_fixed[mb->nf][0]);
-		}
-		mb->f_theta[mb->nf] = Calloc(2, double **);
-
-		mb->f_theta[mb->nf][0] = log_prec;
-		if (!mb->f_fixed[mb->nf][0]) {
-			/*
-			 * add this \theta 
-			 */
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = mb->f_prior[mb->nf][0].hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			GMRFLib_sprintf(&msg, "Log precision-cmatrix for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "Precision-cmatrix for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag_userscale[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "%s-parameter0", mb->f_dir[mb->nf]);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][0].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][0].to_theta);
-
-			mb->theta[mb->ntheta] = log_prec;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_precision;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-		}
-
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL1"), 0.0);
-		if (!mb->f_fixed[mb->nf][1] && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed) {
-				mb->f_fixed[mb->nf][1] = 1;
-			}
-		}
-		_SetInitial(1, tmp);
-		HYPER_INIT(h2_intern, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise h2-intern[%g]\n", tmp);
-			printf("\t\tfixed=[%1d]\n", mb->f_fixed[mb->nf][1]);
-		}
-		mb->f_theta[mb->nf][1] = h2_intern;
-		if (!mb->f_fixed[mb->nf][1]) {
-			/*
-			 * add this \theta 
-			 */
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = mb->f_prior[mb->nf][1].hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			GMRFLib_sprintf(&msg, "h2-intern for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "h2 for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag_userscale[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "%s-parameter1", mb->f_dir[mb->nf]);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].to_theta);
-
-			mb->theta[mb->ntheta] = h2_intern;
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
 			mb->theta_map[mb->ntheta] = map_probability;
 			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
@@ -16824,12 +16662,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 	case F_GENERIC1:
 	{
 		mb->f_N[mb->nf] = mb->f_n[mb->nf];
-	}
-		break;
-
-	case F_GENERIC2:
-	{
-		Assert(mb->f_N[mb->nf] == 2 * mb->f_n[mb->nf]);
 	}
 		break;
 

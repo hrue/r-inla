@@ -205,54 +205,6 @@ double Qfunc_generic1(int thread_id, int i, int j, double *UNUSED(values), void 
 	return prec * ((i == j ? 1.0 : 0.0) - (beta / a->max_eigenvalue) * a->tab->Qfunc(thread_id, i, j, NULL, a->tab->Qfunc_arg));
 }
 
-double Qfunc_generic2(int thread_id, int i, int j, double *UNUSED(values), void *arg)
-{
-	if (j < 0) {
-		return NAN;
-	}
-
-	/*
-	 * [u,v], where u = v + noise. h2 = 1/prec_v / (1/prec_v + 1/prev_u). h2 in (0,1). 
-	 */
-
-	inla_generic2_tp *a = (inla_generic2_tp *) arg;
-
-	double prec_cmatrix = map_precision_forward(a->log_prec[thread_id][0], MAP_FORWARD, NULL),
-	    h2 = map_probability_forward(a->h2_intern[thread_id][0], MAP_FORWARD, NULL), prec_unstruct;
-	int n = a->n;
-
-	prec_unstruct = h2 / (1.0 - h2) * prec_cmatrix;
-
-	if (i == j) {
-
-		if (i < n) {
-			/*
-			 * the sum 
-			 */
-			return prec_unstruct;
-		} else {
-			/*
-			 * cmatrix 
-			 */
-			return prec_unstruct + prec_cmatrix * a->tab->Qfunc(thread_id, i - n, i - n, NULL, a->tab->Qfunc_arg);
-		}
-	} else {
-		if (IMIN(i, j) >= n) {
-			/*
-			 * inside the Cmatrix 
-			 */
-			return prec_cmatrix * a->tab->Qfunc(thread_id, i - n, j - n, NULL, a->tab->Qfunc_arg);
-		} else {
-			/*
-			 * cross term between cmatrix and the sum 
-			 */
-			return -prec_unstruct;
-		}
-	}
-	GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
-	return 0.0;
-}
-
 double Qfunc_generic3(int thread_id, int i, int j, double *UNUSED(values), void *arg)
 {
 	if (j < 0) {

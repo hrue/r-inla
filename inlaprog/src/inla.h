@@ -291,7 +291,6 @@ typedef enum {
 	F_BYM2,
 	F_GENERIC0,
 	F_GENERIC1,
-	F_GENERIC2,
 	F_MATERN2D,
 	F_SPDE,
 	F_SPDE2,
@@ -949,14 +948,6 @@ typedef struct {
 	double max_eigenvalue;
 	double min_eigenvalue;
 } inla_generic1_tp;
-
-typedef struct {
-	GMRFLib_tabulate_Qfunc_tp *tab;
-	double **log_prec;
-	double **h2_intern;
-	int n;						       /* size of graph */
-	int N;						       /* total size: N=2*n */
-} inla_generic2_tp;
 
 typedef struct {
 	char *name;
@@ -1891,7 +1882,6 @@ double Qfunc_copy_part01(int thread_id, int i, int j, double *values, void *arg)
 double Qfunc_copy_part11(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_dmatern(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_generic1(int thread_id, int i, int j, double *values, void *arg);
-double Qfunc_generic2(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_generic3(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_group(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_iid2d(int thread_id, int i, int j, double *values, void *arg);

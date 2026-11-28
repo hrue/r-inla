@@ -1555,43 +1555,6 @@
                     pdf = "generic1"
                 ),
 
-                generic2 = list(
-                    doc = "A generic model (type 2)",
-                    hyper = list(
-                        theta1 = list(
-                            hyperid = 20001,
-                            name = "log precision cmatrix",
-                            short.name = "prec",
-                            initial = 4,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(1, 0.00005),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        ),
-                        theta2 = list(
-                            hyperid = 20002,
-                            name = "log precision random",
-                            short.name = "prec.random",
-                            initial = 4,
-                            fixed = FALSE,
-                            prior = "loggamma",
-                            param = c(1, 0.001),
-                            to.theta = function(x) log(x),
-                            from.theta = function(x) exp(x)
-                        )
-                    ),
-                    constr = FALSE,
-                    nrow.ncol = FALSE,
-                    augmented = FALSE,
-                    aug.factor = 2L,
-                    aug.constr = 2L,
-                    n.div.by = NULL,
-                    n.required = TRUE,
-                    set.default.values = TRUE,
-                    pdf = "generic2"
-                ),
-
                 generic3 = list(
                     doc = "A generic model (type 3)",
                     hyper = list(
@@ -15184,8 +15147,8 @@
                             fixed = FALSE,
                             prior = "pc.dof",
                             param = c(15, 0.5),
-                            to.theta = function(x) log(x - 5),
-                            from.theta = function(x) 5 + exp(x)
+                            to.theta = function(x) log(x - 2),
+                            from.theta = function(x) 2 + exp(x)
                         ),
                         theta2 = list(
                             hyperid = 101002,
