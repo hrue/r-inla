@@ -3495,7 +3495,7 @@ int loglikelihood_occupancy(int thread_id, int *UNUSED(lcache_idx), double *REST
 							double t19 = exp(-t2);
 							double t22 = SQR(-cg + cg * t19 - t19);
 							double c2 =
-								-(-t1 * t4 + t1 * t8 - 2.0 * cg * t8 + t1 * t14 + cg * t4 + t8 - cg * t14) / t22;
+							    -(-t1 * t4 + t1 * t8 - 2.0 * cg * t8 + t1 * t14 + cg * t4 + t8 - cg * t14) / t22;
 							logll[i] = c0 + dx * (c1 + 0.5 * c2 * dx);
 						}
 					}
@@ -4554,7 +4554,7 @@ int loglikelihood_poisson_special1(int thread_id, int *UNUSED(lcache_idx), doubl
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], normc = my_gsl_sf_lnfact((int) y),
-		p = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL); 
+	    p = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL);
 
 	LINK_INIT;
 
@@ -6185,9 +6185,9 @@ int loglikelihood_mix_gaussian(int thread_id, int *lcache_idx, double *RESTRICT 
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int loglikelihood_mix_core(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			   double *y_cdf, void *arg, int (*func_quadrature)(int, int *, double **, double **, int *, void *arg),
-			   int(*func_simpson)(int, int *, double **, double **, int *, void *arg))
+			   int (*func_simpson)(int, int *, double **, double **, int *, void *arg))
 {
-	Data_section_tp *ds =(Data_section_tp *) arg;
+	Data_section_tp *ds = (Data_section_tp *) arg;
 
 	if (m == 0) {
 		if (arg) {
@@ -6899,7 +6899,7 @@ int loglikelihood_gammacount(int thread_id, int *UNUSED(lcache_idx), double *RES
 	double y = ds->data_observations.y[idx];
 	double E = ds->data_observations.E[idx];
 	double alpha = map_exp_forward(ds->data_observations.gammacount_log_alpha[thread_id][0], MAP_FORWARD, NULL);
-	
+
 	LINK_INIT;
 
 	if (m > 0) {

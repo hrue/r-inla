@@ -721,8 +721,7 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 				  fprintf(stderr, "\tThis binary does not know them and will IGNORE them.\n");
 				  fprintf(stderr, "\tUsually this means the R-package is newer than this binary [%s];\n",
 					  __GMRFLib_symbol_to_string(GITCOMMIT));
-				  fprintf(stderr, "\tPlease upgrade the binary with 'inla.stiles.install()'");
-		    );
+				  fprintf(stderr, "\tPlease upgrade the binary with 'inla.stiles.install()'"););
 	}
 
 	if (0) {
@@ -828,8 +827,7 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	if (need_link && !GMRFLib_gaussian_data) {
 		LOG_WARNING_WRAPPER(fprintf(stderr, "*** Warning *** You might want to consider to setting ``control.predictor=list(link=...)''\n");
 				    fprintf(stderr,
-					    "*** Warning *** otherwise the identity link will be used to compute the fitted values for NA data");
-		    );
+					    "*** Warning *** otherwise the identity link will be used to compute the fitted values for NA data"););
 	}
 
 	// register 'mb'
@@ -1434,7 +1432,7 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 	double val = 0.0, log_precision, log_precision0, log_precision1, rho, rho_intern, beta, beta_intern, logit_rho,
 	    group_rho = NAN, group_rho_intern = NAN, ngroup = NAN, normc_g = 0.0, n_orig = NAN, N_orig = NAN, rankdef_orig = NAN,
-	    phi, phi_intern, a_intern, dof_intern, logdet, group_prec = NAN, group_prec_intern = NAN, grankdef = 0.0, 
+	    phi, phi_intern, a_intern, dof_intern, logdet, group_prec = NAN, group_prec_intern = NAN, grankdef = 0.0,
 	    gcorr = 1.0, log_halflife, log_shape, alpha, gama, alpha1, alpha2;
 
 	inla_tp *mb = NULL;
@@ -6535,8 +6533,8 @@ __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib_density_tp *density, map_func_tp *func,
 			void *func_arg, GMRFLib_transform_array_func_tp *tfunc)
 {
-	const int use_improved_mode = 0;		       /* should not be needed longer, as we have increate the number of
-								* integration points */
+	const int use_improved_mode = 0;		       /* should not be needed longer, as we have increate the number of integration points 
+							        */
 
 	// this require 'i_max', 'np', 'z' and 'ldz'
 #define COMPUTE_MODE()							\
@@ -6677,7 +6675,7 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					ldz[i] = -0.5 * SQR(xp[i]);
 				}
 			} else if (func) {
-				if (((intptr_t) *func == (intptr_t) map_exp) || ((intptr_t) *func == (intptr_t) link_log)) {
+				if (((intptr_t) * func == (intptr_t) map_exp) || ((intptr_t) * func == (intptr_t) link_log)) {
 					// spell out the most common case
 					for (int i = 0; i < np; i++) {
 						double x = xp[i] * stdev + mean;
@@ -6720,13 +6718,13 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 						// new vectorized code
 						double x_user[np];
 #pragma omp simd
-						for(int i = 0; i < np; i++) {
+						for (int i = 0; i < np; i++) {
 							x_user[i] = xp[i] * stdev + mean;
 						}
 						GMRFLib_exp(np, x_user, z);
 						m1 = m2 = 0.0;
 #pragma omp simd reduction(+: m1, m2)
-						for(int i = 0; i < np; i++) {
+						for (int i = 0; i < np; i++) {
 							double tmp = wp[i] * z[i];
 							m1 += tmp;
 							m2 += tmp * z[i];
@@ -7457,8 +7455,7 @@ int main(int argc, char **argv)
 								  fprintf(stderr, "*** ERROR *** Parse num.threads argument %1d: [%s]\n", ii + 1,
 									  token);
 								  fprintf(stderr, "              No 'muparser'-library in this build, so\n");
-								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n");
-						    );
+								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n"););
 						exit(1);
 					}
 				}
