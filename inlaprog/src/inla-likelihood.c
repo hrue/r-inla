@@ -17,7 +17,6 @@
 double inla_compute_saturated_loglik(int thread_id, int *lcache_idx, int idx, GMRFLib_logl_tp *UNUSED(loglfunc), double *x_vec, void *arg)
 {
 	inla_tp *a = (inla_tp *) arg;
-
 	// Assert(loglfunc == loglikelihood_inla);
 	return inla_compute_saturated_loglik_core(thread_id, lcache_idx, idx, a->loglikelihood[idx], x_vec, a->loglikelihood_arg[idx]);
 }
@@ -28,13 +27,13 @@ double inla_compute_saturated_loglik_core(int thread_id, int *lcache_idx, int id
 	double log_prec_high = log(prec_high), log_prec_low = log(prec_low);
 	double prec, x, xsol, xnew, f, deriv, dderiv, arr[3] = { 0.0 };
 	double arr_old[3], steplen = GSL_ROOT4_DBL_EPSILON, w;
-	int niter, niter_min = 5, niter_max = 100, stencil = 5;
+	int niter_min = 5, niter_max = 100, stencil = 5;
 	const int debug = 0;
 
 	SET_CACHE_IDX();
 	(void) loglfunc(thread_id, &cache_idx_numa, NULL, NULL, 0, 0, NULL, NULL, NULL);
 	x = xnew = xsol = 0.0;
-	for (niter = 0; niter < niter_max; niter++) {
+	for (int niter = 0; niter < niter_max; niter++) {
 		w = DMIN(1.0, (double) niter / (double) niter_min);
 		prec = exp(log_prec_high * (1.0 - w) + log_prec_low * w);
 
@@ -49,14 +48,12 @@ double inla_compute_saturated_loglik_core(int thread_id, int *lcache_idx, int id
 		f = arr[0] - 0.5 * prec * SQR(x);
 		deriv = arr[1] - prec * x;
 		dderiv = DMIN(0.0, arr[2]) - prec;
-
 		xnew = x - deriv / dderiv;
 		if (debug) {
 			printf("ITER%1d: idx %d x %.6g xnew %.6g f %.6g deriv %.6g dderiv %.6g prec %.6g\n", niter, idx, x, xnew, f, deriv, dderiv,
 			       prec);
 		}
 		x = xnew;
-
 		if (niter > 2 + niter_min && ABS(deriv / dderiv) < eps) {
 			break;
 		}
@@ -76,9 +73,8 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 #define _DIM_A  (4096L)
 
 	double *x = NULL, *a[_DIM_A];
-	int n = 0, na, i, j, ii, idiv = 0, k, ncol_data_all = -1;
+	int idiv = 0, n = 0, na, ncol_data_all = -1;
 	Data_section_tp *ds = &(mb->data_sections[mb->nds - 1]);
-
 	double *attr = NULL;
 	int n_attr = 0;
 
@@ -95,7 +91,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	ds->data_observations.n_attr = n_attr;
 	if (n_attr > 0 && mb->verbose) {
 		printf("\t\tmdata.nattributes = %d\n", n_attr);
-		for (i = 0; i < n_attr; i++) {
+		for (int i = 0; i < n_attr; i++) {
 			printf("\t\tmdata.attribute[%1d] = %g\n", i, attr[i]);
 		}
 	}
@@ -382,8 +378,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		if (na) {
 			// we'll wrap this around at the end of this function
 			ds->data_observations.cure_cov = Calloc(mb->predictor_ndata * na, double);
-
-			for (i = 0; i < na; i++) {
+			for (int i = 0; i < na; i++) {
 				a[4 + i] = ds->data_observations.cure_cov + i * mb->predictor_ndata;
 			}
 		}
@@ -408,11 +403,9 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	{
 		// the 'fl_c' matrix is transposed at a later stage
 		int m = L_FL_NC;
-
 		idiv = m + 2;
 		ds->data_observations.fl_c = Calloc(m, double *);
-
-		for (k = 0; k < m; k++) {
+		for (int k = 0; k < m; k++) {
 			a[k] = ds->data_observations.fl_c[k] = Calloc(mb->predictor_ndata, double);
 		}
 
@@ -425,7 +418,6 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	case L_NMIXNB:
 	{
 		int dim_y;
-
 		// this case is a bit special, as the real data 'y' is fake, and the list
 		// of replicated data is in the 'a' below.
 		Assert(ncol_data_all >= 3L + NMIX_MMAX && ncol_data_all < _DIM_A);
@@ -435,16 +427,15 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		dim_y = ncol_data_all - NMIX_MMAX - 2L;
 		ds->data_observations.nmix_y = Calloc(dim_y + 1, double *);	/* yes, its +1 */
 
-		for (i = 0; i < NMIX_MMAX; i++) {
+		for (int i = 0; i < NMIX_MMAX; i++) {
 			a[i] = ds->data_observations.nmix_x[i] = Calloc(mb->predictor_ndata, double);
 		}
-		for (i = 0; i < dim_y; i++) {
+		for (int i = 0; i < dim_y; i++) {
 			a[i + NMIX_MMAX] = ds->data_observations.nmix_y[i] = Calloc(mb->predictor_ndata, double);
 		}
 		// fill the fake column of NA's so we know when to stop
 		ds->data_observations.nmix_y[dim_y] = Calloc(mb->predictor_ndata, double);
-
-		for (i = 0; i < mb->predictor_ndata; i++) {
+		for (int i = 0; i < mb->predictor_ndata; i++) {
 			ds->data_observations.nmix_y[dim_y][i] = NAN;
 		}
 	}
@@ -455,16 +446,14 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		int ny = (int) attr[0];
 		int nx = (int) attr[1];
 		int m = nx / ny;
-
 		Assert(ny + nx + 2 == ncol_data_all);
 		idiv = ncol_data_all;
-
 		ds->data_observations.occ_nbeta = m;
 		ds->data_observations.occ_ny_max = ny;
-		for (i = 0; i < ny; i++) {
+		for (int i = 0; i < ny; i++) {
 			a[i] = Calloc(mb->predictor_ndata, double);
 		}
-		for (i = 0; i < nx; i++) {
+		for (int i = 0; i < nx; i++) {
 			a[i + ny] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -473,11 +462,10 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	case L_C_LOGLIKE:
 	{
 		int ny = (int) attr[0];
-
 		Assert(ny + 1 == ncol_data_all);
 		idiv = ncol_data_all;
 		na = ncol_data_all - 2;
-		for (i = 0; i < na; i++) {
+		for (int i = 0; i < na; i++) {
 			a[i] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -490,8 +478,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		na = ncol_data_all - 2;
 		ds->data_observations.bgev_x = Calloc(na, double *);
 		a[0] = ds->data_observations.bgev_scale = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.bgev_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -500,14 +487,11 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	case L_AGAUSSIAN:
 	{
 		int four = 4;
-
 		Assert(ncol_data_all == four + 2);
 		idiv = ncol_data_all;
 		ds->data_observations.agaussian = Calloc(four, double *);
-
-		for (i = 0; i < four; i++) {
+		for (int i = 0; i < four; i++) {
 			ds->data_observations.agaussian[i] = Calloc(mb->predictor_ndata, double);
-
 			a[i] = ds->data_observations.agaussian[i];
 		}
 	}
@@ -518,17 +502,14 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		Assert(ncol_data_all <= 5 + RCPOISSON_MAXTHETA && ncol_data_all >= 5);
 		idiv = ncol_data_all;
 		int nbeta = ncol_data_all - 5;
-
 		na = 3 + nbeta;
 		ds->data_observations.rcp_nbeta = nbeta;
 		a[0] = ds->data_observations.rcp_E = Calloc(mb->predictor_ndata, double);
 		a[1] = ds->data_observations.rcp_event = Calloc(mb->predictor_ndata, double);
 		a[2] = ds->data_observations.rcp_offset = Calloc(mb->predictor_ndata, double);
-
 		if (nbeta > 0) {
 			ds->data_observations.rcp_x = Calloc(nbeta, double *);
-
-			for (i = 0; i < nbeta; i++) {
+			for (int i = 0; i < nbeta; i++) {
 				a[3 + i] = ds->data_observations.rcp_x[i] = Calloc(mb->predictor_ndata, double);
 			}
 		} else {
@@ -542,7 +523,6 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		Assert(ncol_data_all <= 5 + TPOISSON_MAXTHETA && ncol_data_all >= 5);
 		idiv = ncol_data_all;
 		int nbeta = ncol_data_all - 5;
-
 		na = 3 + nbeta;
 		ds->data_observations.tp_nbeta = nbeta;
 		a[0] = ds->data_observations.tp_E = Calloc(mb->predictor_ndata, double);
@@ -551,8 +531,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 
 		if (nbeta > 0) {
 			ds->data_observations.tp_x = Calloc(nbeta, double *);
-
-			for (i = 0; i < nbeta; i++) {
+			for (int i = 0; i < nbeta; i++) {
 				a[3 + i] = ds->data_observations.tp_x[i] = Calloc(mb->predictor_ndata, double);
 			}
 		} else {
@@ -569,8 +548,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		ds->data_observations.ggaussian_nbeta = na - 1;
 		ds->data_observations.ggaussian_x = Calloc(na, double *);
 		a[0] = ds->data_observations.ggaussian_scale = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.ggaussian_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -584,8 +562,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		ds->data_observations.ggaussian_nbeta = na - 1;
 		ds->data_observations.ggaussian_x = Calloc(na, double *);
 		a[0] = ds->data_observations.ggaussian_offset = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.ggaussian_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -600,8 +577,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		ds->data_observations.poisson0_nbeta = na - 1;
 		ds->data_observations.poisson0_x = Calloc(na, double *);
 		a[0] = ds->data_observations.poisson0_E = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.poisson0_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -616,8 +592,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		ds->data_observations.poisson1_nbeta = na - 1;
 		ds->data_observations.poisson1_x = Calloc(na, double *);
 		a[0] = ds->data_observations.poisson1_E = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.poisson1_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -632,8 +607,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		ds->data_observations.binomial0_nbeta = na - 1;
 		ds->data_observations.binomial0_x = Calloc(na, double *);
 		a[0] = ds->data_observations.binomial0_Ntrials = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.binomial0_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -648,8 +622,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		ds->data_observations.nbinomial0_nbeta = na - 1;
 		ds->data_observations.nbinomial0_x = Calloc(na, double *);
 		a[0] = ds->data_observations.nbinomial0_E = Calloc(mb->predictor_ndata, double);
-
-		for (i = 1; i < na; i++) {
+		for (int i = 1; i < na; i++) {
 			a[i] = ds->data_observations.nbinomial0_x[i - 1] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -660,7 +633,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		Assert(ncol_data_all <= BINOMIALMIX_NBETA + 7);
 		idiv = ncol_data_all;
 		na = ncol_data_all - 2;
-		for (i = 0; i < na; i++) {
+		for (int i = 0; i < na; i++) {
 			a[i] = Calloc(mb->predictor_ndata, double);
 		}
 	}
@@ -671,7 +644,6 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	}
 
 	na = idiv - 2;
-
 	if (!inla_divisible(n, idiv)) {
 		inla_error_file_numelm(__GMRFLib_FuncName, ds->data_file.name, n, idiv);
 	}
@@ -681,7 +653,6 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 
 	double *w = NULL;
 	int nw = 0;
-
 	inla_read_data_all(&w, &nw, ds->weight_file.name, NULL);
 	if (nw) {
 		// P(nw); P(ds->data_observations.ndata); P(mb->predictor_ndata);
@@ -705,12 +676,12 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	Free(lp_scale_d);
 	mb->data_sections[0].lp_scale = lp_scale;
 
-	for (i = j = 0; i < n; i += idiv, j++) {
-		ii = (int) x[i];
+	for (int i = 0, j = 0; i < n; i += idiv, j++) {
+		int ii = (int) x[i];
 		if (!LEGAL(ii, mb->predictor_ndata)) {
 			inla_error_file_error(__GMRFLib_FuncName, ds->data_file.name, n, i, x[i]);
 		}
-		for (k = 0; k < na; k++) {
+		for (int k = 0; k < na; k++) {
 			a[k][ii] = x[i + k + 1];
 		}
 		ds->data_observations.y[ii] = x[i + idiv - 1];
@@ -769,7 +740,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 
 			default:
 				printf("\t\t\t%1d/%1d (idx,a[],y,d) = (%1d, ", j, ds->data_observations.ndata, ii);
-				for (k = 0; k < na; k++) {
+				for (int k = 0; k < na; k++) {
 					printf("%6.4g, ", a[k][ii]);
 				}
 				printf("%g, %g)\n", ds->data_observations.y[ii], ds->data_observations.d[ii]);
@@ -781,12 +752,10 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	if (ds->data_id == L_BINOMIALMIX) {
 		// re-arrange data so they become more accessible
 		ds->data_observations.binmix_dat = Calloc(mb->predictor_ndata, double *);
-
 		ds->data_observations.binmix_m = (int) (na - 5) / 2L;
-		for (i = 0; i < mb->predictor_ndata; i++) {
+		for (int i = 0; i < mb->predictor_ndata; i++) {
 			ds->data_observations.binmix_dat[i] = Calloc(na, double);
-
-			for (k = 0; k < na; k++) {
+			for (int k = 0; k < na; k++) {
 				ds->data_observations.binmix_dat[i][k] = a[k][i];
 			}
 			char *msg = NULL;
@@ -801,7 +770,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 				inla_error_general(msg);
 			}
 		}
-		for (i = 0; i < na; i++) {
+		for (int i = 0; i < na; i++) {
 			Free(a[i]);
 		}
 	}
@@ -810,10 +779,9 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
 		inla_llik_data_gaussian_tp **g = Calloc(nnuma, inla_llik_data_gaussian_tp *);
-
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			g[knuma] = (inla_llik_data_gaussian_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_gaussian_tp), knuma);
-			for (i = 0; i < n; i++) {
+			for (int i = 0; i < n; i++) {
 				g[knuma][i].y = ds->data_observations.y[i];
 				g[knuma][i].w = ds->data_observations.weight_gaussian[i];
 			}
@@ -827,10 +795,9 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
 		inla_llik_data_poisson_tp **p = Calloc(nnuma, inla_llik_data_poisson_tp *);
-
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			p[knuma] = (inla_llik_data_poisson_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_poisson_tp), knuma);
-			for (i = 0; i < n; i++) {
+			for (int i = 0; i < n; i++) {
 				p[knuma][i].y = ds->data_observations.y[i];
 				p[knuma][i].E = ds->data_observations.E[i];
 				p[knuma][i].normc = NAN;
@@ -846,10 +813,9 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
 		inla_llik_data_nbinomial_tp **b = Calloc(nnuma, inla_llik_data_nbinomial_tp *);
-
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			b[knuma] = (inla_llik_data_nbinomial_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_nbinomial_tp), knuma);
-			for (i = 0; i < n; i++) {
+			for (int i = 0; i < n; i++) {
 				b[knuma][i].y = ds->data_observations.y[i];
 				b[knuma][i].E = ds->data_observations.E[i];
 				b[knuma][i].S = ds->data_observations.S[i];
@@ -868,10 +834,9 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
 		inla_llik_data_binomial_tp **b = Calloc(nnuma, inla_llik_data_binomial_tp *);
-
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			b[knuma] = (inla_llik_data_binomial_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_binomial_tp), knuma);
-			for (i = 0; i < n; i++) {
+			for (int i = 0; i < n; i++) {
 				b[knuma][i].y = ds->data_observations.y[i];
 				b[knuma][i].nb = ds->data_observations.nb[i];
 				b[knuma][i].normc = NAN;
@@ -887,10 +852,9 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
 		inla_llik_data_betabinomial_tp **b = Calloc(nnuma, inla_llik_data_betabinomial_tp *);
-
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			b[knuma] = (inla_llik_data_betabinomial_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_betabinomial_tp), knuma);
-			for (i = 0; i < n; i++) {
+			for (int i = 0; i < n; i++) {
 				b[knuma][i].y = (int) ds->data_observations.y[i];
 				b[knuma][i].nb = (int) ds->data_observations.nb[i];
 				b[knuma][i].normc = NAN;
@@ -904,12 +868,10 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	// wrap it around so we can access all cure-covariates for one observation sequentially
 	if (ds->data_observations.cure_cov) {
 		int ncov = ds->data_observations.cure_ncov;
-
 		n = mb->predictor_ndata;
 		double *xx = Calloc(ncov * n, double);
-
-		for (j = 0; j < ncov; j++) {
-			for (i = 0; i < n; i++) {
+		for (int j = 0; j < ncov; j++) {
+			for (int i = 0; i < n; i++) {
 				xx[i * ncov + j] = ds->data_observations.cure_cov[j * n + i];
 			}
 		}
@@ -921,19 +883,14 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		int nb = ds->data_observations.occ_nbeta;
 		int ny_max = ds->data_observations.occ_ny_max;
 		int nd = mb->predictor_ndata;
-
 		double **X = ds->data_observations.occ_x = Calloc(nd, double *);
 		int **Y = ds->data_observations.occ_y = Calloc(nd, int *);
 		int *ny = ds->data_observations.occ_ny = Calloc(nd, int);
-
-		for (i = 0; i < nd; i++) {
-
+		for (int i = 0; i < nd; i++) {
 			// count the number of observations
 			int nyy = 0;
-
-			for (j = 0; j < ny_max; j++) {
+			for (int j = 0; j < ny_max; j++) {
 				double yy = a[j][i];
-
 				if (!ISNAN(yy)) {
 					nyy++;
 				}
@@ -944,17 +901,13 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 				ny[i] = nyy;
 				X[i] = Calloc(nb * nyy, double);
 				Y[i] = Calloc(nyy, int);
-
 				int jj = 0;
-
-				for (j = 0; j < ny_max; j++) {
+				for (int j = 0; j < ny_max; j++) {
 					double yy = a[j][i];
-
 					if (!ISNAN(yy)) {
 						Y[i][jj] = (int) yy;
-						for (k = 0; k < nb; k++) {
+						for (int k = 0; k < nb; k++) {
 							double xx = a[ny_max + j * nb + k][i];
-
 							if (ISNAN(xx)) {
 								xx = 0.0;
 							}
@@ -965,27 +918,26 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 				}
 			}
 		}
-		for (j = 0; j < (1 + nb) * ny_max; j++) {
+		for (int j = 0; j < (1 + nb) * ny_max; j++) {
 			Free(a[j]);
 		}
 
 		int *yzero = ds->data_observations.occ_yzero = Calloc(nd, int);
 
-		for (i = 0; i < nd; i++) {
-			k = 1;
-			for (j = 0; j < ny[i]; j++) {
+		for (int i = 0; i < nd; i++) {
+			int k = 1;
+			for (int j = 0; j < ny[i]; j++) {
 				k = (k && ISZERO(Y[i][j]));
 			}
 			yzero[i] = k;
 		}
 
 		// check
-		for (i = 0; i < nd; i++) {
+		for (int i = 0; i < nd; i++) {
 			if (ds->data_observations.d[i]) {
 				for (int kk = 0; kk < ds->data_observations.occ_ny[i]; kk++) {
 					if ((ds->data_observations.occ_y[i][kk] < 0) || (ds->data_observations.occ_y[i][kk] > 1)) {
 						char *msg = NULL;
-
 						GMRFLib_sprintf(&msg, "occupancy observation y[%1d,%1d] = %d is void\n", i, kk,
 								ds->data_observations.occ_y[i][kk]);
 						inla_error_general(msg);
@@ -1003,9 +955,8 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			Y[knuma] = (double *) GMRFLib_numa_alloc_onnode(m * sizeof(double), knuma);
-			for (i = 0; i < n; i++) {
+			for (int i = 0; i < n; i++) {
 				double *yy = Y[knuma] + i * (na + 1);
-
 				yy[na] = ds->data_observations.y[i];
 				for (int kk = 0; kk < na; kk++) {
 					yy[kk] = a[kk][i];
@@ -1014,7 +965,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 		}
 		ds->data_observations.cloglike_Y = Y;
 		ds->data_observations.cloglike_nY = na + 1;
-		for (i = 0; i < na; i++) {
+		for (int i = 0; i < na; i++) {
 			Free(a[i]);
 		}
 		Free(ds->data_observations.y);
@@ -1033,7 +984,6 @@ int loglikelihood_inla(int thread_id, int *lcache_idx, double *RESTRICT logll, d
 		       void *arg)
 {
 	inla_tp *a = (inla_tp *) arg;
-
 	return a->loglikelihood[idx] (thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, a->loglikelihood_arg[idx]);
 }
 
@@ -1056,13 +1006,11 @@ double inla_dnchisq(double x, double df, double ncp)
 		// note for C implementation with Rmath: 
 		// besselI(..., ..., TRUE) -> bessel_i(..., ..., 2)
 		double c1 = sqrt(x * ncp);
-
 		ldens = -M_LN2 - (x + ncp) / 2.0 + (df / 4.0 - 0.5) * log(x / ncp) + c1 + log(MATHLIB_FUN(bessel_i) (c1, df / 2.0 - 1.0, 2.0));
 	} else {
 		// Approximation of Fraser (is perfect on right tail)
 		double c1 = log(x / ncp);
 		double c2 = sqrt(x) - sqrt(ncp);
-
 		ldens = -0.5 * log(8.0 * M_PI * x) -
 		    0.5 * SQR(c2 - (df - 1.0) / 4.0 * c1 / c2) + LOG_1mp((df - 1.0) / (2.0 * c2) * (1.0 / sqrt(x) - 0.5 * c1 / c2));
 	}
@@ -1103,7 +1051,6 @@ int loglikelihood_gaussian(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		double prec_offset = map_precision_forward(ds->data_observations.log_prec_gaussian_offset[thread_id][0], MAP_FORWARD, NULL);
 		double prec_var = map_precision_forward(ds->data_observations.log_prec_gaussian[thread_id][0], MAP_FORWARD, NULL);
 		double prec_tmp = 1.0 / (1.0 / prec_offset + 1.0 / prec_var);
-
 		prec = prec_tmp * w;
 		lprec = log(prec);
 	}
@@ -1113,26 +1060,20 @@ int loglikelihood_gaussian(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 			if (likely(PREDICTOR_SCALE == 1.0)) {
 				double a = -0.5 * prec;
 				double b = LOG_NORMC_GAUSSIAN + 0.5 * lprec;
-
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double res = y - (x[i] + off);
-
 					logll[i] = b + a * SQR(res);
 				}
 			} else {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double ypred = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
-
 					logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * (lprec - (SQR(ypred - y) * prec));
 				}
 			}
 		} else {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * (lprec - (SQR(ypred - y) * prec));
 			}
 		}
@@ -1140,7 +1081,6 @@ int loglikelihood_gaussian(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		for (int i = 0; i < -m; i++) {
 			double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = inla_cdf_normal_fast((y - ypred) * sqrt(prec));
 		}
 	}
@@ -1176,30 +1116,23 @@ int loglikelihood_stdgaussian(int thread_id, int *UNUSED(lcache_idx), double *RE
 
 	if (m > 0) {
 		if (PREDICTOR_LINK_EQ(link_identity)) {
-
 			if (PREDICTOR_LINK_EQ(link_identity) && (PREDICTOR_SCALE == 1.0)) {
 				double a = -0.5 * prec;
 				double b = LOG_NORMC_GAUSSIAN + 0.5 * lprec;
-
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double res = y - (x[i] + off);
-
 					logll[i] = b + a * SQR(res);
 				}
 			} else {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double ypred = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
-
 					logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * (lprec - (SQR(ypred - y) * prec));
 				}
 			}
 		} else {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * (lprec - (SQR(ypred - y) * prec));
 			}
 		}
@@ -1207,7 +1140,6 @@ int loglikelihood_stdgaussian(int thread_id, int *UNUSED(lcache_idx), double *RE
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		for (int i = 0; i < -m; i++) {
 			double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = inla_cdf_normal_fast((y - ypred) * sqrt(prec));
 		}
 	}
@@ -1233,23 +1165,19 @@ int loglikelihood_exppower(int thread_id, int *lcache_idx, double *RESTRICT logl
 	} lcache_t;
 
 	static lcache_t **llcache = NULL;
-
 	if (!llcache) {
 #pragma omp critical (Name_21bf489d4a1518aff583c47b3b79b92dc0329b87)
 		if (!llcache) {
 			lcache_t **tmp = Calloc(GMRFLib_CACHE_LEN(), lcache_t *);
-
 			llcache = tmp;
 		}
 	}
 
 	SET_CACHE_IDX();
-
 	if (!llcache[cache_idx_numa]) {
 #pragma omp critical (Name_93af423a814c85a479569f0787bff31c76ef23bf)
 		if (!llcache[cache_idx_numa]) {
 			lcache_t *tmp = Calloc(1, lcache_t);
-
 			llcache[cache_idx_numa] = tmp;
 		}
 	}
@@ -1273,20 +1201,16 @@ int loglikelihood_exppower(int thread_id, int *lcache_idx, double *RESTRICT logl
 	LINK_INIT;
 	if (m > 0) {
 		double logZ = log(beta / (2.0 * alpha)) - lc->lgamma1;
-
 		if (PREDICTOR_LINK_EQ(link_identity)) {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double ypred = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 				double z = ABS(y - ypred) * ialpha;
-
 				logll[i] = logZ - pow(z, beta);
 			}
 		} else {
 			for (int i = 0; i < m; i++) {
 				double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 				double z = ABS(y - ypred) * ialpha;
-
 				logll[i] = logZ - pow(z, beta);
 			}
 		}
@@ -1294,10 +1218,8 @@ int loglikelihood_exppower(int thread_id, int *lcache_idx, double *RESTRICT logl
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		double shape = 1.0 / beta;
 		double scale = 1.0 / pow(ialpha, beta);
-
 		for (int i = 0; i < -m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = 0.5 * (1.0 + DSIGN(y - mu) * MATHLIB_FUN(pgamma) (pow(ABS(y - mu), beta), shape, scale, 1, 0));
 		}
 	}
@@ -1327,18 +1249,14 @@ int loglikelihood_sem(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 		if (PREDICTOR_LINK_EQ(link_identity)) {
 			double a = -0.5 * prec;
 			double b = LOG_NORMC_GAUSSIAN + 0.5 * lprec;
-
 #pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double res = y - (x[i] + off);
-
 				logll[i] = b + a * SQR(res);
 			}
 		} else {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * (lprec - (SQR(ypred - y) * prec));
 			}
 		}
@@ -1385,7 +1303,6 @@ int loglikelihood_gaussianjw(int thread_id, int *UNUSED(lcache_idx), double *RES
 			double p = PREDICTOR_INVERSE_LINK(x[i], off);
 			double var = exp(beta_0 + beta_1 * log(p * (1.0 - p)) + beta_2 * log_n);
 			double prec = 1.0 / var;
-
 			logll[i] = normc + 0.5 * (log(prec) - (SQR(p - y) * prec));
 			double chi_sqr = df * var_obs * prec;
 			logll[i] += (df2 - 1.0) * log(chi_sqr) - chi_sqr / 2.0;
@@ -1407,7 +1324,6 @@ int loglikelihood_agaussian(int thread_id, int *UNUSED(lcache_idx), double *REST
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double lprec, prec, ypred;
 	double y, v, ldet_s, mm, nn;
@@ -1422,13 +1338,13 @@ int loglikelihood_agaussian(int thread_id, int *UNUSED(lcache_idx), double *REST
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = nn * LOG_NORMC_GAUSSIAN + nn / 2.0 * lprec + ldet_s - 0.5 * mm * prec * (SQR(y - ypred) + v);
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = inla_cdf_normal_fast((y - ypred) * mm * prec);
 		}
@@ -1450,23 +1366,17 @@ int loglikelihood_ggaussian(int thread_id, int *UNUSED(lcache_idx), double *REST
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	Data_tp *dtp = &(ds->data_observations);
-
-	double y, w;
-
-	y = dtp->y[idx];
-	w = dtp->ggaussian_scale[idx];
+	double y = dtp->y[idx];
+	double w = dtp->ggaussian_scale[idx];
 
 	LINK_INIT;
 
 	double lprec = 0.0;
-
 	for (int i = 0; i < dtp->ggaussian_nbeta; i++) {
 		lprec += dtp->ggaussian_beta[i][thread_id][0] * dtp->ggaussian_x[i][idx];
 	}
 	double prec = w * dtp->link_simple_invlinkfunc(thread_id, lprec, MAP_FORWARD, NULL, NULL);
-
 	lprec = log(prec);
-
 	if (m > 0) {
 		double a = LOG_NORMC_GAUSSIAN + 0.5 * lprec;
 		double b = -0.5 * prec;
@@ -1475,24 +1385,19 @@ int loglikelihood_ggaussian(int thread_id, int *UNUSED(lcache_idx), double *REST
 #pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double err = (x[i] + off) - y;
-
 				logll[i] = a + b * SQR(err);
 			}
 		} else {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double err = PREDICTOR_INVERSE_LINK(x[i], off) - y;
-
 				logll[i] = a + b * SQR(err);
 			}
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		double sprec = sqrt(prec);
-
 		for (int i = 0; i < -m; i++) {
 			double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = inla_cdf_normal_fast((y - ypred) * sprec);
 		}
 	}
@@ -1512,13 +1417,11 @@ int loglikelihood_ggaussianS(int thread_id, int *UNUSED(lcache_idx), double *RES
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	Data_tp *dtp = &(ds->data_observations);
-
 	double y = dtp->y[idx];
 
 	LINK_INIT;
 
 	double mean = dtp->ggaussian_offset[idx];
-
 	for (int i = 0; i < dtp->ggaussian_nbeta; i++) {
 		mean += dtp->ggaussian_beta[i][thread_id][0] * dtp->ggaussian_x[i][idx];
 	}
@@ -1528,28 +1431,21 @@ int loglikelihood_ggaussianS(int thread_id, int *UNUSED(lcache_idx), double *RES
 
 	if (m > 0) {
 		double err2 = SQR(y - mean);
-
 		if (PREDICTOR_LINK_EQ(link_log)) {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double lprec = x[i] + off;
-
 				logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * lprec - 0.5 * exp(lprec) * err2;
 			}
 		} else {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double prec = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * log(prec) - 0.5 * prec * err2;
 			}
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-#pragma omp simd
 		for (int i = 0; i < -m; i++) {
 			double prec = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = inla_cdf_normal_fast((y - mean) * sqrt(prec));
 		}
 	}
@@ -1567,14 +1463,12 @@ int loglikelihood_lognormal(int thread_id, int *UNUSED(lcache_idx), double *REST
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double ly, lprec, prec, w, lw, lypred;
 
 	// this to avoid using 'critical section'
 	if (G_norm_const_compute[idx]) {
 		double *lcache = Calloc(3, double);
-
 		lcache[0] = log(ds->data_observations.y[idx]);
 		lcache[1] = (ds->data_observations.weight_gaussian ? ds->data_observations.weight_gaussian[idx] : 1.0);
 		lcache[2] = log(lcache[1]);
@@ -1601,14 +1495,14 @@ int loglikelihood_lognormal(int thread_id, int *UNUSED(lcache_idx), double *REST
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			lypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * (lprec - (SQR(lypred - ly) * prec)) - ly;
 		}
 	} else {
 		if (y_cdf)
 			ly = log(*y_cdf);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = inla_cdf_normal_fast((ly - lypred) * sqrt(prec));
 		}
@@ -1635,7 +1529,7 @@ int loglikelihood_bcgaussian(int thread_id, int *UNUSED(lcache_idx), double *RES
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double yo, y, lprec, prec, w, lambda, mean;
 
-	FIXME("BCGAUSSIAN: THIS IS NOT YET DONE AND I DO NOT KNOW IF THIS WAY OF DOING IS CORRECT, EVEN THOUGH ITS WHAT HAS BEEN DONE EARLIER....");
+	FIXME("BCGAUSSIAN: THIS IS NOT YET DONE");
 	exit(1);
 
 	lambda = ds->data_observations.bc_lambda[thread_id][0];
@@ -1650,18 +1544,14 @@ int loglikelihood_bcgaussian(int thread_id, int *UNUSED(lcache_idx), double *RES
 
 	if (m > 0) {
 		double lcorr = LOG_NORMC_GAUSSIAN + (lambda - 1.0) * log(yo);
-
-#pragma omp simd
 		for (int i = 0; i < m; i++) {
 			double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = lcorr + 0.5 * (lprec - (SQR(ypred - y) * prec));
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		for (int i = 0; i < -m; i++) {
 			double ypred = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = inla_cdf_normal_fast((y - ypred) * sqrt(prec));
 		}
 	}
@@ -1683,15 +1573,12 @@ int loglikelihood_fl(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 	}
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
-
 	LINK_INIT;
 	if (m > 0) {
 		double *c = ds->data_observations.fl_c[idx];
-
 		if (0) {
 			for (int i = 0; i < m; i++) {
 				double eta = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = c[0] + c[1] * eta - 0.5 * c[2] * SQR(c[3] - eta) - c[4] * exp(c[5] + c[6] * eta)
 				    + c[7] * expm1(c[8] * eta) / PUSH_AWAY(eta);
 				// + c[7] * (exp(c[8] * eta) - 1.0) / PUSH_AWAY(eta);
@@ -1712,7 +1599,6 @@ int loglikelihood_fl(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 		}
 
 		if (ISNONZERO(c[4])) {
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				logll[i] += (-c[4] * exp(c[5] + c[6] * eta[i]));
 			}
@@ -1720,7 +1606,6 @@ int loglikelihood_fl(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 
 		if (ISNONZERO(c[7])) {
 			double sign = DSIGN(c[8]);
-
 			for (int i = 0; i < m; i++) {
 				logll[i] += (-c[7] * log(expm1(c[8] * eta[i]) / (sign * PUSH_AWAY(eta[i]))));
 			}
@@ -1746,10 +1631,8 @@ int loglikelihood_simplex(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 	if (m == 0) {
 		return GMRFLib_SUCCESS;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y, yy, ypyp, lprec, prec, w, ypred;
-
 	y = ds->data_observations.y[idx];
 	w = ds->data_observations.weight_simplex[idx];
 	lprec = ds->data_observations.log_prec_simplex[thread_id][0] + log(w);
@@ -1757,7 +1640,7 @@ int loglikelihood_simplex(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			yy = y * (1.0 - y);
 			ypyp = ypred * (1.0 - ypred);
@@ -1825,7 +1708,6 @@ int loglikelihood_stochvolln(int thread_id, int *UNUSED(lcache_idx), double *RES
 		for (int i = 0; i < m; i++) {
 			double var = PREDICTOR_INVERSE_LINK(x[i], off);
 			double mean = c - 0.5 * var;
-
 			logll[i] = LOG_NORMC_GAUSSIAN - 0.5 * log(var) - 0.5 * SQR((y - mean)) / var;
 		}
 	} else {
@@ -1833,7 +1715,6 @@ int loglikelihood_stochvolln(int thread_id, int *UNUSED(lcache_idx), double *RES
 		for (int i = 0; i < -m; i++) {
 			double var = PREDICTOR_INVERSE_LINK(x[i], off);
 			double mean = c - 0.5 * var;
-
 			logll[i] = 1.0 - 2.0 * (1.0 - inla_cdf_normal_fast(ABS((y - mean) / sqrt(var))));
 		}
 	}
@@ -1850,8 +1731,6 @@ int loglikelihood_stochvol_t(int thread_id, int *UNUSED(lcache_idx), double *RES
 	 *
 	 * Note that Student-t_dof has variance dof/(dof-2), so we need to scale it.
 	 */
-	int i;
-
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
@@ -1866,10 +1745,9 @@ int loglikelihood_stochvol_t(int thread_id, int *UNUSED(lcache_idx), double *RES
 	LINK_INIT;
 	if (m > 0) {
 		double lg1, lg2, f;
-
 		lg1 = LGAMMAfn(dof / 2.0);
 		lg2 = LGAMMAfn((dof + 1.0) / 2.0);
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			var_u = PREDICTOR_INVERSE_LINK(x[i], off);
 			f = sqrt(var_u) / sd;
 			obs = y / f;
@@ -1877,7 +1755,7 @@ int loglikelihood_stochvol_t(int thread_id, int *UNUSED(lcache_idx), double *RES
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			var_u = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = 1.0 - 2.0 * gsl_cdf_tdist_Q(ABS(y) * sd / sqrt(var_u), dof);
 		}
@@ -1902,7 +1780,6 @@ int loglikelihood_stochvol_nig(int thread_id, int *UNUSED(lcache_idx), double *R
 	if (m == 0) {
 		return GMRFLib_SUCCESS;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double skew, skew2, shape, shape2, y, gam, gam2, tmp, obs, a, var_u;
 
@@ -1917,7 +1794,7 @@ int loglikelihood_stochvol_nig(int thread_id, int *UNUSED(lcache_idx), double *R
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			var_u = PREDICTOR_INVERSE_LINK(x[i], off);
 			obs = y / sqrt(var_u);
 			tmp = SQR(gam * obs + skew) + shape2;
@@ -1960,7 +1837,6 @@ int loglikelihood_logistic(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y, prec, w, A = M_PI / sqrt(3.0), precA, lprecA, eta;
 
@@ -1972,13 +1848,13 @@ int loglikelihood_logistic(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 	lprecA = log(precA);
 
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			eta = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = lprecA - precA * (y - eta) - 2.0 * log1p(exp(-precA * (y - eta)));
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			eta = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = 1.0 / (1.0 + exp(-precA * (y - eta)));
 		}
@@ -1997,7 +1873,6 @@ int loglikelihood_sn(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y, lprec, sprec, w, xarg, ypred, *param[2], nan = NAN;
 	inla_sn_arg_tp sn_arg = { 0.0, 0.0, 0.0, 0.0 };
@@ -2014,7 +1889,7 @@ int loglikelihood_sn(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 	Assert(sn_arg.intercept == 0);
 
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			xarg = ((y - ypred - sn_arg.intercept) * sprec - sn_arg.xi) / sn_arg.omega;
 			logll[i] =
@@ -2025,7 +1900,7 @@ int loglikelihood_sn(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 		double yy = (y_cdf ? *y_cdf : y);
 
 		param[1] = &nan;			       /* this will remove the internal intercept */
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			xarg = (yy - ypred - sn_arg.intercept) * sprec;
 			logll[i] = map_invsn_core(xarg, MAP_FORWARD, param, NULL);
@@ -2044,7 +1919,6 @@ int loglikelihood_stochvol_sn(int thread_id, int *UNUSED(lcache_idx), double *RE
 	if (m == 0) {
 		return GMRFLib_SUCCESS;
 	}
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y, sprec, xarg, *param[2], nan = NAN, var_offset, var, lomega;
 	inla_sn_arg_tp sn_arg = {.xi = 0.0,.omega = 0.0,.intercept = 0.0,.alpha = 0.0 };
@@ -2057,9 +1931,8 @@ int loglikelihood_stochvol_sn(int thread_id, int *UNUSED(lcache_idx), double *RE
 	inla_get_sn_param(&sn_arg, param);
 	Assert(sn_arg.intercept == 0.0);
 	lomega = log(sn_arg.omega);
-
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			var = PREDICTOR_INVERSE_LINK(x[i], off) + var_offset;
 			sprec = sqrt(1.0 / var);
 			xarg = (y * sprec - sn_arg.xi) / sn_arg.omega;
@@ -2077,8 +1950,6 @@ int loglikelihood_gev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	/*
 	 * y ~ GEV
 	 */
-	int i;
-
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
@@ -2096,13 +1967,13 @@ int loglikelihood_gev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 
 	if (m > 0) {
 		if (ISZERO(xi)) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 				xx = sprec * (y - ypred);
 				logll[i] = -xx - exp(-xx) + log(sprec);
 			}
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 				xx = 1.0 + xi * sprec * (y - ypred);
 				if (xx > INLA_REAL_SMALL) {
@@ -2117,19 +1988,17 @@ int loglikelihood_gev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		if (ISZERO(xi)) {
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 				xx = sprec * (yy - ypred);
 				logll[i] = exp(-exp(-xx));
 			}
 		} else {
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 				xx = sprec * (yy - ypred);
 				double a = 1.0 + xi * xx;
-
 				if (a > 0.0) {
 					logll[i] = exp(-pow(a, -1.0 / xi));
 				} else {
@@ -2288,16 +2157,13 @@ int loglikelihood_bgev(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 					ld = log_h(y, muH, sigmaH);
 				} else {
 					double value_p, value_p_deriv, value_g, value_log_G, value_h, value_log_H;
-
 					count[2]++;
-
 					value_p = p(y, mix_a, mix_b);
 					value_p_deriv = p_deriv(y, mix_a, mix_b);
 					value_g = g(y, mu, sigma, xi);
 					value_log_G = log_G(y, mu, sigma, xi);
 					value_h = h(y, muH, sigmaH);
 					value_log_H = log_H(y, muH, sigmaH);
-
 					ld = (value_p * value_log_G + (1.0 - value_p) * value_log_H) +
 					    log(value_p_deriv * value_log_G + value_p * value_g / exp(value_log_G)
 						- value_p_deriv * value_log_H + (1.0 - value_p) * value_h / exp(value_log_H));
@@ -2415,7 +2281,6 @@ int loglikelihood_t(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT log
 	if (m > 0) {
 		double c1 = lg2 - lg1 - 0.5 * log(M_PI * dof) + log(fac);
 		double c2 = (dof + 1.0) / 2.0;
-
 		for (int i = 0; i < m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			y_std = (y - ypred) * fac;
@@ -2454,14 +2319,11 @@ int loglikelihood_tstrata(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 	strata = (int) (ds->data_observations.strata_tstrata[idx] + INLA_REAL_SMALL);
 	prec = exp(ds->data_observations.log_prec_tstrata[strata][thread_id][0]) * w;
 	fac = sqrt((dof / (dof - 2.0)) * prec);
-
 	double lg1 = LGAMMAfn(dof / 2.0);
 	double lg2 = LGAMMAfn((dof + 1.0) / 2.0);
-
 	if (m > 0) {
 		double c1 = lg2 - lg1 - 0.5 * log(M_PI * dof) + log(fac);
 		double c2 = (dof + 1.0) / 2.0;
-
 		for (int i = 0; i < m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			y_std = (y - ypred) * fac;
@@ -2489,7 +2351,7 @@ int loglikelihood_gpoisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i, yy;
+	int yy;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx];
 	double phi = map_exp_forward(ds->data_observations.gpoisson_overdispersion[thread_id][0], MAP_FORWARD, NULL);
@@ -2505,7 +2367,7 @@ int loglikelihood_gpoisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			a = mu + phi * pow(mu, p - 1.0) * y;
@@ -2514,7 +2376,7 @@ int loglikelihood_gpoisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			b = 1 + phi * pow(mu, p - 1.0);
@@ -2561,7 +2423,6 @@ int loglikelihood_poisson(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 
 	if (likely(m > 0)) {
 		double ylEmn = normc;
-
 		if (likely(PREDICTOR_LINK_EQ(link_log))) {
 			if (likely(PREDICTOR_SCALE == 1.0)) {
 				if (likely(m >= VEC_LIM)) {
@@ -2587,44 +2448,34 @@ int loglikelihood_poisson(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 					VEC_FREE(exp_x);
 				} else {
 					if (likely(y > 0.0)) {
-#pragma omp simd
 						for (int i = 0; i < m; i++) {
 							double xx = x[i] + off;
-
 							logll[i] = y * xx + ylEmn - E * exp(xx);
 						}
 					} else {
-#pragma omp simd
 						for (int i = 0; i < m; i++) {
 							double xx = x[i] + off;
-
 							logll[i] = ylEmn - E * exp(xx);
 						}
 					}
 				}
 			} else {
 				if (likely(y > 0.0)) {
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						double log_lambda = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
-
 						logll[i] = y * log_lambda + ylEmn - E * exp(log_lambda);
 					}
 				} else {
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						double log_lambda = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
-
 						logll[i] = ylEmn - E * exp(log_lambda);
 					}
 				}
 			}
 		} else {
 			// general case
-#pragma omp simd
 			for (int i = 0; i < m; i++) {
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = y * log(lambda) + ylEmn - E * lambda;
 			}
 		}
@@ -2632,7 +2483,6 @@ int loglikelihood_poisson(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		for (int i = 0; i < -m; i++) {
 			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			if (unlikely(ISZERO(E * lambda))) {
 				if (ISZERO(y)) {
 					logll[i] = 1.0;
@@ -2641,7 +2491,6 @@ int loglikelihood_poisson(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 				}
 			} else {
 				double mean = E * lambda;
-
 				if (mean > 10000.0) {
 					logll[i] = GMRFLib_cdfnorm((y + 0.5 - mean) / sqrt(mean));
 				} else {
@@ -2680,7 +2529,6 @@ int loglikelihood_npoisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 
 	if (m > 0) {
 		const double l6 = 1.791759469228054957313;     /* log(6.0) */
-
 		for (int i = 0; i < m; i++) {
 			double mean = E * PREDICTOR_INVERSE_LINK(x[i], off);
 			double prec = 1.0 / mean;
@@ -2689,7 +2537,6 @@ int loglikelihood_npoisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 			double right = -0.5 * prec * SQR(res + 0.5);
 			double mid = -0.5 * prec * SQR(res);
 			double left = -0.5 * prec * SQR(res - 0.5);
-
 			logll[i] = LOG_NORMC_GAUSSIAN + 0.5 * lprec - l6 + mid + log(4.0 + exp(left - mid) + exp(right - mid));
 		}
 	} else {
@@ -2697,7 +2544,6 @@ int loglikelihood_npoisson(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		for (int i = 0; i < -m; i++) {
 			double mean = E * PREDICTOR_INVERSE_LINK(x[i], off);
 			double sd = sqrt(mean);
-
 			logll[i] = GMRFLib_cdfnorm((y + 0.5 - mean) / sd);
 		}
 	}
@@ -3805,23 +3651,20 @@ int loglikelihood_contpoisson(int thread_id, int *UNUSED(lcache_idx), double *RE
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], lambda;
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			lambda = E * PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = eval_log_contpoisson(y + 1.0, lambda);
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-
 		// slight inconsistency, as we use the 'exact' expression here, and an (good) approximation above.
 		double normc = exp(LGAMMAfn(y + 1.0));
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = E * PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = gsl_sf_gamma_inc(y + 1.0, lambda) / normc;
 		}
@@ -3844,14 +3687,14 @@ int loglikelihood_qcontpoisson(int thread_id, int *UNUSED(lcache_idx), double *R
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i, id = 0;
+	int id = 0;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], lambda, q;
 
 	GMRFLib_CACHE_SET_IDX_NO_NUMA(id);
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			q = PREDICTOR_INVERSE_LINK(x[i], off);
 			lambda = E * exp(GMRFLib_spline_eval(log(q), ds->data_observations.qcontpoisson_func[id]));
 			logll[i] = eval_log_contpoisson(y + 1.0, lambda);
@@ -3861,7 +3704,7 @@ int loglikelihood_qcontpoisson(int thread_id, int *UNUSED(lcache_idx), double *R
 
 		// slight inconsistency, as we use the 'exact' expression here, and an (good) approximation above.
 		double normc = exp(LGAMMAfn(y + 1.0));
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			q = PREDICTOR_INVERSE_LINK(x[i], off);
 			lambda = E * exp(GMRFLib_spline_eval(log(q), ds->data_observations.qcontpoisson_func[id]));
 			logll[i] = gsl_sf_gamma_inc(y + 1.0, lambda) / normc;
@@ -3880,7 +3723,6 @@ double inla_poisson_interval(double mean, int ifrom, int ito)
 	// NOTE3: if ifrom < 0, then 'ifrom' is interpreted as INFINITY
 
 	double prob, prob_sum = 0.0;
-
 	if (ifrom < 0) {
 		// ifrom=INFINITE
 	} else if (ito < 0) {
@@ -3922,10 +3764,8 @@ double inla_negative_binomial_interval(double size, double mu, int y_from, int y
 		Assert(y_to >= y_from);
 		p = p_sum = gsl_ran_negative_binomial_pdf((unsigned int) y_from, prob, size);
 		double pp = 1.0 - prob;
-
 		for (int y = y_from + 1; y <= y_to; y++) {
 			double yy = (double) y;
-
 			p *= (yy + size - 1.0) / yy * pp;
 			p_sum += p;
 		}
@@ -3943,7 +3783,6 @@ int loglikelihood_cenpoisson2(int thread_id, int *UNUSED(lcache_idx), double *RE
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double mu;
 	double lambda;
@@ -3958,19 +3797,19 @@ int loglikelihood_cenpoisson2(int thread_id, int *UNUSED(lcache_idx), double *RE
 	LINK_INIT;
 	if (m > 0) {
 		if (int_low < 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logll[i] = y * log(mu) - mu - normc;
 			}
 		} else if (y >= int_low && (int_high < 0 || y <= int_high)) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logll[i] = log(inla_poisson_interval(mu, int_low, int_high));
 			}
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logll[i] = y * log(mu) - mu - normc;
@@ -3979,8 +3818,7 @@ int loglikelihood_cenpoisson2(int thread_id, int *UNUSED(lcache_idx), double *RE
 	} else {
 		double *yy = (y_cdf ? y_cdf : &y);
 		int iy = (int) (*yy);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (ISZERO(mu)) {
@@ -4022,7 +3860,6 @@ int loglikelihood_cenpoisson(int thread_id, int *UNUSED(lcache_idx), double *RES
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double *interval = ds->data_observations.cenpoisson_interval, mu;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], normc = my_gsl_sf_lnfact((int) y), lambda;
@@ -4035,7 +3872,7 @@ int loglikelihood_cenpoisson(int thread_id, int *UNUSED(lcache_idx), double *RES
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (y >= int_low && (int_high < 0 || y <= int_high)) {
@@ -4047,8 +3884,7 @@ int loglikelihood_cenpoisson(int thread_id, int *UNUSED(lcache_idx), double *RES
 	} else {
 		double *yy = (y_cdf ? y_cdf : &y);
 		int iy = (int) (*yy);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (ISZERO(mu)) {
@@ -4086,7 +3922,6 @@ int loglikelihood_zeroinflated_cenpoisson0(int thread_id, int *UNUSED(lcache_idx
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double *interval = ds->data_observations.cenpoisson_interval;
 	double mu, p0, fac, p = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -4099,11 +3934,9 @@ int loglikelihood_zeroinflated_cenpoisson0(int thread_id, int *UNUSED(lcache_idx
 
 	if (m > 0) {
 		if ((int) y == 0) {
-			for (i = 0; i < m; i++) {
-				logll[i] = LOG_p(p);
-			}
+			GMRFLib_dfill(m, LOG_p(p), logll);
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p0 = exp(-mu);
@@ -4120,13 +3953,10 @@ int loglikelihood_zeroinflated_cenpoisson0(int thread_id, int *UNUSED(lcache_idx
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		int iy = (int) y;
-
 		if ((int) iy == 0) {
-			for (i = 0; i < -m; i++) {
-				logll[i] = p;
-			}
+			GMRFLib_dfill(-m, p, logll);
 		} else {
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p0 = exp(-mu);
@@ -4137,10 +3967,8 @@ int loglikelihood_zeroinflated_cenpoisson0(int thread_id, int *UNUSED(lcache_idx
 					// not censored
 					logll[i] = p + fac * gsl_cdf_poisson_P((unsigned int) iy, E * lambda);
 				} else {
-					int ii;
 					double sum = 0.0, prob, one = 0.0;
-
-					for (ii = interval[0]; ii <= interval[1]; ii++) {
+					for (int ii = interval[0]; ii <= interval[1]; ii++) {
 						prob = gsl_ran_poisson_pdf((unsigned int) ii, mu);
 						sum += prob * (p + fac * gsl_cdf_poisson_P((unsigned int) ii, mu));
 						one += prob;
@@ -4211,7 +4039,6 @@ int loglikelihood_zeroinflated_cenpoisson1(int thread_id, int *UNUSED(lcache_idx
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				double sum = 0.0, prob, one = 0.0;
-
 				for (int ii = interval[0]; ii <= interval[1]; ii++) {
 					prob = gsl_ran_poisson_pdf((unsigned int) ii, mu);
 					sum += prob * (p + (1.0 - p) * gsl_cdf_poisson_P((unsigned int) ii, mu));
@@ -4252,7 +4079,7 @@ int loglikelihood_pom(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 
 	double eta, theta, *alpha = NULL;
 	Data_section_tp *ds = (Data_section_tp *) arg;
-	int i, k, iy = (int) ds->data_observations.y[idx], nclasses = ds->data_observations.pom_nclasses;
+	int iy = (int) ds->data_observations.y[idx], nclasses = ds->data_observations.pom_nclasses;
 	int use_logit = (ds->data_observations.pom_cdf == POM_CDF_LOGIT);
 	int fast_probit = ds->data_observations.pom_fast_probit;
 
@@ -4265,7 +4092,7 @@ int loglikelihood_pom(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 			nclass = Calloc(GMRFLib_CACHE_LEN(), int);
 			double **tmp = Calloc(GMRFLib_CACHE_LEN(), double *);
 
-			for (i = 0; i < GMRFLib_CACHE_LEN(); i++) {
+			for (int i = 0; i < GMRFLib_CACHE_LEN(); i++) {
 				nclass[i] = 4;
 				tmp[i] = Calloc(nclass[i], double);
 			}
@@ -4274,7 +4101,6 @@ int loglikelihood_pom(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	}
 
 	int id = 0;
-
 	GMRFLib_CACHE_SET_IDX_NO_NUMA(id);
 
 	if (nclasses > nclass[id]) {
@@ -4283,8 +4109,8 @@ int loglikelihood_pom(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	}
 	alpha = calpha[id];
 
-	for (i = 0; i < nclasses - 1; i++) {
-		k = 1 + i;
+	for (int i = 0; i < nclasses - 1; i++) {
+		int k = 1 + i;
 		theta = map_identity_forward(ds->data_observations.pom_theta[i][thread_id][0], MAP_FORWARD, NULL);
 		alpha[k] = (k == 1 ? theta : alpha[k - 1] + exp(theta));
 	}
@@ -4292,18 +4118,18 @@ int loglikelihood_pom(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	LINK_INIT;
 	if (m > 0) {
 		if (use_logit) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				eta = PREDICTOR_INVERSE_LINK(x[i], off);
 				logll[i] = log(_P_LOGIT(iy, eta));
 			}
 		} else {
 			if (fast_probit) {
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					eta = PREDICTOR_INVERSE_LINK(x[i], off);
 					logll[i] = log(_P_PROBIT_FAST(iy, eta));
 				}
 			} else {
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					eta = PREDICTOR_INVERSE_LINK(x[i], off);
 					logll[i] = log(_P_PROBIT(iy, eta));
 				}
@@ -4337,43 +4163,31 @@ int loglikelihood_zeroinflated_poisson0(int thread_id, int *UNUSED(lcache_idx), 
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], normc = my_gsl_sf_lnfact((int) y),
 	    p = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL), mu, lambda;
 
 	LINK_INIT;
 	if ((int) y == 0) {
-		/*
-		 * this is just the point-mass at zero 
-		 */
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
-				logll[i] = LOG_p(p);
-			}
+			GMRFLib_dfill(m, LOG_p(p), logll);
 		} else {
-			for (i = 0; i < -m; i++) {
-				logll[i] = p;
-			}
+			GMRFLib_dfill(-m, p, logll);
 		}
 	} else {
-		/*
-		 * As for the Poisson but '|y>0', and Prob(y=0) = exp(-mean) 
-		 */
+		// As for the Poisson but '|y>0', and Prob(y=0) = exp(-mean) 
 		double p0;
-
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		if (m > 0) {
 			double c1 = LOG_1mp(p) - normc;
-
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p0 = exp(-mu);
 				logll[i] = c1 + y * log(mu) - mu - LOG_1mp(p0);
 			}
 		} else {
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p0 = exp(-mu);
@@ -4398,7 +4212,6 @@ int loglikelihood_zeroinflated_poisson1(int thread_id, int *UNUSED(lcache_idx), 
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], normc = my_gsl_sf_lnfact((int) y),
 	    p = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL), mu, lambda, logA, logB;
@@ -4406,7 +4219,7 @@ int loglikelihood_zeroinflated_poisson1(int thread_id, int *UNUSED(lcache_idx), 
 	LINK_INIT;
 	if ((int) y == 0) {
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logA = LOG_p(p);
@@ -4416,7 +4229,7 @@ int loglikelihood_zeroinflated_poisson1(int thread_id, int *UNUSED(lcache_idx), 
 			}
 		} else {
 			GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logll[i] = p + (1.0 - p) * gsl_cdf_poisson_P((unsigned int) y, mu);
@@ -4424,14 +4237,14 @@ int loglikelihood_zeroinflated_poisson1(int thread_id, int *UNUSED(lcache_idx), 
 		}
 	} else {
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logll[i] = LOG_1mp(p) + y * log(mu) - mu - normc;
 			}
 		} else {
 			GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				logll[i] = p + (1.0 - p) * gsl_cdf_poisson_P((unsigned int) y, mu);
@@ -4456,7 +4269,6 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx], E = ds->data_observations.E[idx], normc = my_gsl_sf_lnfact((int) y),
 	    alpha = map_exp_forward(ds->data_observations.zeroinflated_alpha_intern[thread_id][0], MAP_FORWARD, NULL), mu, log_mu, p, lambda;
@@ -4464,7 +4276,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 	LINK_INIT;
 	if ((int) y == 0) {
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				p = _PROB(x[i] + off, E);
 				if (gsl_isnan(p)) {
 					// P(p);
@@ -4501,7 +4313,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 			}
 		} else {
 			GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p = _PROB(x[i] + off, E);
@@ -4510,7 +4322,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 		}
 	} else {
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				p = _PROB(x[i] + off, E);
 				if (gsl_isnan(p)) {
 					logll[i] = -INLA_REAL_BIG;
@@ -4523,7 +4335,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 			}
 		} else {
 			GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p = _PROB(x[i] + off, E);
@@ -4532,7 +4344,7 @@ int loglikelihood_zeroinflated_poisson2(int thread_id, int *UNUSED(lcache_idx), 
 		}
 	}
 
-	for (i = 0; i < IABS(m); i++) {
+	for (int i = 0; i < IABS(m); i++) {
 		if (gsl_isinf(logll[i]))
 			logll[i] = ((double) INLA_REAL_BIG) * gsl_isinf(logll[i]);
 	}
@@ -4593,11 +4405,9 @@ int loglikelihood_poisson_special1(int thread_id, int *UNUSED(lcache_idx), doubl
 
 double exp_taylor(double x, double x0, int order)
 {
-	int i;
-	double val = 1.0, xx = x - x0;
-
 	Assert(order > 0);
-	for (i = order; i >= 1; i--) {
+	double val = 1.0, xx = x - x0;
+	for (int i = order; i >= 1; i--) {
 		val = 1.0 + val * xx / (double) i;
 	}
 	val *= exp(x0);
@@ -4622,8 +4432,6 @@ int loglikelihood_logperiodogram(int thread_id, int *UNUSED(lcache_idx), double 
 	 *
 	 * use the exact expression or a taylor-series for the exp-term of a given order ??
 	 */
-	int i;
-
 	if (m == 0) {
 		return 0;
 	}
@@ -4632,7 +4440,7 @@ int loglikelihood_logperiodogram(int thread_id, int *UNUSED(lcache_idx), double 
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			ypred = PREDICTOR_INVERSE_LINK(x[i], off);
 			v = y - ypred + M_LN2;
 			logll[i] = -M_LN2 + v - 0.5 * exp(v);
@@ -4680,7 +4488,6 @@ int loglikelihood_negative_binomial(int thread_id, int *UNUSED(lcache_idx), doub
 
 	if (likely(m > 0)) {
 		double lnorm = -normc;
-
 		lnorm += LGAMMAfn(y + size) - LGAMMAfn(size);
 		if (likely(PREDICTOR_LINK_EQ(link_log))) {
 			double lsize = log(size);
@@ -4693,7 +4500,6 @@ int loglikelihood_negative_binomial(int thread_id, int *UNUSED(lcache_idx), doub
 				if (1) {
 					// new strategy...
 					double b = E / size;
-
 					if (y > 0) {
 						if (0) {
 							// this will not vectorize here
@@ -4725,7 +4531,6 @@ int loglikelihood_negative_binomial(int thread_id, int *UNUSED(lcache_idx), doub
 					GMRFLib_exp(m, xx, ex);
 					GMRFLib_dscale(m, E / size, ex);
 					GMRFLib_log1p(m, ex, lx);
-
 					if (likely(y > 0)) {
 						// logll[i] = tt2 + t3 * lx[i] + y * x[i]);
 						GMRFLib_daxpbypcz(m, t3, lx, y, xx, tt2, logll);
@@ -4739,11 +4544,9 @@ int loglikelihood_negative_binomial(int thread_id, int *UNUSED(lcache_idx), doub
 				}
 			} else {
 				double lEsize = log(E) - lsize;
-
 				for (int i = 0; i < m; i++) {
 					double xx = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double t1 = lsize + log1p(exp(lEsize + xx));
-
 					logll[i] = t2 + t3 * t1 + y * xx;
 				}
 			}
@@ -4752,7 +4555,6 @@ int loglikelihood_negative_binomial(int thread_id, int *UNUSED(lcache_idx), doub
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				double mu = E * lambda;
 				double p = size / (size + mu);
-
 				logll[i] = lnorm + size * LOG_p(p) + y * LOG_1mp(p);
 			}
 		}
@@ -4762,7 +4564,6 @@ int loglikelihood_negative_binomial(int thread_id, int *UNUSED(lcache_idx), doub
 			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			double mu = E * lambda;
 			double p = size / (size + mu);
-
 			logll[i] = gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
 		}
 	}
@@ -4822,7 +4623,6 @@ int loglikelihood_negative_binomial_cen2(int thread_id, int *UNUSED(lcache_idx),
 			for (int i = 0; i < m; i++) {
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				double mu = E * lambda;
-
 				logll[i] = log(inla_negative_binomial_interval(size, mu, int_low, int_high));
 			}
 		} else {
@@ -4830,7 +4630,6 @@ int loglikelihood_negative_binomial_cen2(int thread_id, int *UNUSED(lcache_idx),
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				double mu = E * lambda;
 				double p = size / (size + mu);
-
 				logll[i] = lnorm + size * LOG_p(p) + y * LOG_1mp(p);
 			}
 		}
@@ -4840,7 +4639,6 @@ int loglikelihood_negative_binomial_cen2(int thread_id, int *UNUSED(lcache_idx),
 			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			double mu = E * lambda;
 			double p = size / (size + mu);
-
 			logll[i] = gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
 		}
 	}
@@ -4861,7 +4659,6 @@ int loglikelihood_zeroinflated_negative_binomial0(int thread_id, int *UNUSED(lca
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double size = exp(ds->data_observations.log_size[thread_id][0]);
 	double p_zeroinflated = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -4873,31 +4670,20 @@ int loglikelihood_zeroinflated_negative_binomial0(int thread_id, int *UNUSED(lca
 	LINK_INIT;
 	if (m > 0) {
 		if ((int) y == 0) {
-			for (i = 0; i < m; i++) {
-				logll[i] = log(p_zeroinflated);
-			}
+			GMRFLib_dfill(m, log(p_zeroinflated), logll);
 		} else {
-			/*
-			 * this is constant for the NegativeBinomial 
-			 */
 			lnorm = LGAMMAfn(y + size) - LGAMMAfn(size) - my_gsl_sf_lnfact((int) y);
-
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					prob_y_is_zero = gsl_ran_negative_binomial_pdf((unsigned int) 0, p, size);
-
 					logll[i] = log((1.0 - p_zeroinflated) / (1.0 - prob_y_is_zero))
 					    + lnorm + size * LOG_p(p) + y * LOG_1mp(p);
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// the Poission limit 
 					prob_y_is_zero = gsl_ran_poisson_pdf((unsigned int) 0, mu);
 					logll[i] = log((1.0 - p_zeroinflated) / (1.0 - prob_y_is_zero))
 					    + y * log(mu) - mu - my_gsl_sf_lnfact((int) y);
@@ -4908,21 +4694,17 @@ int loglikelihood_zeroinflated_negative_binomial0(int thread_id, int *UNUSED(lca
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
 		double p0;
 
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (mu / size > cutoff) {
-				/*
-				 * NegativeBinomial 
-				 */
+				// NegativeBinomial 
 				p = size / (size + mu);
 				p0 = gsl_cdf_negative_binomial_P((unsigned int) 0, p, size);
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) *
 				    (gsl_cdf_negative_binomial_P((unsigned int) y, p, size) - p0) / (1.0 - p0);
 			} else {
-				/*
-				 * The Poission limit 
-				 */
+				// The Poission limit 
 				p0 = gsl_cdf_poisson_P((unsigned int) 0, mu);
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_poisson_P((unsigned int) y, mu) / (1.0 - p0);
 			}
@@ -4945,7 +4727,6 @@ int loglikelihood_zeroinflated_negative_binomial1(int thread_id, int *UNUSED(lca
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double size = exp(ds->data_observations.log_size[thread_id][0]);
 	double p_zeroinflated = map_probability_forward(ds->data_observations.prob_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -4956,62 +4737,46 @@ int loglikelihood_zeroinflated_negative_binomial1(int thread_id, int *UNUSED(lca
 
 	LINK_INIT;
 	if (m > 0) {
-		/*
-		 * this is constant for the NegativeBinomial 
-		 */
 		lnorm = LGAMMAfn(y + size) - LGAMMAfn(size) - LGAMMAfn(y + 1.0);
-
 		if ((int) y == 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					logll[i] =
 					    log(p_zeroinflated + (1.0 - p_zeroinflated) * gsl_ran_negative_binomial_pdf((unsigned int) y, p, size));
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// Poission limit 
 					logll[i] = log(p_zeroinflated + (1.0 - p_zeroinflated) * gsl_ran_poisson_pdf((unsigned int) y, mu));
 				}
 			}
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					logll[i] = LOG_1mp(p_zeroinflated) + lnorm + size * LOG_p(p) + y * LOG_1mp(p);
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// Poission limit 
 					logll[i] = LOG_1mp(p_zeroinflated) + y * log(mu) - mu - my_gsl_sf_lnfact((int) y);
 				}
 			}
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (mu / size > cutoff) {
-				/*
-				 * NegativeBinomial 
-				 */
+				// NegativeBinomial 
 				p = size / (size + mu);
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
 			} else {
-				/*
-				 * The Poission limit 
-				 */
+				// The Poission limit 
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_poisson_P((unsigned int) y, mu);
 			}
 		}
@@ -5034,7 +4799,7 @@ int loglikelihood_zeroinflated_negative_binomial1_strata2(int thread_id, int *UN
 	}
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
-	int i, strata = (int) ds->data_observations.strata[idx];
+	int strata = (int) ds->data_observations.strata[idx];
 	double size = exp(ds->data_observations.log_size[thread_id][0]);
 	double y = ds->data_observations.y[idx];
 	double E = ds->data_observations.E[idx];
@@ -5043,65 +4808,48 @@ int loglikelihood_zeroinflated_negative_binomial1_strata2(int thread_id, int *UN
 	double p_zeroinflated;
 
 	p_zeroinflated = map_probability_forward(ds->data_observations.probN_intern[strata][thread_id][0], MAP_FORWARD, NULL);
-
 	LINK_INIT;
 	if (m > 0) {
-		/*
-		 * this is constant for the NegativeBinomial 
-		 */
 		lnorm = LGAMMAfn(y + size) - LGAMMAfn(size) - LGAMMAfn(y + 1.0);
-
 		if ((int) y == 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					logll[i] =
 					    log(p_zeroinflated + (1.0 - p_zeroinflated) * gsl_ran_negative_binomial_pdf((unsigned int) y, p, size));
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// Poission limit 
 					logll[i] = log(p_zeroinflated + (1.0 - p_zeroinflated) * gsl_ran_poisson_pdf((unsigned int) y, mu));
 				}
 			}
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					logll[i] = LOG_1mp(p_zeroinflated) + lnorm + size * LOG_p(p) + y * LOG_1mp(p);
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// the Poission limit 
 					logll[i] = LOG_1mp(p_zeroinflated) + y * log(mu) - mu - my_gsl_sf_lnfact((int) y);
 				}
 			}
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (mu / size > cutoff) {
-				/*
-				 * NegativeBinomial 
-				 */
+				// NegativeBinomial 
 				p = size / (size + mu);
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
 			} else {
-				/*
-				 * The Poission limit 
-				 */
+				// The Poission limit 
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_poisson_P((unsigned int) y, mu);
 			}
 		}
@@ -5124,7 +4872,7 @@ int loglikelihood_zeroinflated_negative_binomial1_strata3(int thread_id, int *UN
 	}
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
-	int i, strata = (int) ds->data_observations.strata[idx];
+	int strata = (int) ds->data_observations.strata[idx];
 	double size;
 	double p_zeroinflated;
 	double y = ds->data_observations.y[idx];
@@ -5137,62 +4885,46 @@ int loglikelihood_zeroinflated_negative_binomial1_strata3(int thread_id, int *UN
 
 	LINK_INIT;
 	if (m > 0) {
-		/*
-		 * this is constant for the NegativeBinomial 
-		 */
 		lnorm = LGAMMAfn(y + size) - LGAMMAfn(size) - LGAMMAfn(y + 1.0);
-
 		if ((int) y == 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					logll[i] =
 					    log(p_zeroinflated + (1.0 - p_zeroinflated) * gsl_ran_negative_binomial_pdf((unsigned int) y, p, size));
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// Poission limit 
 					logll[i] = log(p_zeroinflated + (1.0 - p_zeroinflated) * gsl_ran_poisson_pdf((unsigned int) y, mu));
 				}
 			}
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				if (mu / size > cutoff) {
-					/*
-					 * NegativeBinomial 
-					 */
+					// NegativeBinomial 
 					p = size / (size + mu);
 					logll[i] = LOG_1mp(p_zeroinflated) + lnorm + size * LOG_p(p) + y * LOG_1mp(p);
 				} else {
-					/*
-					 * the Poission limit 
-					 */
+					// Poission limit 
 					logll[i] = LOG_1mp(p_zeroinflated) + y * log(mu) - mu - my_gsl_sf_lnfact((int) y);
 				}
 			}
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			if (mu / size > cutoff) {
-				/*
-				 * NegativeBinomial 
-				 */
+				// NegativeBinomial 
 				p = size / (size + mu);
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_negative_binomial_P((unsigned int) y, p, size);
 			} else {
-				/*
-				 * The Poission limit 
-				 */
+				// The Poission limit 
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_poisson_P((unsigned int) y, mu);
 			}
 		}
@@ -5214,7 +4946,6 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double size = exp(ds->data_observations.log_size[thread_id][0]);
 	double alpha = map_exp_forward(ds->data_observations.zeroinflated_alpha_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -5227,13 +4958,9 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 
 	LINK_INIT;
 	if (m > 0) {
-		/*
-		 * this is constant for the NegativeBinomial 
-		 */
 		lnorm = LGAMMAfn(y + size) - LGAMMAfn(size) - LGAMMAfn(y + 1.0);
-
 		if ((int) y == 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p_zeroinflated = 1.0 - pow(mu / (1.0 + mu), alpha);
@@ -5258,7 +4985,7 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 				}
 			}
 		} else {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				mu = E * lambda;
 				p_zeroinflated = 1.0 - pow(mu / (1.0 + mu), alpha);
@@ -5282,7 +5009,7 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			mu = E * lambda;
 			p_zeroinflated = 1.0 - pow(mu / (1.0 + mu), alpha);
@@ -5299,11 +5026,6 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 				logll[i] = p_zeroinflated + (1.0 - p_zeroinflated) * gsl_cdf_poisson_P((unsigned int) y, mu);
 			}
 		}
-	}
-
-	for (i = 0; i < IABS(m); i++) {
-		if (gsl_isinf(logll[i]))
-			logll[i] = ((double) INLA_REAL_BIG) * gsl_isinf(logll[i]);
 	}
 
 	LINK_END;
@@ -5337,13 +5059,9 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 	 */
 	if (ISZERO(n) && ISZERO(y)) {
 		if (m > 0) {
-			for (int i = 0; i < m; i++) {
-				logll[i] = 0.0;		       /* log(1) = 0 */
-			}
+			GMRFLib_dfill(m, 0.0, logll);
 		} else {
-			for (int i = 0; i < -m; i++) {
-				logll[i] = 1.0;
-			}
+			GMRFLib_dfill(-m, 1.0, logll);
 		}
 		return GMRFLib_SUCCESS;
 	}
@@ -5375,12 +5093,10 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 					VEC_CREATE(v_eta, m);
 					VEC_CREATE(v_lee, m);
 					if (fast) {
-#pragma omp simd
 						for (int i = 0; i < m; i++) {
 							v_eta[i] = x[i] + off;
 						}
 					} else {
-#pragma omp simd
 						for (int i = 0; i < m; i++) {
 							v_eta[i] = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 						}
@@ -5393,12 +5109,10 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 					VEC_FREE(v_eta);
 					VEC_FREE(v_lee);
 				} else {
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 						double ee = exp(eta);
 						double log_1mp = -log1p(ee);
-
 						logll[i] = res.val + ny * log_1mp;
 					}
 				}
@@ -5412,12 +5126,10 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 							v_eta[i] = -(x[i] + off);
 						}
 					} else {
-#pragma omp simd
 						for (int i = 0; i < m; i++) {
 							v_eta[i] = -PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 						}
 					}
-
 					inla_llike_log1p_exp(m, v_eta, v_lee);
 #pragma omp simd
 					for (int i = 0; i < m; i++) {
@@ -5426,7 +5138,6 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 					VEC_FREE(v_eta);
 					VEC_FREE(v_lee);
 				} else {
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 						double ee = exp(-eta);
@@ -5439,28 +5150,21 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 				if (likely(m >= VEC_LIM)) {
 					aligned_double v_eta[2 * m], v_lee[2 * m];
 					double *v_liee = v_lee + m;
-
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						double r = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
-
 						v_eta[i] = r;
 						v_eta[m + i] = -r;
 					}
-
 					inla_llike_log1p_exp(2 * m, v_eta, v_lee);
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						logll[i] = res.val - ny * v_lee[i] - y * v_liee[i];
 					}
 				} else {
-#pragma omp simd
 					for (int i = 0; i < m; i++) {
 						double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 						double ee = exp(eta);
 						double log_1mp = -log1p(ee);
 						double log_p = -log1p(1.0 / ee);
-
 						logll[i] = res.val + y * log_p + ny * log_1mp;
 					}
 				}
@@ -5468,27 +5172,21 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		} else if (PREDICTOR_LINK_EQ(link_cloglog)) {
 			// this one is numerically unstable in the tails without special treatment
 			if (ISZERO(y)) {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_1mp = link_log_1m_invcloglog(eta);
-
 					logll[i] = res.val + ny * log_1mp;
 				}
 			} else if (ISZERO(ny)) {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_p = link_log_invcloglog(eta);
-
 					logll[i] = res.val + y * log_p;
 				}
 			} else {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_p, log_1mp;
-
 					link_log_invcloglog2(eta, &log_p, &log_1mp);
 					logll[i] = res.val + y * log_p + ny * log_1mp;
 				}
@@ -5496,27 +5194,21 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		} else if (PREDICTOR_LINK_EQ(link_ccloglog)) {
 			// this one is numerically unstable in the tails without special treatment
 			if (ISZERO(y)) {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_1mp = link_log_1m_invccloglog(eta);
-
 					logll[i] = res.val + ny * log_1mp;
 				}
 			} else if (ISZERO(ny)) {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_p = link_log_invccloglog(eta);
-
 					logll[i] = res.val + y * log_p;
 				}
 			} else {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_p, log_1mp;
-
 					link_log_invccloglog2(eta, &log_p, &log_1mp);
 					logll[i] = res.val + y * log_p + ny * log_1mp;
 				}
@@ -5524,28 +5216,22 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 		} else if (PREDICTOR_LINK_EQ(link_probit)) {
 			// this one is numerically unstable in the tails without special treatment
 			if (ISZERO(y)) {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_1mp = GMRFLib_log_cdfnorm(-eta);
-
 					logll[i] = res.val + ny * log_1mp;
 				}
 			} else if (ISZERO(ny)) {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_p = GMRFLib_log_cdfnorm(eta);
-
 					logll[i] = res.val + y * log_p;
 				}
 			} else {
-#pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double eta = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
 					double log_p = GMRFLib_log_cdfnorm(eta);
 					double log_1mp = GMRFLib_log_cdfnorm(-eta);
-
 					logll[i] = res.val + y * log_p + ny * log_1mp;
 				}
 			}
@@ -5554,7 +5240,6 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 			for (int i = 0; i < m; i++) {
 				// log(p) = LOG_p(p) and log(1-p) = LOG_1mp(p)
 				double p = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = res.val + y * LOG_p(p) + ny * LOG_1mp(p);
 			}
 		}
@@ -5563,7 +5248,6 @@ int loglikelihood_binomial(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 
 		for (int i = 0; i < -m; i++) {
 			double p = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			p = DMIN(1.0, p);
 			logll[i] = gsl_cdf_binomial_P((unsigned int) *yy, p, (unsigned int) n);
 		}
@@ -5588,7 +5272,7 @@ int loglikelihood_xbinomial(int thread_id, int *UNUSED(lcache_idx), double *REST
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int status, i;
+	int status;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx];
 	double n = ds->data_observations.nb[idx], p;
@@ -5599,13 +5283,9 @@ int loglikelihood_xbinomial(int thread_id, int *UNUSED(lcache_idx), double *REST
 	 */
 	if (ISZERO(y) && ISZERO(n)) {
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
-				logll[i] = 0.0;		       /* log(1) = 0 */
-			}
+			GMRFLib_dfill(m, 0.0, logll);
 		} else {
-			for (i = 0; i < -m; i++) {
-				logll[i] = 1.0;
-			}
+			GMRFLib_dfill(-m, 1.0, logll);
 		}
 		return GMRFLib_SUCCESS;
 	}
@@ -5626,15 +5306,14 @@ int loglikelihood_xbinomial(int thread_id, int *UNUSED(lcache_idx), double *REST
 			G_norm_const_compute[idx] = 0;
 		}
 		res.val = G_norm_const[idx];
-
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			p = p_scale * PREDICTOR_INVERSE_LINK(x[i], off);
 			p = DMIN(1.0 - FLT_EPSILON, p);
 			logll[i] = res.val + y * LOG_p(p) + (n - y) * LOG_1mp(p);
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			p = p_scale * PREDICTOR_INVERSE_LINK(x[i], off);
 			p = DMIN(1.0 - FLT_EPSILON, p);
 			if (ds->variant == 0) {
@@ -5657,8 +5336,6 @@ int loglikelihood_nbinomial2(int thread_id, int *UNUSED(lcache_idx), double *RES
 	/*
 	 * y ~ nBinomial2. y is the number of failures to get n successes with a success in the last trial
 	 */
-	int i;
-
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
@@ -5680,16 +5357,14 @@ int loglikelihood_nbinomial2(int thread_id, int *UNUSED(lcache_idx), double *RES
 			G_norm_const_compute[idx] = 0;
 		}
 		res.val = G_norm_const[idx];
-
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
 			p = TRUNCATE(p, 0.0, 1.0);
 			logll[i] = res.val + y * LOG_1mp(p) + n * LOG_p(p);
 		}
 	} else {
 		double *yy = (y_cdf ? y_cdf : &y);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
 			p = TRUNCATE(p, 0.0, 1.0);
 			logll[i] = gsl_cdf_negative_binomial_P((unsigned int) *yy, p, n);
@@ -5819,7 +5494,6 @@ int loglikelihood_nmixnb(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 	size = 1.0 / map_exp_forward(ds->data_observations.nmix_log_overdispersion[thread_id][0], MAP_FORWARD, NULL);
 
 	LINK_INIT;
-
 	static double **cy = NULL;
 	static int *ncy = NULL;
 
@@ -5839,7 +5513,6 @@ int loglikelihood_nmixnb(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 	}
 
 	int id = 0;
-
 	GMRFLib_CACHE_SET_IDX_NO_NUMA(id);
 
 	if (m > 0) {
@@ -5863,7 +5536,6 @@ int loglikelihood_nmixnb(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 		for (i = 0; i < ny; i++) {
 			y[i] = ds->data_observations.nmix_y[i][idx];
 		}
-
 		for (i = 0; i < m; i++) {
 			gsl_sf_result res = { 0, 0 };
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
@@ -5879,7 +5551,6 @@ int loglikelihood_nmixnb(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 			tt = (1.0 - q) * inla_ipow(1.0 - p, ny);
 			for (k = nmax, fac = 1.0; k > n; k--) {
 				double kd = (double) k;
-
 				for (j = 0, tmp = 1.0; j < ny; j++) {
 					tmp *= kd / (kd - y[j]);
 				}
@@ -5904,11 +5575,9 @@ int inla_mix_int_quadrature_gaussian(int thread_id, int *UNUSED(lcache_idx), dou
 	int i, j;
 
 	GMRFLib_ghq(&xx, &ww, *n);
-
 	wmin = MIX_INT_EPS * GMRFLib_max_value(ww, *n, NULL);
 	*x = Calloc(*n, double);
 	*w = Calloc(*n, double);
-
 	for (i = j = 0; i < *n; i++) {
 		if (ww[i] > wmin) {			       /* avoid to small weights */
 			(*x)[j] = sd * xx[i];
@@ -5925,7 +5594,6 @@ int inla_mix_int_quadrature_loggamma(int UNUSED(thread_id), int *UNUSED(lcache_i
 				     void *UNUSED(arg))
 {
 	char *msg = Strdup("This function is not yet implemented.");
-
 	inla_error_general(msg);
 	exit(1);
 	return GMRFLib_SUCCESS;
@@ -5935,7 +5603,6 @@ int inla_mix_int_quadrature_mloggamma(int UNUSED(thread_id), int *UNUSED(lcache_
 				      void *UNUSED(arg))
 {
 	char *msg = Strdup("This function is not yet implemented.");
-
 	inla_error_general(msg);
 	exit(1);
 	return GMRFLib_SUCCESS;
@@ -5958,7 +5625,6 @@ int inla_mix_int_simpson_gaussian(int thread_id, int *UNUSED(lcache_idx), double
 	} lcache_t;
 
 	static lcache_t **llcache = NULL;
-
 	if (!llcache) {
 #pragma omp critical (Name_f0fed30114239788701d492c4202a46b68cc060a)
 		if (!llcache) {
@@ -5969,16 +5635,13 @@ int inla_mix_int_simpson_gaussian(int thread_id, int *UNUSED(lcache_idx), double
 	}
 
 	int idx = 0;
-
 	GMRFLib_CACHE_SET_IDX_NO_NUMA(idx);
 	if (!llcache) {
 		llcache[idx] = Calloc(1, lcache_t);
 	}
-
 	lcache_t *lcache = llcache[idx];
 
 	if (lcache->n != *n) {
-
 		if (lcache->n > 0) {
 			inla_error_general("Ask <help@r-inla.org> to rewrite inla_mix_int_simpson_gaussian()");
 			exit(1);
@@ -5999,7 +5662,6 @@ int inla_mix_int_simpson_gaussian(int thread_id, int *UNUSED(lcache_idx), double
 			xx[i] = xx[i - 1] + dx;
 			ww[i] = weight[j] * DENS(xx[i]);
 		}
-
 		wmin = MIX_INT_EPS * GMRFLib_max_value(ww, *n, NULL);
 		for (i = j = 0; i < *n; i++) {
 			if (ww[i] > wmin) {
@@ -6012,7 +5674,6 @@ int inla_mix_int_simpson_gaussian(int thread_id, int *UNUSED(lcache_idx), double
 
 		// make sure that integral(1) = 1 
 		double corr = 0.0;
-
 		for (i = 0; i < np; i++) {
 			corr += ww[i];
 		}
@@ -6020,19 +5681,15 @@ int inla_mix_int_simpson_gaussian(int thread_id, int *UNUSED(lcache_idx), double
 		for (i = 0; i < np; i++) {
 			ww[i] *= corr;
 		}
-
 		lcache->x = xx;
 		lcache->w = ww;
 		lcache->np = np;
 	}
 
-	int i, np;
-
-	np = lcache->np;
+	int np = lcache->np;
 	*x = Calloc(np, double);
 	*w = Calloc(np, double);
-
-	for (i = 0; i < np; i++) {
+	for (int i = 0; i < np; i++) {
 		(*x)[i] = sd * lcache->x[i];
 	}
 	Memcpy(*w, lcache->w, np * sizeof(double));
@@ -6100,7 +5757,6 @@ int inla_mix_int_simpson_loggamma(int thread_id, int *UNUSED(lcache_idx), double
 			xx[i] = xx[i - 1] + dx;
 			ww[i] = weight[j] * DENS(xx[i], shape);
 		}
-
 		wmin = MIX_INT_EPS * GMRFLib_max_value(ww, *n, NULL);
 		for (i = j = 0; i < *n; i++) {
 			if (ww[i] > wmin) {
@@ -6113,7 +5769,6 @@ int inla_mix_int_simpson_loggamma(int thread_id, int *UNUSED(lcache_idx), double
 
 		// make sure that integral(1) = 1 
 		double corr = 0.0;
-
 		for (i = 0; i < np; i++) {
 			corr += ww[i];
 		}
@@ -6130,9 +5785,8 @@ int inla_mix_int_simpson_loggamma(int thread_id, int *UNUSED(lcache_idx), double
 	}
 
 	*n = lcache->np;
-	*x = Calloc(*n, double);
-	*w = Calloc(*n, double);
-
+	*x = Malloc(*n, double);
+	*w = Malloc(*n, double);
 	Memcpy(*x, lcache->x, *n * sizeof(double));
 	Memcpy(*w, lcache->w, *n * sizeof(double));
 
@@ -6149,9 +5803,7 @@ int inla_mix_int_simpson_mloggamma(int thread_id, int *lcache_idx, double **x, d
 {
 	inla_mix_int_simpson_loggamma(thread_id, lcache_idx, x, w, n, arg);
 	for (int i = 0; i < *n; i++) {
-		/*
-		 * just swap the sign
-		 */
+		// just swap the sign
 		(*x)[i] = -(*x)[i];
 	}
 	return GMRFLib_SUCCESS;
@@ -6233,11 +5885,9 @@ int loglikelihood_mix_core(int thread_id, int *lcache_idx, double *RESTRICT logl
 
 	mm = np * IABS(m);
 	storage = Calloc(np + 2 * mm, double);		       /* use just one longer vector */
-
 	val = storage;
 	xx = storage + np;
 	ll = storage + np + mm;
-
 	if (m > 0) {
 		for (i = 0, kk = 0; i < m; i++) {
 			for (k = 0; k < np; k++) {
@@ -6497,12 +6147,10 @@ int loglikelihood_zeroinflated_binomial2(int thread_id, int *UNUSED(lcache_idx),
 					} else {
 						logA = log(pzero);
 						logB = LOG_1mp(pzero) + res.val + y * LOG_p(p) + (n - y) * LOG_1mp(p);
-						// logll[i] = log(pzero + (1.0 - pzero) * gsl_ran_binomial_pdf((unsigned int) y, p, 
-						// 
-						// 
-						// 
-						// 
-						// (unsigned int) n));
+						/*
+						 * logll[i] = log(pzero + (1.0 - pzero) * gsl_ran_binomial_pdf((unsigned int) y, p, (unsigned int)
+						 * n)); 
+						 */
 						logll[i] = GMRFLib_logsum(logA, logB);
 					}
 				}
@@ -6555,7 +6203,6 @@ double GMRFLib_logsum(double lA, double lB)
 {
 	// evaluate log( exp(lA) + exp(lB) ) in a safe way 
 	// return (lA > lB ? lA + log1p(exp(lB - lA)) : lB + log1p(exp(lA - lB)));
-
 	return (fmax(lA, lB) + log1p(exp(-fabs(lB - lA))));
 }
 
@@ -6764,7 +6411,6 @@ int loglikelihood_mgamma(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 	double c = delta * log(y) - LGAMMAfn(delta + 1.0);
 
 	LINK_INIT;
-
 	if (m > 0) {
 		for (int i = 0; i < m; i++) {
 			double mode = PREDICTOR_INVERSE_LINK(x[i], off);
@@ -6773,7 +6419,6 @@ int loglikelihood_mgamma(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		for (int i = 0; i < -m; i++) {
 			double mode = PREDICTOR_INVERSE_LINK(x[i], off);
 			double dmode = delta / mode;
@@ -6821,7 +6466,6 @@ int loglikelihood_gammasv(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 		double ly = log(y);
 		double b = phi;
 		double lb = log(b);
-
 		for (int i = 0; i < m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
 			double a = phi * mu;
@@ -6847,7 +6491,6 @@ int loglikelihood_gammajw(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 	/*
 	 * Gammajw
 	 */
-
 	if (m == 0) {
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
@@ -6857,7 +6500,6 @@ int loglikelihood_gammajw(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 	double ly = log(y);
 
 	LINK_INIT;
-
 	if (m > 0) {
 		for (int i = 0; i < m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
@@ -6901,7 +6543,6 @@ int loglikelihood_gammacount(int thread_id, int *UNUSED(lcache_idx), double *RES
 	double alpha = map_exp_forward(ds->data_observations.gammacount_log_alpha[thread_id][0], MAP_FORWARD, NULL);
 
 	LINK_INIT;
-
 	if (m > 0) {
 		for (int i = 0; i < m; i++) {
 			double mu = E * PREDICTOR_INVERSE_LINK(x[i], off);
@@ -6941,7 +6582,6 @@ int loglikelihood_gammacountmean(int thread_id, int *UNUSED(lcache_idx), double 
 	double tt = 1.0 / (2.0 * T);
 
 	LINK_INIT;
-
 	if (m > 0) {
 		bool y0 = (ISZERO(y) ? 1 : 0);
 
@@ -7004,11 +6644,9 @@ int loglikelihood_qkumar(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 		double beta1 = beta - 1.0;
 		double lbeta = log(beta);
 		double ly = log(y);
-
 		for (int i = 0; i < m; i++) {
 			double kappa = PREDICTOR_INVERSE_LINK(x[i], off);
 			double alpha = tt1 / log(kappa);
-
 			logll[i] = log(alpha) + lbeta + (alpha - 1.0) * ly + beta1 * LOG_1mp(pow(y, alpha));
 		}
 	} else {
@@ -7016,7 +6654,6 @@ int loglikelihood_qkumar(int thread_id, int *UNUSED(lcache_idx), double *RESTRIC
 		for (int i = 0; i < -m; i++) {
 			double kappa = PREDICTOR_INVERSE_LINK(x[i], off);
 			double alpha = tt1 / log(kappa);
-
 			logll[i] = 1.0 - pow(1.0 - pow(y, alpha), beta);
 		}
 	}
@@ -7036,7 +6673,6 @@ int loglikelihood_gp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx];
 	double xi = map_interval(ds->data_observations.gp_intern_tail[thread_id][0], MAP_FORWARD,
@@ -7045,18 +6681,16 @@ int loglikelihood_gp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT lo
 	double q, sigma, fac;
 
 	fac = xi / (pow(1.0 - alpha, -xi) - 1.0);
-
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			q = PREDICTOR_INVERSE_LINK(x[i], off);
 			sigma = q * fac;
 			logll[i] = -log(sigma) - (1.0 / xi + 1.0) * log1p(xi * y / sigma);
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			q = PREDICTOR_INVERSE_LINK(x[i], off);
 			sigma = q * fac;
 			logll[i] = 1.0 - pow(1.0 + xi * yy / sigma, -1.0 / xi);
@@ -7088,7 +6722,6 @@ int loglikelihood_dgp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	double q, sigma, fac;
 
 	fac = xi / (pow(1.0 - alpha, -xi) - 1.0);
-
 	LINK_INIT;
 	if (m > 0) {
 		for (i = 0; i < m; i++) {
@@ -7169,7 +6802,6 @@ int loglikelihood_egp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 			const double f[] = { 0.90, 0.99 };
 			double eta_c = log(-y * a);
 			double eta_L, eta_H;
-
 			if (eta_c < 0.0) {
 				eta_H = f[0] * eta_c;
 				eta_L = f[1] * eta_c;
@@ -7177,22 +6809,18 @@ int loglikelihood_egp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 				eta_L = (1.0 / f[1]) * eta_c;
 				eta_H = (1.0 / f[0]) * eta_c;
 			}
-
 			for (int i = 0; i < m; i++) {
 				double xx = PREDICTOR_INVERSE_IDENTITY_LINK(x[i], off);
-
 				if (xx > eta_H) {
 					double q = PREDICTOR_INVERSE_LINK(x[i], off);
 					double sigma = xi * q * ia;
 					double yy = 1.0 + xi * y / sigma;
-
 					logll[i] = lkappa + (kappa - 1.0) * log1p(-pow(yy, xii)) - log(sigma) + (xii - 1.0) * log(yy);
 				} else {
 					double zz = (eta_H - xx) / (eta_H - eta_L);
 					double eta = eta_H + (eta_L - eta_H) * zz / (1.0 + zz);
 					double c0 = 0.0, c1 = 0.0, c2 = 0.0;
 					double z = xx - eta;
-
 					// needs 'alpha', 'kappa', 'xi', 'y' and 'eta' 
 #include "egp-c012.h"
 					logll[i] = c0 + z * (c1 + 0.5 * c2 * z);
@@ -7201,11 +6829,9 @@ int loglikelihood_egp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		for (int i = 0; i < -m; i++) {
 			double q = PREDICTOR_INVERSE_LINK(x[i], off);
 			double sigma = xi * q * ia;
-
 			logll[i] = pow(1.0 - pow(1.0 + xi * yy / sigma, xii), kappa);
 		}
 	}
@@ -7225,7 +6851,6 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx];
 	double w = ds->data_observations.beta_weight[idx];
@@ -7241,7 +6866,7 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 
 		if (no_censoring) {
 			if (0) {
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					mu = PREDICTOR_INVERSE_LINK(x[i], off);
 					a = mu * phi;
 					b = -mu * phi + phi;
@@ -7260,13 +6885,13 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 				VEC_CREATE(va, m);
 				VEC_CREATE(vb, m);
 				VEC_CREATE(vllbeta, m);
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					mu = PREDICTOR_INVERSE_LINK(x[i], off);
 					va[i] = mu * phi;
 					vb[i] = -mu * phi + phi;
 				}
 				inla_lbeta_m((size_t) m, va, vb, vllbeta);
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					a = va[i];
 					b = vb[i];
 					if (DMIN(a, b) < INLA_REAL_SMALL) {
@@ -7283,7 +6908,7 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 		} else {
 			if (0) {
 				// old code
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					mu = PREDICTOR_INVERSE_LINK(x[i], off);
 					a = mu * phi;
 					b = -mu * phi + phi;
@@ -7306,19 +6931,19 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 				// we only need the lbeta for the uncensored case
 				VEC_CREATE(va, m);
 				VEC_CREATE(vb, m);
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					mu = PREDICTOR_INVERSE_LINK(x[i], off);
 					va[i] = mu * phi;
 					vb[i] = -mu * phi + phi;
 				}
 				if (y <= censor_value) {
-					for (i = 0; i < m; i++) {
+					for (int i = 0; i < m; i++) {
 						a = va[i];
 						b = vb[i];
 						logll[i] = MATHLIB_FUN(pbeta) (censor_value, a, b, 1, 1);
 					}
 				} else if (y >= 1.0 - censor_value) {
-					for (i = 0; i < m; i++) {
+					for (int i = 0; i < m; i++) {
 						a = va[i];
 						b = vb[i];
 						logll[i] = MATHLIB_FUN(pbeta) (1.0 - censor_value, a, b, 0, 1);
@@ -7326,7 +6951,7 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 				} else {
 					VEC_CREATE(vllbeta, m);
 					inla_lbeta_m((size_t) m, va, vb, vllbeta);
-					for (i = 0; i < m; i++) {
+					for (int i = 0; i < m; i++) {
 						a = va[i];
 						b = vb[i];
 						if (DMIN(a, b) < INLA_REAL_SMALL) {
@@ -7346,14 +6971,14 @@ int loglikelihood_beta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT 
 		double yy = (y_cdf ? *y_cdf : y);
 
 		if (no_censoring) {
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				mu = PREDICTOR_INVERSE_LINK(x[i], off);
 				a = mu * phi;
 				b = -mu * phi + phi;
 				logll[i] = MATHLIB_FUN(pbeta) (yy, a, b, 1, 0);
 			}
 		} else {
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				mu = PREDICTOR_INVERSE_LINK(x[i], off);
 				a = mu * phi;
 				b = -mu * phi + phi;
@@ -7394,19 +7019,16 @@ int loglikelihood_obeta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT
 		if (ISZERO(y)) {
 			for (int i = 0; i < m; i++) {
 				double low = PREDICTOR_INVERSE_LINK(x[i] - k1, off);
-
 				logll[i] = LOG_1mp(low);
 			}
 		} else if (ISONE(y)) {
 			for (int i = 0; i < m; i++) {
 				double high = PREDICTOR_INVERSE_LINK(x[i] - k2, off);
-
 				logll[i] = LOG_p(high);
 			}
 		} else {
 			double ly = LOG_p(y);
 			double l1my = LOG_1mp(y);
-
 			if (0) {
 				for (int i = 0; i < m; i++) {
 					// need to protect it, as otherwise it can go nuts
@@ -7450,11 +7072,9 @@ int loglikelihood_obeta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		if (ISZERO(y)) {
 			for (int i = 0; i < -m; i++) {
 				double low = PREDICTOR_INVERSE_LINK(x[i] - k1, off);
-
 				logll[i] = 1.0 - low;
 			}
 		} else if (ISONE(y)) {
@@ -7466,7 +7086,6 @@ int loglikelihood_obeta(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT
 				double high = PREDICTOR_INVERSE_LINK(x[i] - k2, off);
 				double a = mu * phi;
 				double b = -mu * phi + phi;
-
 				logll[i] = (1.0 - low) + (low - high) * MATHLIB_FUN(pbeta) (yy, a, b, 1, 0);
 			}
 		}
@@ -7522,7 +7141,6 @@ int loglikelihood_betabinomial(int thread_id, int *UNUSED(lcache_idx), double *R
 					double p = PREDICTOR_INVERSE_LINK(x[i], off);
 					double a = p * (1.0 - rho) / rho;
 					double b = (p * rho - p - rho + 1.0) / rho;
-
 					// logll[i] = normc + gsl_sf_lnbeta(y + a, n - y + b) - gsl_sf_lnbeta(a, b);
 					logll[i] = normc + my_betabinomial(y, n, a, b, work, wwork, large);
 				}
@@ -7534,7 +7152,6 @@ int loglikelihood_betabinomial(int thread_id, int *UNUSED(lcache_idx), double *R
 					double p = PREDICTOR_INVERSE_LINK(x[i], off);
 					double a = p * (1.0 - rho) / rho;
 					double b = (p * rho - p - rho + 1.0) / rho;
-
 					// gsl_sf_lnbeta(y + a, n - y + b)
 					va[i] = y + a;
 					vb[i] = n - y + b;
@@ -7550,7 +7167,6 @@ int loglikelihood_betabinomial(int thread_id, int *UNUSED(lcache_idx), double *R
 		} else {
 			// extrapolate linearly
 			double xx[3], ll[3], h = 1.0E-4, diff, ddiff, dx;
-
 			xx[1] = PREDICTOR_LINK(p_upper, off);
 			xx[0] = xx[1] - h;
 			xx[2] = xx[1] + h;
@@ -7558,7 +7174,6 @@ int loglikelihood_betabinomial(int thread_id, int *UNUSED(lcache_idx), double *R
 				double p = PREDICTOR_INVERSE_LINK(xx[i], off);
 				double a = p * (1.0 - rho) / rho;
 				double b = (p * rho - p - rho + 1.0) / rho;
-
 				ll[i] = normc + my_betabinomial(y, n, a, b, work, wwork, large);
 			}
 			diff = (ll[2] - ll[0]) / (2.0 * h);
@@ -7629,7 +7244,6 @@ int loglikelihood_betabinomialna(int thread_id, int *UNUSED(lcache_idx), double 
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y = ds->data_observations.y[idx];
 	double n = ds->data_observations.nb[idx];
@@ -7639,7 +7253,7 @@ int loglikelihood_betabinomialna(int thread_id, int *UNUSED(lcache_idx), double 
 
 	LINK_INIT;
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
+		for (int i = 0; i < m; i++) {
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
 			ypred = n * p;
 			prec = 1.0 / (n * p * (1.0 - p) * (1.0 + s * (n - 1.0) * rho));
@@ -7648,8 +7262,7 @@ int loglikelihood_betabinomialna(int thread_id, int *UNUSED(lcache_idx), double 
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
 			ypred = n * p;
 			prec = 1.0 / (n * p * (1.0 - p) * (1.0 + s * (n - 1.0) * rho));
@@ -7692,10 +7305,8 @@ int loglikelihood_tweedie(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 		VEC_FREE(mu);
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		for (int i = 0; i < -m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			// logll[i] = ptweedie(yy, mu, phi, p);
 			logll[i] = ptweedie2(yy, mu, phi, p);
 		}
@@ -7717,7 +7328,7 @@ int loglikelihood_zeroinflated_betabinomial0(int thread_id, int *UNUSED(lcache_i
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i, yzero = 0;
+	int yzero = 0;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	int y = (int) ds->data_observations.y[idx];
 	int n = (int) ds->data_observations.nb[idx];
@@ -7731,12 +7342,12 @@ int loglikelihood_zeroinflated_betabinomial0(int thread_id, int *UNUSED(lcache_i
 	LINK_INIT;
 	if (m > 0) {
 		if (y == 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				logll[i] = LOG_p(pzero);
 			}
 		} else {
 			if (0) {
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					p = PREDICTOR_INVERSE_LINK(x[i], off);
 					a = p * (1.0 - rho) / rho;
 					b = (p * rho - p - rho + 1.0) / rho;
@@ -7746,8 +7357,7 @@ int loglikelihood_zeroinflated_betabinomial0(int thread_id, int *UNUSED(lcache_i
 				}
 			} else {
 				double va[3 * m], vb[3 * m], llbeta[3 * m];
-
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					p = PREDICTOR_INVERSE_LINK(x[i], off);
 					a = p * (1.0 - rho) / rho;
 					b = (p * rho - p - rho + 1.0) / rho;
@@ -7762,7 +7372,7 @@ int loglikelihood_zeroinflated_betabinomial0(int thread_id, int *UNUSED(lcache_i
 					vb[2 * m + i] = n - y + b;
 				}
 				inla_lbeta_m((size_t) 3 * m, va, vb, llbeta);
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					prob_zero = exp(normc_zero + llbeta[i] - llbeta[m + i]);
 					logll[i] = LOG_1mp(pzero) + normc + llbeta[2 * m + i] - llbeta[m + i] - LOG_1mp(prob_zero);
 				}
@@ -7770,14 +7380,12 @@ int loglikelihood_zeroinflated_betabinomial0(int thread_id, int *UNUSED(lcache_i
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			if (y == 0) {
 				logll[i] = pzero;
 			} else {
 				int yy;
 				double normc2;
-
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
 				a = p * (1.0 - rho) / rho;
 				b = (p * rho - p - rho + 1.0) / rho;
@@ -7810,7 +7418,6 @@ int loglikelihood_zeroinflated_betabinomial1(int thread_id, int *UNUSED(lcache_i
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	int y = (int) ds->data_observations.y[idx];
 	int n = (int) ds->data_observations.nb[idx];
@@ -7823,7 +7430,7 @@ int loglikelihood_zeroinflated_betabinomial1(int thread_id, int *UNUSED(lcache_i
 	LINK_INIT;
 	if (m > 0) {
 		if (0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
 				a = p * (1.0 - rho) / rho;
 				b = (p * rho - p - rho + 1.0) / rho;
@@ -7836,8 +7443,7 @@ int loglikelihood_zeroinflated_betabinomial1(int thread_id, int *UNUSED(lcache_i
 			}
 		} else {
 			double va[2 * m], vb[2 * m], llbeta[2 * m];
-
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				p = PREDICTOR_INVERSE_LINK(x[i], off);
 				a = p * (1.0 - rho) / rho;
 				b = (p * rho - p - rho + 1.0) / rho;
@@ -7850,23 +7456,21 @@ int loglikelihood_zeroinflated_betabinomial1(int thread_id, int *UNUSED(lcache_i
 			}
 			inla_lbeta_m((size_t) 2 * m, va, vb, llbeta);
 			if (y == 0) {
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					tmp = LOG_1mp(pzero) + normc + llbeta[i] - llbeta[m + i];
 					logll[i] = GMRFLib_log_apbex(pzero, tmp);
 				}
 			} else {
-				for (i = 0; i < m; i++) {
+				for (int i = 0; i < m; i++) {
 					logll[i] = LOG_1mp(pzero) + normc + llbeta[i] - llbeta[m + i];
 				}
 			}
 		}
 	} else {
 		GMRFLib_ASSERT(y_cdf == NULL, GMRFLib_ESNH);
-
-		for (i = 0; i < -m; i++) {
+		for (int i = 0; i < -m; i++) {
 			int yy;
 			double normc2;
-
 			p = PREDICTOR_INVERSE_LINK(x[i], off);
 			a = p * (1.0 - rho) / rho;
 			b = (p * rho - p - rho + 1.0) / rho;
@@ -7902,35 +7506,32 @@ int loglikelihood_zeroinflated_betabinomial2(int thread_id, int *UNUSED(lcache_i
 		return 0;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	int y = (int) ds->data_observations.y[idx];
 	int n = (int) ds->data_observations.nb[idx];
-	double pzero, p;
 	double alpha = map_exp_forward(ds->data_observations.zeroinflated_alpha_intern[thread_id][0], MAP_FORWARD, NULL);
 	double delta = map_exp_forward(ds->data_observations.zeroinflated_delta_intern[thread_id][0], MAP_FORWARD, NULL);
-	double logA, logB;
 
 	LINK_INIT;
 	if ((int) y == 0) {
-		for (i = 0; i < m; i++) {
-			pzero = _PROBZERO(x[i] + off);
-			p = PREDICTOR_INVERSE_LINK(x[i], off);
+		for (int i = 0; i < m; i++) {
+			double pzero = _PROBZERO(x[i] + off);
+			double p = PREDICTOR_INVERSE_LINK(x[i], off);
 			if (gsl_isinf(pzero) || gsl_isinf(p)) {
 				logll[i] = -INLA_REAL_BIG;
 			} else {
-
-				logA = LOG_p(pzero);
-				logB = LOG_1mp(pzero) + (_LOGGAMMA_INT(n + 1) - _LOGGAMMA_INT(y + 1) - _LOGGAMMA_INT(n - y + 1)
-							 + _LOGGAMMA(delta * p + y) + _LOGGAMMA(n + delta * (1.0 - p) - y) - _LOGGAMMA(delta + n)
-							 + _LOGGAMMA(delta) - _LOGGAMMA(delta * p) - _LOGGAMMA(delta * (1.0 - p)));
+				double logA = LOG_p(pzero);
+				double logB = LOG_1mp(pzero) + (_LOGGAMMA_INT(n + 1) - _LOGGAMMA_INT(y + 1) - _LOGGAMMA_INT(n - y + 1)
+								+ _LOGGAMMA(delta * p + y) + _LOGGAMMA(n + delta * (1.0 - p) - y) -
+								_LOGGAMMA(delta + n)
+								+ _LOGGAMMA(delta) - _LOGGAMMA(delta * p) - _LOGGAMMA(delta * (1.0 - p)));
 				logll[i] = GMRFLib_logsum(logA, logB);
 			}
 		}
 	} else {
-		for (i = 0; i < m; i++) {
-			pzero = _PROBZERO(x[i] + off);
-			p = PREDICTOR_INVERSE_LINK(x[i], off);
+		for (int i = 0; i < m; i++) {
+			double pzero = _PROBZERO(x[i] + off);
+			double p = PREDICTOR_INVERSE_LINK(x[i], off);
 			if (gsl_isinf(pzero) || gsl_isinf(p)) {
 				logll[i] = -INLA_REAL_BIG;
 			} else {
@@ -7962,23 +7563,19 @@ int loglikelihood_exp(int thread_id, int *UNUSED(lcache_idx), double *RESTRICT l
 	}
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
-	int i;
-	double y, lambda;
-
-	y = ds->data_observations.y[idx];
+	double y = ds->data_observations.y[idx];
 
 	LINK_INIT;
 
 	if (m > 0) {
-		for (i = 0; i < m; i++) {
-			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+		for (int i = 0; i < m; i++) {
+			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			logll[i] = log(lambda) - lambda * y;
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
-		for (i = 0; i < -m; i++) {
-			lambda = PREDICTOR_INVERSE_LINK(x[i], off);
+		for (int i = 0; i < -m; i++) {
+			double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 			// logll[i] = 1.0 - exp(-lambda * yy);
 			logll[i] = ONE_mexp(-lambda * yy);
 		}
@@ -8021,7 +7618,6 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 	if (ncov) {
 		double *cov = ds->data_observations.cure_cov + idx * ncov;
 		double sum = 0.0;
-
 		for (int i = 0; i < ncov; i++) {
 			sum += cov[i] * ds->data_observations.cure_beta[i][thread_id][0];
 		}
@@ -8065,7 +7661,6 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 					lf[i] += LOG_p(FF_trunc[i]);
 				}
 			}
-
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
@@ -8084,14 +7679,12 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 				loglfun(thread_id, lcache_idx, F_lower, x, -m, idx, x_vec, &lower, arg);
 				SAFEGUARD(F_lower);
 			}
-
 			if (have_truncation) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					F_lower[i] = (F_lower[i] - F_trunc[i]) * FF_trunc[i];
 				}
 			}
-
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
@@ -8118,14 +7711,12 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 				loglfun(thread_id, lcache_idx, F_upper, x, -m, idx, x_vec, &upper, arg);
 				SAFEGUARD(F_upper);
 			}
-
 			if (have_truncation) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					F_upper[i] = (F_upper[i] - F_trunc[i]) * FF_trunc[i];
 				}
 			}
-
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
@@ -8152,7 +7743,6 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 				loglfun(thread_id, lcache_idx, F_upper, x, -m, idx, x_vec, &upper, arg);
 				SAFEGUARD(F_upper);
 			}
-
 			if (have_truncation) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
@@ -8160,19 +7750,16 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 					F_lower[i] = (F_lower[i] - F_trunc[i]) * FF_trunc[i];
 				}
 			}
-
 			if (pcure) {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
-
 					logll[i] = LOG_p((1.0 - pcure) * Fdiff);
 				}
 			} else {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
-
 					logll[i] = LOG_p(Fdiff);
 				}
 			}
@@ -8210,14 +7797,12 @@ int loglikelihood_generic_surv(int thread_id, int *lcache_idx, double *RESTRICT 
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
-
 					logll[i] = l_1mpcure + lf[i] - LOG_p(Fdiff);
 				}
 			} else {
 #pragma omp simd
 				for (int i = 0; i < m; i++) {
 					double Fdiff = FDIFF(F_upper[i] - F_lower[i]);
-
 					logll[i] = lf[i] - LOG_p(Fdiff);
 				}
 			}
@@ -8265,18 +7850,14 @@ int loglikelihood_weibull(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 		if (m > 0) {
 			double ypow = pow(y, alpha);
 			double t1 = lalpha + (alpha - 1.0) * ly;
-
 			for (int i = 0; i < m; i++) {
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				logll[i] = log(lambda) + t1 - lambda * ypow;
 			}
 		} else {
 			double ypow = pow((y_cdf ? *y_cdf : y), alpha);
-
 			for (int i = 0; i < -m; i++) {
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
-
 				// logll[i] = 1.0 - exp(-lambda * ypow);
 				logll[i] = ONE_mexp(-lambda * ypow);
 			}
@@ -8291,16 +7872,13 @@ int loglikelihood_weibull(int thread_id, int *UNUSED(lcache_idx), double *RESTRI
 			for (int i = 0; i < m; i++) {
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				double ypow = pow(lambda * y, alpha);
-
 				logll[i] = log(ypow) + t1 - ypow;
 			}
 		} else {
 			double yy = (y_cdf ? *y_cdf : y);
-
 			for (int i = 0; i < -m; i++) {
 				double lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				double ypow = pow(lambda * yy, alpha);
-
 				// logll[i] = 1.0 - exp(-ypow);
 				logll[i] = ONE_mexp(-ypow);
 			}
@@ -8338,16 +7916,13 @@ int loglikelihood_gompertz(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 	if (m > 0) {
 		for (int i = 0; i < m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			logll[i] = log(mu) + alpha * y - mu * (exp(alpha * y) - 1.0) / alpha;
 			// if (i == 0)printf("idx %d x %f mu %f logll %f y %f alpha %f\n", idx, x[i], mu, logll[i], y, alpha);
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		for (int i = 0; i < -m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			// logll[i] = 1.0 - exp(-mu * (exp(alpha * yy) - 1.0) / alpha);
 			logll[i] = ONE_mexp(-mu * (exp(alpha * yy) - 1.0) / alpha);
 		}
@@ -8360,16 +7935,13 @@ int loglikelihood_gompertz(int thread_id, int *UNUSED(lcache_idx), double *RESTR
 double dgompertz_helper(double y, double a)
 {
 	double b = y * a;
-
 	if (ABS(b) > 0.1) {
 		// target expression
 		return y * (exp(b) - 1.0) / b;
 	} else {
 		// series expansion around a=0
 		// return y * (1.0 + b / 2.0 * (1.0 + b / 3.0 * (1.0 + b / 4.0 * (1.0 + b / 5.0 * 1.0...))))
-
 		double val = 1.0;
-
 		for (int order = 15; order >= 2; order--) {
 			val = 1.0 + val * b / order;
 		}
@@ -8391,16 +7963,13 @@ int loglikelihood_dgompertz(int thread_id, int *UNUSED(lcache_idx), double *REST
 	if (m > 0) {
 		for (int i = 0; i < m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			// logll[i] = log(mu) + alpha * y - mu * (exp(alpha * y) - 1.0) / alpha;
 			logll[i] = log(mu) + alpha * y - mu * dgompertz_helper(y, alpha);
 		}
 	} else {
 		double yy = (y_cdf ? *y_cdf : y);
-
 		for (int i = 0; i < -m; i++) {
 			double mu = PREDICTOR_INVERSE_LINK(x[i], off);
-
 			// logll[i] = ONE_mexp(-mu * (exp(alpha * yy) - 1.0) / alpha);
 			logll[i] = ONE_mexp(-mu * dgompertz_helper(yy, alpha));
 		}
@@ -8434,7 +8003,6 @@ int loglikelihood_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RE
 	}
 
 	Data_section_tp *ds = (Data_section_tp *) arg;
-	int debug = 0;
 	double y, ly = 0, lambda, alpha, lalpha = 0;
 
 	y = ds->data_observations.y[idx];
@@ -8456,7 +8024,6 @@ int loglikelihood_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RE
 			}
 		} else {
 			double yy = (y_cdf ? *y_cdf : y);
-
 			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				logll[i] = 1.0 / (1.0 + lambda * pow(yy, -alpha));
@@ -8468,16 +8035,13 @@ int loglikelihood_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RE
 	case 1:
 	{
 		if (m > 0) {
-			double lam_y;
-
 			for (int i = 0; i < m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
-				lam_y = lambda * y;
+				double lam_y = lambda * y;
 				logll[i] = -alpha * log(lam_y) + lalpha - ly - 2.0 * log1p(pow(lam_y, -alpha));
 			}
 		} else {
 			double yy = (y_cdf ? *y_cdf : y);
-
 			for (int i = 0; i < -m; i++) {
 				lambda = PREDICTOR_INVERSE_LINK(x[i], off);
 				logll[i] = 1.0 / (1.0 + pow(lambda * yy, -alpha));
@@ -8489,12 +8053,6 @@ int loglikelihood_loglogistic(int thread_id, int *UNUSED(lcache_idx), double *RE
 
 	default:
 		Assert(0 == 1);
-	}
-
-	if (debug) {
-		for (int i = 0; i < IABS(m); i++) {
-			printf("m %d idx %d y %g i %d x %g logll %g\n", m, idx, y, i, x[i], logll[i]);
-		}
 	}
 
 	LINK_END;
@@ -8516,7 +8074,6 @@ int loglikelihood_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *R
 		return GMRFLib_LOGL_COMPUTE_CDF;
 	}
 
-	int i;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	double y, yq, ly = NAN, lambda, alpha, lalpha = NAN, q, qq;
 
@@ -8535,15 +8092,14 @@ int loglikelihood_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *R
 	case 0:
 	{
 		if (m > 0) {
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				yq = PREDICTOR_INVERSE_LINK(x[i], off);
 				lambda = qq * pow(yq, alpha);
 				logll[i] = log(lambda) + (-alpha - 1.0) * ly + lalpha - 2.0 * log1p(lambda * pow(y, -alpha));
 			}
 		} else {
 			double yy = (y_cdf ? *y_cdf : y);
-
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				yq = PREDICTOR_INVERSE_LINK(x[i], off);
 				lambda = qq * pow(yq, alpha);
 				logll[i] = 1.0 / (1.0 + lambda * pow(yy, -alpha));
@@ -8556,8 +8112,7 @@ int loglikelihood_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *R
 	{
 		if (m > 0) {
 			double lam_y, qqinv = 1.0 / qq;
-
-			for (i = 0; i < m; i++) {
+			for (int i = 0; i < m; i++) {
 				yq = PREDICTOR_INVERSE_LINK(x[i], off);
 				lambda = 1.0 / yq * pow(qqinv, 1.0 / alpha);
 				lam_y = lambda * y;
@@ -8565,8 +8120,7 @@ int loglikelihood_qloglogistic(int thread_id, int *UNUSED(lcache_idx), double *R
 			}
 		} else {
 			double yy = (y_cdf ? *y_cdf : y), qqinv = 1.0 / qq;
-
-			for (i = 0; i < -m; i++) {
+			for (int i = 0; i < -m; i++) {
 				yq = PREDICTOR_INVERSE_LINK(x[i], off);
 				lambda = 1.0 / yq * pow(qqinv, 1.0 / alpha);
 				logll[i] = 1.0 / (1.0 + pow(lambda * yy, -alpha));
@@ -8594,7 +8148,6 @@ int loglikelihood_qloglogisticsurv(int thread_id, int *lcache_idx, double *RESTR
 int loglikelihood_fmrisurv(int thread_id, int *lcache_idx, double *RESTRICT logll, double *RESTRICT x, int m, int idx, double *x_vec,
 			   double *y_cdf, void *arg)
 {
-
 	return (m ==
 		0 ? GMRFLib_SUCCESS : loglikelihood_generic_surv(thread_id, lcache_idx, logll, x, m, idx, x_vec, y_cdf, arg, loglikelihood_fmri));
 }
