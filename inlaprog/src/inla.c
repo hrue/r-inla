@@ -178,6 +178,8 @@ int R_load_INLA = 0;
 #include "inla-graph.c"
 #include "inla-Qfunc.c"
 #include "inla-likelihood.c"
+#include "inla-fast-eval-likelihood-opt.c"
+//#include "inla-fast-eval-likelihood.c"
 #include "inla-priors.c"
 #include "inla-output.c"
 #include "inla-modes.c"
@@ -692,6 +694,9 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	}
 	Free(secmap);
 
+	// prepare for fast likelihood evaluation
+	inla_prepare_for_fast(mb);
+
 	/*
 	 * check that all sections are read 
 	 */
@@ -721,7 +726,8 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 				  fprintf(stderr, "\tThis binary does not know them and will IGNORE them.\n");
 				  fprintf(stderr, "\tUsually this means the R-package is newer than this binary [%s];\n",
 					  __GMRFLib_symbol_to_string(GITCOMMIT));
-				  fprintf(stderr, "\tPlease upgrade the binary with 'inla.stiles.install()'"););
+				  fprintf(stderr, "\tPlease upgrade the binary with 'inla.stiles.install()'");
+		    );
 	}
 
 	if (0) {
@@ -751,9 +757,7 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	mb->loglikelihood_arg = Calloc(mb->predictor_ndata, void *);
 	mb->d = Calloc(mb->predictor_ndata, double);
 	mb->family_idx = Calloc(mb->predictor_ndata, double);
-
 	mb->len_family_idx = mb->predictor_ndata;
-
 	for (i = 0; i < mb->predictor_ndata; i++) {
 		for (j = found = 0; j < mb->nds; j++) {
 			if (mb->data_sections[j].data_observations.d[i]) {
@@ -784,6 +788,36 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 		mb->data_ntheta_all += mb->data_sections[j].data_ntheta + mb->data_sections[j].mix_ntheta + mb->data_sections[j].link_ntheta;
 		mb->data_sections[j].offset = mb->offset;      /* just a copy */
 		mb->data_sections[j].mb = mb;		       /* just a copy */
+	}
+
+	// build for opt_loglike
+
+	// need to know how many, and which sections we have for 'fast', and the 'reminder' that needs to be treated regularly
+	mb->ds_fast_eval = NULL;
+	mb->d_idx_regular = NULL;
+	GMRFLib_idx_create(&mb->d_idx_regular);
+	GMRFLib_idx_create(&mb->ds_fast_eval);
+	for (j = 0; j < mb->nds; j++) {
+		if (mb->data_sections[j].fast_eval) {
+			GMRFLib_idx_add(&mb->ds_fast_eval, j);
+		}
+	}
+	for (i = 0; i < mb->predictor_ndata; i++) {
+		if (!ISZERO(mb->d[i]) && (ISNAN(mb->family_idx[i]) || (GMRFLib_idx_find((int) mb->family_idx[i], mb->ds_fast_eval) < 0))) {
+			GMRFLib_idx_add(&mb->d_idx_regular, i);
+		}
+	}
+
+	// not needed really...
+	if (mb->verbose && 0) {
+		printf("inla_fast_eval: \n");
+		printf("\tndata = %1d\n", mb->predictor_ndata);
+		printf("\tnumber of data-sections %1d\n", mb->nds);
+		printf("\tfast_eval in %1d data-sections: ", mb->ds_fast_eval->n);
+		for (j = 0; j < mb->ds_fast_eval->n; j++) {
+			printf("%s%1d", (i ? " " : ""), mb->ds_fast_eval->idx[j]);
+		}
+		printf("\n");
 	}
 
 	/*
@@ -827,7 +861,8 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	if (need_link && !GMRFLib_gaussian_data) {
 		LOG_WARNING_WRAPPER(fprintf(stderr, "*** Warning *** You might want to consider to setting ``control.predictor=list(link=...)''\n");
 				    fprintf(stderr,
-					    "*** Warning *** otherwise the identity link will be used to compute the fitted values for NA data"););
+					    "*** Warning *** otherwise the identity link will be used to compute the fitted values for NA data");
+		    );
 	}
 
 	// register 'mb'
@@ -6317,15 +6352,16 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 
 	if (!mb->x_file && mb->compute_initial_values) {
 		tref = -GMRFLib_timer();
-		double *eta_pseudo = Calloc(preopt->Npred, double);
-
+		double *eta_pseudo = Calloc(preopt->Npred, double);	/* need Calloc */
+		if (preopt->Npred < 1E5) {
 #pragma omp parallel for private(i) num_threads(GMRFLib_openmp->max_threads_outer)
-		for (i = 0; i < preopt->Npred; i++) {
-			if (mb->d[i]) {
-				eta_pseudo[i] = inla_compute_initial_value(i, mb->loglikelihood[i], x, (void *) mb->loglikelihood_arg[i]);
-			} else {
-				eta_pseudo[i] = 0.0;
+			for (i = 0; i < preopt->Npred; i++) {
+				if (mb->d[i]) {
+					eta_pseudo[i] = inla_compute_initial_value(i, mb->loglikelihood[i], x, (void *) mb->loglikelihood_arg[i]);
+				}
 			}
+		} else {
+			Memcpy(eta_pseudo, mb->offset, preopt->Npred * sizeof(double));
 		}
 
 		double *eta = Calloc(preopt->Npred, double);
@@ -7458,7 +7494,8 @@ int main(int argc, char **argv)
 								  fprintf(stderr, "*** ERROR *** Parse num.threads argument %1d: [%s]\n", ii + 1,
 									  token);
 								  fprintf(stderr, "              No 'muparser'-library in this build, so\n");
-								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n"););
+								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n");
+						    );
 						exit(1);
 					}
 				}
@@ -8040,7 +8077,7 @@ int main(int argc, char **argv)
 				if (1) {
 					double tot = GMRFLib_dsum(GMRFLib_MAX_THREADS(), GMRFLib_likelihood_time);
 					int ntot = GMRFLib_isum(GMRFLib_MAX_THREADS(), GMRFLib_likelihood_count);
-					printf("\n\tLikelihood computations: total %.4f average %.4f seconds\n\n", tot, (ntot ? tot/ntot : 0.0));
+					printf("\n\tLikelihood computations: total %.6g average %.6g seconds\n\n", tot, (ntot ? tot / ntot : 0.0));
 				}
 				POVERALL_TIME(stdout);
 #endif
@@ -8157,12 +8194,32 @@ int inla_tp_free(inla_tp *mb)
 	Free(mb->fl);
 
 	GMRFLib_preopt_free(mb->preopt);
+	// when used in a loop, then (currently) the graphs are the same, so we can keep it. no need to reset.
+	// in case its used in a loop, we need to initialize it before use
+	// GMRFLib_remap_reset(); GMRFLib_remap_init_store();
 
 	for (int i = 0; i < mb->nds; i++) {
 		Data_section_tp ds = mb->data_sections[i];
 		Data_tp *d = &(ds.data_observations);
 
 		Free(ds.predictor_invlinkfunc_arg);
+
+		if (i == 0) {
+			Free(ds.lp_scale_in_use);
+			Free(ds.lp_scale_beta);
+			Free(ds.lp_scale_nfixed);
+			Free(ds.lp_scale_nprior);
+		}
+
+		if (ds.fast_eval) {
+			Free(ds.fast_eval->E);
+			Free(ds.fast_eval->S);
+			Free(ds.fast_eval->y);
+			Free(ds.fast_eval->offset);
+			Free(ds.fast_eval->w);
+			Free(ds.fast_eval->nb);
+		}
+
 		Free(d->d);
 		Free(d->y);
 		Free(d->E);
@@ -8208,7 +8265,7 @@ int inla_tp_free(inla_tp *mb)
 
 	GMRFLib_dfill(GMRFLib_MAX_THREADS(), 0.0, GMRFLib_likelihood_time);
 	GMRFLib_ifill(GMRFLib_MAX_THREADS(), 0, GMRFLib_likelihood_count);
-	
+
 	return 0;
 }
 
@@ -8231,7 +8288,6 @@ GMRFLib_stiles_setup_tp *inla_stiles_get_setup(void *mbv)
 	if (mb->ai_par->vb_nodes_mean) {
 		// this is for vb correction for the mean. variance correction is different
 		int k = 0;
-
 		for (int i = 0; i < mb->preopt->latent_graph->n; i++) {
 			if (mb->ai_par->vb_nodes_mean[i]) {
 				k++;

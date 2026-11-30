@@ -668,6 +668,8 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 	int Npred = (GMRFLib_inla_mode == GMRFLib_MODE_COMPACT ? preopt->Npred : graph->n);
 	double *mode = NULL;
 
+	GMRFLib_idx_tp *d_idx_ptr = d_idx;
+
 #define FREE_ALL if (1) { if (free_b) Free(b); if (free_c) Free(c); if (free_d) Free(d); \
 		if (free_mean) Free(mean); if (free_blockpar) Free(blockupdate_par); if (free_aa) Free(aa); if (free_bb) Free(bb); \
 		if (free_cc) Free(cc); if (free_d_idx) GMRFLib_idx_free(d_idx);  }
@@ -707,11 +709,8 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		cc = Malloc(Npred, double);
 	}
 	mode = Malloc(n, double);
-
 	Memcpy(mode, x, n * sizeof(double));
-
 	int free_d_idx = 0;
-
 	if (d_idx == NULL) {
 		GMRFLib_idx_create(&d_idx);
 		for (int i = 0; i < (preopt ? preopt->Npred : graph->n); i++) {
@@ -773,11 +772,11 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 
 #define CODE_BLOCK_WORK_TP_FREE(x_) Free(x_)
 #define CODE_BLOCK							\
-		for (int i_ = 0; i_ < d_idx->n; i_++) {			\
+		for (int i_ = 0; i_ < d_idx_ptr->n; i_++) {		\
 			CODE_BLOCK_INIT_X(int, 1);			\
 			int cache_idx = *(CODE_BLOCK_WORK_TP_PTR());	\
 			cache_idx--;					\
-			int idx = d_idx->idx[i_];			\
+			int idx = d_idx_ptr->idx[i_];			\
 			double ccmin = cmin;				\
 			double step_len = DMAX(FLT_EPSILON, optpar->step_len); \
 			double acoof = 0.0, bcoof = 0.0, ccoof = 0.0;	\
@@ -828,20 +827,31 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		if (!tag) {
 #pragma omp critical (Name_f1960abe894993a101b52417d792ba11a8bb3595)
 			if (!tag) {
-				GMRFLib_sprintf(&tag, "%s:%1d:%1d", __FILE__, __LINE__, d_idx->n);
+				GMRFLib_sprintf(&tag, "%s:%1d:%1d", __FILE__, __LINE__, d_idx_ptr->n);
 			}
 		}
 		int nt_opt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
 		double tref = -GMRFLib_timer();
 
-		RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
+		if (GMRFLib_opt_loglike) {
+			// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
+			// traditional one-by-one approach
+			GMRFLib_idx_tp *d_idx_regular = loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
+			if (d_idx_regular && d_idx_regular->n > 0) {
+				d_idx_ptr = d_idx_regular;
+				RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
+				d_idx_ptr = d_idx;
+			}
+		} else {
+			RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
+		}
 
 		tref += GMRFLib_timer();
 		GMRFLib_adapt_nt_update(tag, tnum, level, tref);
 
 		GMRFLib_likelihood_time[thread_id] += tref;
 		GMRFLib_likelihood_count[thread_id]++;
-		
+
 #undef CODE_BLOCK_WORK_TP_FREE
 #undef CODE_BLOCK
 
@@ -945,9 +955,9 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			}
 
 #define CODE_BLOCK							\
-			for (int i = 0; i < d_idx->n; i++) {		\
+			for (int i = 0; i < d_idx_ptr->n; i++) {		\
 				CODE_BLOCK_INIT();			\
-				int idx = d_idx->idx[i], three = 3;	\
+				int idx = d_idx_ptr->idx[i], three = 3;	\
 				double bloc, cloc;			\
 				GMRFLib_2order_approx(thread_id, 0,	\
 						      &(aa[idx]), &bloc, &cloc, NULL, d[idx], linear_predictor[idx], idx, mode, loglFunc, \
@@ -1040,7 +1050,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 											  fl, loglFunc, loglFunc_arg, graph, Qfunc,
 											  Qfunc_arg, constr, &new_optpar,
 											  blockupdate_par, store, aa, bb, cc, cmin,
-											  b_strategy, 2, preopt, d_idx);
+											  b_strategy, 2, preopt, d_idx_ptr);
 					if (stop && retval == GMRFLib_SUCCESS) {
 						break;
 					}
@@ -1549,7 +1559,9 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 									    "*** I continue with best mode found and the correspondingly Hessian-matrix (can be diagonal only).\n");
 								    fprintf(stderr,
 									    "*** Please rerun with possible improved initial values or do other changes!!!\n");
-								    fprintf(stderr, "***\n"); fprintf(stderr, "\n\n"););
+								    fprintf(stderr, "***\n");
+								    fprintf(stderr, "\n\n");
+						    );
 						break;
 						// GMRFLib_ASSERT(stupid_mode_iter < ai_par->stupid_search_max_iter,
 						// GMRFLib_EMISC);
@@ -1650,7 +1662,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 							    fprintf(stderr,
 								    "\t*** WARNING *** This have consequence for the accurancy of the hyperpar\n");
 							    fprintf(stderr, "\t*** WARNING *** Continue with a diagonal Hessian.\n");
-							    fprintf(stderr, "\n"););
+							    fprintf(stderr, "\n");
+					    );
 					char *msg = NULL;
 					GMRFLib_sprintf(&msg,
 							"Hessian.eigen.value[%1d] = %.3f < 0. This is usually a sign of a ill-defined model and/or non-informative data.",
@@ -7819,7 +7832,8 @@ int GMRFLib_ai_marginal_one_hyperparamter(GMRFLib_density_tp **density, int idx,
 				{
 					LOG_WARNING_WRAPPER(fprintf(stderr, "\n\tGMRFLib_ai_marginal_one_hyperparamter: warning:\n");
 							    fprintf(stderr, "\t\tMaximum number of function evaluations is reached\n");
-							    fprintf(stderr, "\t\ti=%1d, point=%g, thread=%1d\n", i, points[i], thread););
+							    fprintf(stderr, "\t\ti=%1d, point=%g, thread=%1d\n", i, points[i], thread);
+					    );
 				}
 			}
 			// printf("eval points %.12g ldens %.12g REF %.12g\n", points[i], ldens_values[i], -0.5*SQR(points[i]));

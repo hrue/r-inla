@@ -166,7 +166,10 @@ void GMRFLib_remap_reset(void)
 				Free(r);
 			}
 		}
-		Free(remap_store);
+		if (remap_store) {
+			map_strvp_free(remap_store);
+			Free(remap_store);
+		}
 		remap_store = NULL;
 		remap_store_must_init = 1;
 	}

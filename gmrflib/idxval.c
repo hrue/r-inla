@@ -74,9 +74,25 @@ int GMRFLib_ptr_create(GMRFLib_ptr_tp **hold)
 	return GMRFLib_ptr_create_x(hold, IDX_ALLOC_INITIAL);
 }
 
+int GMRFLib_idxptr_create(GMRFLib_idxptr_tp **hold)
+{
+	return GMRFLib_idxptr_create_x(hold, IDX_ALLOC_INITIAL);
+}
+
 int GMRFLib_ptr_create_x(GMRFLib_ptr_tp **hold, int len)
 {
 	*hold = Malloc(1, GMRFLib_ptr_tp);
+	(*hold)->ptr = Calloc(len, void *);
+	(*hold)->n_alloc = len;
+	(*hold)->n = 0;
+
+	return GMRFLib_SUCCESS;
+}
+
+int GMRFLib_idxptr_create_x(GMRFLib_idxptr_tp **hold, int len)
+{
+	*hold = Malloc(1, GMRFLib_idxptr_tp);
+	(*hold)->idx = Calloc(len, int);
 	(*hold)->ptr = Calloc(len, void *);
 	(*hold)->n_alloc = len;
 	(*hold)->n = 0;
@@ -206,6 +222,19 @@ GMRFLib_ptr_tp **GMRFLib_ptr_ncreate(int n)
 	}
 }
 
+GMRFLib_idxptr_tp **GMRFLib_idxptr_ncreate(int n)
+{
+	if (n > 0) {
+		GMRFLib_idxptr_tp **a = Malloc(n, GMRFLib_idxptr_tp *);
+		for (int i = 0; i < n; i++) {
+			GMRFLib_idxptr_create(&(a[i]));
+		}
+		return a;
+	} else {
+		return NULL;
+	}
+}
+
 GMRFLib_idxval_tp **GMRFLib_idxval_ncreate(int n)
 {
 	if (n > 0) {
@@ -289,6 +318,17 @@ int GMRFLib_ptr_printf(FILE *fp, GMRFLib_ptr_tp *hold, const char *msg)
 		fprintf(fp, "[%s] n = %1d  nalloc = %1d\n", msg, hold->n, hold->n_alloc);
 		for (int i = 0; i < hold->n; i++) {
 			fprintf(fp, "\tptr[%1d] = %p\n", i, hold->ptr[i]);
+		}
+	}
+	return GMRFLib_SUCCESS;
+}
+
+int GMRFLib_idxptr_printf(FILE *fp, GMRFLib_idxptr_tp *hold, const char *msg)
+{
+	if (hold) {
+		fprintf(fp, "[%s] n = %1d  nalloc = %1d\n", msg, hold->n, hold->n_alloc);
+		for (int i = 0; i < hold->n; i++) {
+			fprintf(fp, "\ti = %1d idx = %1d ptr = %p\n", i, hold->idx[i], hold->ptr[i]);
 		}
 	}
 	return GMRFLib_SUCCESS;
@@ -444,6 +484,16 @@ int GMRFLib_ptr_nprune(GMRFLib_ptr_tp **a, int n)
 	return GMRFLib_SUCCESS;
 }
 
+int GMRFLib_idxptr_nprune(GMRFLib_idxptr_tp **a, int n)
+{
+	if (a) {
+		for (int i = 0; i < n; i++) {
+			GMRFLib_idxptr_prune(a[i]);
+		}
+	}
+	return GMRFLib_SUCCESS;
+}
+
 int GMRFLib_idxval_nprune(GMRFLib_idxval_tp **a, int n, int nt)
 {
 #define CODE_BLOCK					\
@@ -507,6 +557,18 @@ int GMRFLib_ptr_prune(GMRFLib_ptr_tp *hold)
 {
 	if (hold) {
 		if (hold->n_alloc - hold->n > IDX_ALLOC_INITIAL) {
+			hold->ptr = Realloc(hold->ptr, IMAX(1, hold->n), void *);
+			hold->n_alloc = IMAX(1, hold->n);
+		}
+	}
+	return GMRFLib_SUCCESS;
+}
+
+int GMRFLib_idxptr_prune(GMRFLib_idxptr_tp *hold)
+{
+	if (hold) {
+		if (hold->n_alloc - hold->n > IDX_ALLOC_INITIAL) {
+			hold->idx = Realloc(hold->idx, IMAX(1, hold->n), int);
 			hold->ptr = Realloc(hold->ptr, IMAX(1, hold->n), void *);
 			hold->n_alloc = IMAX(1, hold->n);
 		}
@@ -1159,6 +1221,16 @@ int GMRFLib_ptr_free(GMRFLib_ptr_tp *hold)
 	return GMRFLib_SUCCESS;
 }
 
+int GMRFLib_idxptr_free(GMRFLib_idxptr_tp *hold)
+{
+	if (hold) {
+		Free(hold->idx);
+		Free(hold->ptr);
+		Free(hold);
+	}
+	return GMRFLib_SUCCESS;
+}
+
 int GMRFLib_idxval_free(GMRFLib_idxval_tp *hold)
 {
 	if (hold) {
@@ -1400,7 +1472,7 @@ int GMRFLib_str_is_member(GMRFLib_str_tp *hold, char *s, int case_sensitive, int
 		return 0;
 	}
 
-	int (*cmp)(const char *, const char *) = (case_sensitive ? strcmp : strcasecmp);
+	int (*cmp)(const char *, const char *) =(case_sensitive ? strcmp : strcasecmp);
 
 	for (int i = 0; i < hold->n; i++) {
 		if (cmp(s, hold->str[i]) == 0) {
@@ -1454,6 +1526,23 @@ int GMRFLib_ptr_add(GMRFLib_ptr_tp **hold, void *ptr)
 		(*hold)->n_alloc += IDX_ALLOC_INCREASE((*hold)->n);
 		(*hold)->ptr = Realloc((*hold)->ptr, (*hold)->n_alloc, void *);
 	}
+	(*hold)->ptr[(*hold)->n] = ptr;
+	(*hold)->n++;
+
+	return GMRFLib_SUCCESS;
+}
+
+int GMRFLib_idxptr_add(GMRFLib_idxptr_tp **hold, int idx, void *ptr)
+{
+	if (*hold == NULL) {
+		GMRFLib_idxptr_create(hold);
+	}
+	if ((*hold)->n == (*hold)->n_alloc) {
+		(*hold)->n_alloc += IDX_ALLOC_INCREASE((*hold)->n);
+		(*hold)->idx = Realloc((*hold)->idx, (*hold)->n_alloc, int);
+		(*hold)->ptr = Realloc((*hold)->ptr, (*hold)->n_alloc, void *);
+	}
+	(*hold)->idx[(*hold)->n] = idx;
 	(*hold)->ptr[(*hold)->n] = ptr;
 	(*hold)->n++;
 
@@ -1808,4 +1897,79 @@ int GMRFLib_idx_ge_match(const GMRFLib_idx_tp *RESTRICT v, const GMRFLib_idx_bit
 int GMRFLib_idxval_ge_match(const GMRFLib_idxval_tp *RESTRICT v, const GMRFLib_idx_bitmap_tp *RESTRICT bm, const int nmatches)
 {
 	return GMRFLib_idx_ge_match_core(v->n, v->idx, bm, nmatches);
+}
+
+// ****************************************************************************************
+// Work in progress (maybe
+// ****************************************************************************************
+
+GMRFLib_block_tp *GMRFLib_block_create(int n)
+{
+	return GMRFLib_block_from_vec(n, NULL);
+}
+
+GMRFLib_block_tp *GMRFLib_block_from_vec(int n, double *x)
+{
+	Assert(0 && "rewrite this to use one chunk of memory");
+	GMRFLib_block_tp *b = Calloc(1, GMRFLib_block_tp);
+	b->block_size = GMRFLib_BLOCK_SIZE;
+	b->n = n;
+	b->nb = n / b->block_size + 1;
+	b->nnb = Calloc(b->nb, int);
+	b->block = Calloc(b->nb, double *);
+	for (int i = 0, m = 0; i < b->nb; i++) {
+		int k = IMIN(b->block_size, n - m);
+		if (k) {
+			b->block[i] = Calloc(k, double);
+			if (x) {
+				Memcpy(b->block[i], x, k * sizeof(double));
+				x += k;
+			}
+			m += k;
+			b->nnb[i] = k;
+		}
+	}
+	if (b->nnb[b->nb - 1] == 0) {
+		b->nb--;
+	}
+
+	return (b);
+}
+
+void GMRFLib_block_free(GMRFLib_block_tp *b)
+{
+	if (!b)
+		return;
+	for (int i = 0; i < b->nb; i++) {
+		Free(b->block[i]);
+	}
+	Free(b->block);
+	Free(b->nnb);
+	Free(b);
+}
+
+void GMRFLib_block_to_vec(GMRFLib_block_tp *b, double *x)
+{
+	for (int i = 0, k = 0; i < b->nb; k += b->nnb[i], i++) {
+		Memcpy(x + k, b->block[i], b->nnb[i] * sizeof(double));
+	}
+}
+
+void GMRFLib_block_test()
+{
+	// redefine GMRFLib_BLOCK_SIZE first to run it
+	int n = 20;
+	Assert(n > GMRFLib_BLOCK_SIZE && "Redefined _BLOCK_SIZE to run this test");
+
+	double *x = Calloc(n, double);
+	double *xx = Calloc(n, double);
+	for (int i = 0; i < n; i++) {
+		x[i] = i;
+	}
+	GMRFLib_block_tp *b = GMRFLib_block_from_vec(n, x);
+	GMRFLib_block_to_vec(b, xx);
+	for (int i = 0; i < n; i++) {
+		printf("%d %f %f\n", i, x[i], xx[i]);
+	}
+	GMRFLib_block_free(b);
 }

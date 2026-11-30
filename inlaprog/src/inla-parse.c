@@ -112,8 +112,7 @@ int inla_parse_lincomb(inla_tp *mb, dictionary *ini, int sec)
 				LOG_ERROR_WRAPPER(fprintf(stderr, "\n\n");
 						  fprintf(stderr, "*** ERROR ***\tLincomb error for section[%s]\n", secname);
 						  fprintf(stderr, "*** ERROR ***\t[%s] has length %1d, but idx=%1d (R-style index) is given\n", ptr,
-							  n, idx[i]);
-				    );
+							  n, idx[i]););
 				abort();
 			}
 		}
@@ -143,8 +142,7 @@ int inla_parse_lincomb(inla_tp *mb, dictionary *ini, int sec)
 	if (all_weights_are_zero) {
 		LOG_ERROR_WRAPPER(fprintf(stderr, "\n\n");
 				  fprintf(stderr, "*** ERROR ***\tLincomb error for section[%s]\n", secname);
-				  fprintf(stderr, "*** ERROR ***\tAll weights are zero.\n");
-		    );
+				  fprintf(stderr, "*** ERROR ***\tAll weights are zero.\n"););
 		abort();
 	}
 
@@ -568,8 +566,7 @@ int inla_parse_problem(inla_tp *mb, dictionary *ini, int sec)
 			if (!accept_argument) {
 				LOG_ERROR_WRAPPER(fprintf(stderr, "\n\t\tFail to create directory [%s]: %s\n", tmp, strerror(errno));
 						  fprintf(stderr, "\t\tmb->dir=[%s] does not accept integer arguments. Cannot proceed.\n\n",
-							  mb->dir);
-				    );
+							  mb->dir););
 				exit(EXIT_FAILURE);
 			}
 		} else {
@@ -1216,7 +1213,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	}
 
 	int numa = -1;
-
 	GMRFLib_numa_get(NULL, &numa);
 
 	switch (ds->data_id) {
@@ -10339,6 +10335,149 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 
 #pragma GCC diagnostic pop
 
+void inla_prepare_for_fast(inla_tp *mb)
+{
+	if (!GMRFLib_opt_loglike)
+		return;
+
+#define PREPARE_INIT							\
+	ds->fast_eval = Calloc(1, inla_fast_eval_tp);			\
+	GMRFLib_idxval_create(&ds->fast_eval->d_idx);			\
+	for (int i = 0; i < mb->predictor_ndata; i++) {			\
+		if (ds->data_observations.d[i]) {			\
+			GMRFLib_idxval_add(&ds->fast_eval->d_idx, i, ds->data_observations.d[i]); \
+		}							\
+	}								\
+	int nn = ds->fast_eval->d_idx->n;				\
+	int seq = 1;							\
+	int *idx = ds->fast_eval->d_idx->idx;				\
+	for (int i = 1; i < ds->fast_eval->d_idx->n; i++) {		\
+		if (idx[i] != idx[0] + i) {				\
+	               seq = 0;						\
+		       break;						\
+		}							\
+	}								\
+	ds->fast_eval->seq = seq;					\
+	int d1 = 1;							\
+	for (int i = 0; i < ds->fast_eval->d_idx->n; i++) {		\
+		if (ds->fast_eval->d_idx->val[i] != 1.0) {		\
+			d1 = 0;						\
+			break;						\
+		}							\
+	}								\
+	ds->fast_eval->d1 = d1;						\
+	printf("Fast implementation found with seq[%1d] d1[%1d] ", seq, d1)
+
+	int numa = 0;
+	GMRFLib_numa_get(NULL, &numa);
+
+	printf("Process data_sections for fast likelihood implementation\n");
+	for (int k = 0; k < mb->nds; k++) {
+		Data_section_tp *ds = mb->data_sections + k;
+		printf("\tProcess section[%1d] family[%s]: ", k, ds->data_likelihood);
+
+		if ((ds->data_id == L_POISSON) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->E = Calloc(nn, double);
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				ds->fast_eval->E[j] = ds->data_observations.data_poisson[numa][i].E;
+				ds->fast_eval->y[j] = ds->data_observations.data_poisson[numa][i].y;
+				ds->fast_eval->offset[j] = mb->offset[i];
+			}
+			ds->fast_eval->func = loglikelihood_fast_eval_poisson_log_link;
+			printf("\n");
+			continue;
+		}
+
+		if ((ds->data_id == L_GAUSSIAN) && (ds->predictor_invlinkfunc == link_identity) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->w = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			int w1 = 1;
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_gaussian_tp *p = &(ds->data_observations.data_gaussian[numa][i]);
+				ds->fast_eval->w[j] = p->w;
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->offset[j] = mb->offset[i];
+				w1 = w1 && (p->w == 1.0);
+			}
+			ds->fast_eval->w1 = w1;
+			ds->fast_eval->func = loglikelihood_fast_eval_gaussian_identity_link;
+			printf("w1[%1d]\n", w1);
+			continue;
+		}
+
+		if ((ds->data_id == L_STDGAUSSIAN) && (ds->predictor_invlinkfunc == link_identity) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->w = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			int w1 = 1;
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_gaussian_tp *p = &(ds->data_observations.data_gaussian[numa][i]);
+				ds->fast_eval->w[j] = p->w;
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->offset[j] = mb->offset[i];
+				w1 = w1 && (p->w == 1.0);
+			}
+			ds->fast_eval->w1 = w1;
+			ds->fast_eval->func = loglikelihood_fast_eval_stdgaussian_identity_link;
+			printf("w1[%1d]\n", w1);
+			continue;
+		}
+
+		if ((ds->data_id == L_BINOMIAL) && (ds->predictor_invlinkfunc == link_logit) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->nb = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_binomial_tp *p = &(ds->data_observations.data_binomial[numa][i]);
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->nb[j] = p->nb;
+				ds->fast_eval->offset[j] = mb->offset[i];
+			}
+			ds->fast_eval->func = loglikelihood_fast_eval_binomial_logit_link;
+			printf("\n");
+			continue;
+		}
+
+		if ((ds->data_id == L_NBINOMIAL) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 1;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->E = Calloc(nn, double);
+			ds->fast_eval->S = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_nbinomial_tp *p = &(ds->data_observations.data_nbinomial[numa][i]);
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->E[j] = p->E;
+				ds->fast_eval->S[j] = p->S;
+				ds->fast_eval->offset[j] = mb->offset[i];
+			}
+			ds->fast_eval->func = loglikelihood_fast_eval_nbinomial_log_link;
+			printf("\n");
+			continue;
+		}
+
+		printf("No fast implementation found\n");
+	}
+#undef PREPARE_INIT
+}
+
 int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 {
 #define _SET(a_, b_) mb->f_ ## a_[mb->nf] = b_
@@ -18384,8 +18523,7 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 							     model, secname);
 							    fprintf(stderr,
 								    "*** Warning ***\tCylic = TRUE is not implemented for non-equal spaced values.\n");
-							    fprintf(stderr, "*** Warning ***\tAssume values are equal spaced.\n\n");
-					    );
+							    fprintf(stderr, "*** Warning ***\tAssume values are equal spaced.\n\n"););
 				}
 			}
 
@@ -19632,8 +19770,7 @@ int inla_parse_INLA(inla_tp *mb, dictionary *ini, int sec)
 	if (tmp != -1) {
 		LOG_WARNING_WRAPPER(fprintf(stderr, "\n\n*** Warning *** option control.inla(huge=TRUE) is disabled and obsolete.\n");
 				    fprintf(stderr,
-					    "*** Warning *** use control.compute = list(strategy = \"SMALL|MEDIUM|LARGE|HUGE|DEFAULT\") instead.\n\n");
-		    );
+					    "*** Warning *** use control.compute = list(strategy = \"SMALL|MEDIUM|LARGE|HUGE|DEFAULT\") instead.\n\n"););
 	}
 
 	GMRFLib_global_node.factor = iniparser_getdouble(ini, inla_string_join(secname, "GLOBAL.NODE.FACTOR"), GMRFLib_global_node.factor);
@@ -20002,9 +20139,6 @@ int inla_parse_lp_scale(inla_tp *mb, dictionary *ini, int sec)
 	}
 
 	ds->lp_scale_in_use = Calloc(INLA_LP_SCALE_MAX, int);
-
-	GMRFLib_ifill(INLA_LP_SCALE_MAX, 0, ds->lp_scale_in_use);
-
 	for (i = 0; i < mb->predictor_ndata; i++) {
 		if ((k = ds->lp_scale[i]) >= 0) {
 			ds->lp_scale_in_use[k] = 1;
@@ -20024,15 +20158,18 @@ int inla_parse_lp_scale(inla_tp *mb, dictionary *ini, int sec)
 	// mark all hyperpar defs as read
 	for (i = 0; i < INLA_LP_SCALE_MAX; i++) {
 		for (int j = 0; j < keywords_len; j++) {
-			GMRFLib_sprintf(&ctmp, "%s%1d", keywords[j], i);
-			iniparser_getstring(ini, inla_string_join(secname, ctmp), NULL);
-			Free(ctmp);
+			char *ctmp1 = NULL, *ctmp2 = NULL, *ctmp3 = NULL;
+			GMRFLib_sprintf(&ctmp1, "%s%1d", keywords[j], i);
+			ctmp2 = inla_string_join(secname, ctmp1);
+			ctmp3 = iniparser_getstring(ini, ctmp2, NULL);
+			Free(ctmp1);
+			Free(ctmp2);
+			Free(ctmp3);
 		}
 	}
 
 	ds->lp_scale_beta = Calloc(INLA_LP_SCALE_MAX, double **);
 	ds->lp_scale_nfixed = Calloc(INLA_LP_SCALE_MAX, int);
-
 	ds->lp_scale_nprior = Calloc(INLA_LP_SCALE_MAX, Prior_tp);
 
 	for (k = 0; k < INLA_LP_SCALE_MAX; k++) {
@@ -20129,6 +20266,7 @@ int inla_parse_expert(inla_tp *mb, dictionary *ini, int sec)
 	GMRFLib_opt_solve = iniparser_getboolean(ini, inla_string_join(secname, "OPT.SOLVE"), 0);
 	GMRFLib_opt_storage = iniparser_getboolean(ini, inla_string_join(secname, "OPT.STORAGE"), 0);
 	GMRFLib_opt_num_threads = iniparser_getboolean(ini, inla_string_join(secname, "OPT.NUM.THREADS"), 1);
+	GMRFLib_opt_loglike = iniparser_getboolean(ini, inla_string_join(secname, "OPT.LOGLIKE"), 0);
 	GMRFLib_pin_to_p_cores = iniparser_getboolean(ini, inla_string_join(secname, "PIN.TO.PCORES"), 0);
 
 	GMRFLib_memory_alignment = 64;			       /* bytes */
@@ -20174,6 +20312,7 @@ int inla_parse_expert(inla_tp *mb, dictionary *ini, int sec)
 		printf("\t\t\tOptimise linear solve    = [%s]\n", (GMRFLib_opt_solve ? "Yes" : "No"));
 		printf("\t\t\tOptimise storage         = [%s]\n", (GMRFLib_opt_storage ? "Yes" : "No"));
 		printf("\t\t\tOptimise num.threads     = [%s]\n", (GMRFLib_opt_num_threads ? "Yes" : "No"));
+		printf("\t\t\tOptimise loglike         = [%s]\n", (GMRFLib_opt_loglike ? "Yes" : "No"));
 		printf("\t\t\tMemory.alignment.enabled = [%s]\n", (GMRFLib_memory_alignment_enabled ? "Yes" : "No"));
 		// printf("\t\t\tPin.to.pcores = [%1d]\n", GMRFLib_pin_to_p_cores);
 		printf("\t\t\tMemory.alignment         = [%u] bytes\n", GMRFLib_memory_alignment);

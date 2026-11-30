@@ -589,35 +589,27 @@ void GMRFLib_adapt_nt_update(char *tag, int thread_num, int level, double wtime)
 	if (GMRFLib_opt_num_threads) {
 		double fac = 1.0E6;
 		void **p = map_strvp_ptr(adapt_nt[level][thread_num], tag);
-
 		Assert(p);
 		GMRFLib_adapt_nt_tp *obj = *((GMRFLib_adapt_nt_tp **) p);
-
 		obj->tot_times++;
 		obj->ntimes[obj->try_nt]++;
 		obj->acc_wtime[obj->try_nt] += wtime;
-
 		double time_try = obj->acc_wtime[obj->try_nt] / obj->ntimes[obj->try_nt];
 		double time_best = obj->acc_wtime[obj->best_nt] / obj->ntimes[obj->best_nt];
-
 		if (obj->done) {
 			return;
 		}
-
 		if (debug) {
 			printf("tag [%s][%1d:%1d] Enter with try = (%1d %.3f) best = (%1d %.3f)\n",
 			       obj->tag, level, thread_num, obj->try_nt, time_try * fac, obj->best_nt, time_best * fac);
 		}
-
 		if (obj->max_nt == 1) {
 			if (debug) {
 				printf("tag [%s][%1d:%1d] Done as max.nt == 1\n", obj->tag, level, thread_num);
 			}
 			obj->done = 1;
 		}
-
 		int allow_early_stop = 1;
-
 		if (allow_early_stop && (obj->ntimes[obj->try_nt] < obj->min_num_try) && (time_try > time_best)) {
 			// no point of trying more, abort early
 			if (debug) {
@@ -625,7 +617,6 @@ void GMRFLib_adapt_nt_update(char *tag, int thread_num, int level, double wtime)
 			}
 			obj->try_nt = obj->best_nt;
 			obj->done = 1;
-
 		} else if (obj->ntimes[obj->try_nt] >= obj->min_num_try) {
 			if (obj->best_nt == obj->max_nt && obj->ntimes[obj->try_nt] == obj->min_num_try) {
 				// when its all started, this happens, as we always start with _nt = max_nt
@@ -636,7 +627,6 @@ void GMRFLib_adapt_nt_update(char *tag, int thread_num, int level, double wtime)
 			} else {
 				if (time_try < time_best) {
 					int itmp = obj->try_nt;
-
 					obj->try_nt = IMAX(1, IMIN(obj->max_nt, itmp - obj->step));
 					obj->best_nt = itmp;
 					obj->step = (obj->best_nt >= 24 ? 8 : (obj->best_nt > 8 ? 4 : 2));
@@ -663,25 +653,20 @@ void GMRFLib_adapt_nt_print(FILE *fp)
 		fp = (fp ? fp : stdout);
 		fprintf(fp, "\nDump of adapt_nt\n");
 		double tot_save = 0.0;
-
 		for (int i = 0; i < adapt_nt_max_levels; i++) {
 			for (int j = 0; j <= GMRFLib_MAX_THREADS(); j++) {
 				if (adapt_nt[i][j]) {
 					map_strvp_storage *ptr = NULL;
-
 					for (ptr = NULL; (ptr = map_strvp_nextptr(adapt_nt[i][j], ptr)) != NULL;) {
 						GMRFLib_adapt_nt_tp *r = ((GMRFLib_adapt_nt_tp *) ptr->value);
-
 						if (r) {
 							double wtime = 0.0;
 							int ntimes = 0.0;
-
 							for (int k = 0; k <= r->max_nt; k++) {
 								wtime += r->acc_wtime[k];
 								ntimes += r->ntimes[k];
 							}
 							double tsave = (r->acc_wtime[r->max_nt] / r->ntimes[r->max_nt]) * ntimes - wtime;
-
 							fprintf(fp, "\t[%s][lev=%1d][th=%1d] best=%1d max=%1d wtime=%.3fs n=%1d (save=%.3fs)\n",
 								r->tag, i, j, r->best_nt, r->max_nt, wtime, ntimes, tsave);
 
