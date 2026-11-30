@@ -143,3 +143,6 @@ char *GMRFLib_tmpdir = NULL;
 int GMRFLib_daxpy_cutoff = 192;
 int GMRFLib_ddot_cutoff = 96;
 int GMRFLib_dscale_cutoff = 1024;
+
+double *GMRFLib_likelihood_time = NULL;
+int *GMRFLib_likelihood_count = NULL;

@@ -839,6 +839,9 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		tref += GMRFLib_timer();
 		GMRFLib_adapt_nt_update(tag, tnum, level, tref);
 
+		GMRFLib_likelihood_time[thread_id] += tref;
+		GMRFLib_likelihood_count[thread_id]++;
+		
 #undef CODE_BLOCK_WORK_TP_FREE
 #undef CODE_BLOCK
 
@@ -951,7 +954,12 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 						      loglFunc_arg, &(optpar->step_len), &three, NULL); \
 			}
 
+			double treff = -GMRFLib_timer();
 			RUN_CODE_BLOCK(nt_opt, 0, 0);
+			treff += GMRFLib_timer();
+
+			GMRFLib_likelihood_time[thread_id] += treff;
+			GMRFLib_likelihood_count[thread_id]++;
 #undef CODE_BLOCK
 		}
 
@@ -1273,12 +1281,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 		for (int jj = 0; jj < d_idx->n; jj++) {
 			int j = d_idx->idx[jj];
-
 			if (fl[j]) {
 				continue;
 			}
 			double *w0 = Calloc(3 * dens_max, double);
-
 			cpo_theta[j] = w0;
 			pit_theta[j] = w0 + dens_max;
 			failure_theta[j] = w0 + 2 * dens_max;
@@ -1295,12 +1301,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 		for (int jj = 0; jj < d_idx->n; jj++) {
 			int j = d_idx->idx[jj];
-
 			if (fl[j]) {
 				continue;
 			}
 			double *w0 = Calloc(3 * dens_max, double);
-
 			po_theta[j] = w0;
 			po2_theta[j] = w0 + dens_max;
 			po3_theta[j] = w0 + 2 * dens_max;
@@ -1311,7 +1315,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 		for (int jj = 0; jj < d_idx->n; jj++) {
 			int j = d_idx->idx[jj];
-
 			if (fl[j]) {
 				continue;
 			}
@@ -2293,15 +2296,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				stiles_tmp_store->gcpodens_moments = gcpodens_moments;	// yes, ptr only
 			}
 			stiles_tmp_store->lpred_mode = Malloc(preopt->mnpred, double);
-
 			Memcpy(stiles_tmp_store->lpred_mode, lpred_mode, preopt->mnpred * sizeof(double));
-
 			stiles_tmp_store->lpred_mean = Malloc(preopt->mnpred, double);
-
 			Memcpy(stiles_tmp_store->lpred_mean, lpred_mean, preopt->mnpred * sizeof(double));
-
 			stiles_tmp_store->lpred_variance = Malloc(preopt->mnpred, double);
-
 			Memcpy(stiles_tmp_store->lpred_variance, lpred_variance, preopt->mnpred * sizeof(double));
 		}
 
@@ -2326,7 +2324,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 #pragma omp parallel for num_threads(GMRFLib_openmp->max_threads_inner)
 			for (int ii = 0; ii < d_idx->n; ii++) {
 				int i = d_idx->idx[ii];
-
 				if (fl[i]) {
 					continue;
 				}
@@ -2390,16 +2387,13 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			int stencil = ai_par->stencil;
 			ll_info = Calloc(4 * preopt->Npred, double);
 			int *llcache_idx = Malloc(GMRFLib_openmp->max_threads_inner, int);
-
 			GMRFLib_ifill(GMRFLib_openmp->max_threads_inner, -1, llcache_idx);
 #pragma omp parallel for num_threads(GMRFLib_openmp->max_threads_inner)
 			for (int j = 0; j < preopt->Npred; j++) {
 				int jj = 4 * j;
 				double local_aa = 0, local_bb = 0, local_cc = 0;
-
 				if (d[j]) {
 					int *lc = &(llcache_idx[omp_get_thread_num()]);
-
 					GMRFLib_2order_taylor(thread_id, lc, &local_aa, &(ll_info[jj]), &(ll_info[jj + 1]),
 							      &(ll_info[jj + 2]), d[j], lpred_mode[j], j, lpred_mode, loglFunc,
 							      loglFunc_arg, &h, &stencil);
@@ -2421,7 +2415,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		}
 
 		int free_if_not_configs = 1;
-
 		if (!early_stop[dens_count] && misc_output->configs_preopt) {
 			GMRFLib_ai_store_config_preopt(thread_id, misc_output, nhyper, theta_local, log_dens, log_dens_orig,
 						       ai_store_id->problem, mean_corrected, preopt, Qfunc, Qfunc_arg,
@@ -2552,7 +2545,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	 * to keep the same code as before 
 	 */
 	int nearly = 0;
-
 	for (int k = 0; k < design->nexperiments; k++) {
 		if (early_stop[k]) {
 			adj_weights[k] = 0;
@@ -2577,12 +2569,9 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 #pragma omp parallel for num_threads(GMRFLib_openmp->max_threads_outer)
 	for (int ii = 0; ii < preopt->mnpred + graph->n; ii++) {
-		int i;
-
 		if (ii < preopt->mnpred) {
-			i = ii;
+			int i = ii;
 			GMRFLib_density_tp *dens_combine = NULL;
-
 			if (GMRFLib_save_memory) {
 				// if skewness is to large then it will switch to the default...
 				GMRFLib_density_combine_x(&dens_combine, lpred[i], probs_combine, GMRFLib_DENSITY_TYPE_SKEWNORMAL);
@@ -2590,16 +2579,14 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				GMRFLib_density_combine(&dens_combine, lpred[i], probs_combine);
 			}
 			(*density)[i] = dens_combine;
-
 			for (int k = 0; k < dens_max; k++) {
 				GMRFLib_free_density(lpred[i][k]);
 				lpred[i][k] = NULL;
 			}
 			Free(lpred[i]);
 		} else {
-			i = ii - preopt->mnpred;
+			int i = ii - preopt->mnpred;
 			GMRFLib_density_tp *dens_combine = NULL;
-
 			if (GMRFLib_save_memory) {
 				// if skewness is to large then it will switch to the default...
 				GMRFLib_density_combine_x(&dens_combine, dens[i], probs, GMRFLib_DENSITY_TYPE_SKEWNORMAL);
@@ -2607,19 +2594,15 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				GMRFLib_density_combine(&dens_combine, dens[i], probs);
 			}
 			(*density)[ii] = dens_combine;	       /* yes, its 'ii' */
-
 			for (int k = 0; k < dens_max; k++) {
 				GMRFLib_free_density(dens[i][k]);
 				dens[i][k] = NULL;
 			}
 			Free(dens[i]);
-
 			if (tfunc && tfunc[i]) {
 				GMRFLib_density_tp *dens_c = NULL;
-
 				GMRFLib_density_combine(&dens_c, dens_transform[i], probs_combine);
 				(*density_transform)[i] = dens_c;
-
 				for (int k = 0; k < probs_combine->n; k++) {
 					GMRFLib_free_density(dens_transform[i][k]);
 					dens_transform[i][k] = NULL;
@@ -2655,32 +2638,26 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			double *ptmp = NULL;
 			misc_output->corr_lin = ptmp = Calloc(ISQR(nlin), double);
 			misc_output->cov_lin = Calloc(ISQR(nlin), double);
-
 			for (int i = 0; i < nlin; i++) {
 				for (int j = i; j < nlin; j++) {
 					for (int kk = 0; kk < probs->n; kk++) {
 						int k = probs->idx[kk];
-
 						ptmp[i + j * nlin] += probs->val[kk] * lin_cross[k][i + j * nlin];
 					}
 					ptmp[j + i * nlin] = ptmp[i + j * nlin];
 				}
 			}
 			Memcpy(misc_output->cov_lin, ptmp, ISQR(nlin) * sizeof(double));
-
 			double *ptmp_scale = Calloc(nlin, double);
-
 			for (int i = 0; i < nlin; i++) {
 				ptmp_scale[i] = 1.0 / sqrt(ptmp[i + i * nlin]);
 			}
-
 			for (int i = 0; i < nlin; i++) {
 				for (int j = i + 1; j < nlin; j++) {
 					ptmp[i + j * nlin] = ptmp[i + j * nlin] * ptmp_scale[i] * ptmp_scale[j];
 					ptmp[j + i * nlin] = ptmp[i + j * nlin];
 				}
 			}
-
 			for (int i = 0; i < nlin; i++) {
 				ptmp[i + i * nlin] = 1.0;
 			}
@@ -2700,7 +2677,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 #pragma omp parallel for num_threads(GMRFLib_openmp->max_threads_outer)
 		for (int j = 0; j < preopt->Npred; j++) {
 			double lcorr_max = gcpo_theta[0][j]->marg_theta_correction;
-
 			for (int jjj = 1; jjj < dens_max; jjj++) {
 				lcorr_max = DMAX(lcorr_max, gcpo_theta[jjj][j]->marg_theta_correction);
 			}
@@ -2713,10 +2689,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			}
 
 			double evalue = 0.0, evalue_one = 0.0, pit_evalue = 0.0;
-
 			for (int jjj = 0; jjj < probs->n; jjj++) {
 				int jj = probs->idx[jjj];
-
 				evalue += gcpo_theta[jj][j]->value * probs->val[jjj] * exp(gcpo_theta[jj][j]->marg_theta_correction);
 				pit_evalue += gcpo_theta[jj][j]->pit_value * probs->val[jjj] * exp(gcpo_theta[jj][j]->marg_theta_correction);
 				evalue_one += probs->val[jjj] * exp(gcpo_theta[jj][j]->marg_theta_correction);
@@ -2727,7 +2701,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			evalue = 0.0;
 			for (int jjj = 0; jjj < probs->n; jjj++) {
 				int jj = probs->idx[jjj];
-
 				evalue += gcpo_theta[jj][j]->kld * probs->val[jjj] * exp(gcpo_theta[jj][j]->marg_theta_correction);
 			}
 			(*gcpo)->kld[j] = evalue / evalue_one;
@@ -2735,7 +2708,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			evalue = 0.0;
 			for (int jjj = 0; jjj < probs->n; jjj++) {
 				int jj = probs->idx[jjj];
-
 				evalue += gcpo_theta[jj][j]->lpred_mean * probs->val[jjj] * exp(gcpo_theta[jj][j]->marg_theta_correction);
 			}
 			(*gcpo)->mean[j] = evalue / evalue_one;
@@ -2743,7 +2715,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			evalue = 0.0;
 			for (int jjj = 0; jjj < probs->n; jjj++) {
 				int jj = probs->idx[jjj];
-
 				evalue += (SQR(gcpo_theta[jj][j]->lpred_sd) + SQR(gcpo_theta[jj][j]->lpred_mean)) *
 				    probs->val[jjj] * exp(gcpo_theta[jj][j]->marg_theta_correction);
 			}
@@ -2761,11 +2732,9 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		for (int j = 0; j < d_idx->n; j++) {
 			double evalue, evalue2, evalue_one = 1.0;
 			int ii = d_idx->idx[j];
-
 			if (cpo_theta[ii]) {
 				for (int jjj = 0; jjj < probs->n; jjj++) {
 					int jj = probs->idx[jjj];
-
 					if (!ISNAN(cpo_theta[ii][jj]))	/* we ignore those that have failed */
 						Z[j] += probs->val[jjj] / cpo_theta[ii][jj];
 				}
@@ -2774,7 +2743,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 					evalue = 0.0;
 					for (int jjj = 0; jjj < probs->n; jjj++) {
 						int jj = probs->idx[jjj];
-
 						if (!ISNAN(cpo_theta[ii][jj])) {
 							evalue += cpo_theta[ii][jj] * probs->val[jjj];
 						}
@@ -2784,7 +2752,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 					evalue = evalue_one = 0.0;
 					for (int jjj = 0; jjj < probs->n; jjj++) {
 						int jj = probs->idx[jjj];
-
 						if (!ISNAN(cpo_theta[ii][jj])) {
 							evalue += cpo_theta[ii][jj] * probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
 							evalue_one += probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
@@ -2806,7 +2773,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				evalue = evalue2 = evalue_one = 0.0;
 				for (int jjj = 0; jjj < probs->n; jjj++) {
 					int jj = probs->idx[jjj];
-
 					if (!ISNAN(cpo_theta[ii][jj])) {
 						evalue += pit_theta[ii][jj] * probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
 						evalue_one += probs->val[jjj] / cpo_theta[ii][jj] / Z[j];
@@ -2834,10 +2800,8 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		if (preopt->Npred) {
 			int count = 0;
 			int gmean_inf = 0;
-
 			for (int j = 0; j < preopt->Npred; j++) {
 				int ii = j;
-
 				if (cpo_theta[ii]) {
 					(*cpo)->mean_value += *((*cpo)->value[ii]);
 					if (*((*cpo)->value[ii]) > 0.0) {
@@ -2871,17 +2835,14 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 	if (po) {
 		SET_MODE;
 		double *w0 = Calloc(2 * d_idx->n, double);
-
 #pragma omp parallel for num_threads(GMRFLib_openmp->max_threads_outer)
 		for (int j = 0; j < d_idx->n; j++) {
 			double evalue = 0.0, evalue2 = 0.0, evalue3 = 0.0, evalue_one = 1.0;
 			int ii = d_idx->idx[j];
-
 			if (po_theta[ii]) {
 				(*po)->value[ii] = w0 + 2 * j;
 				for (int jjj = 0; jjj < probs->n; jjj++) {
 					int jj = probs->idx[jjj];
-
 					if (po_theta[ii][jj]) {
 						evalue += po_theta[ii][jj] * probs->val[jjj];
 						evalue2 += po2_theta[ii][jj] * probs->val[jjj];
@@ -2906,14 +2867,11 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 		double mean_deviance = 0.0, mean_deviance_sat = 0.0, deviance_mean = 0.0, deviance_mean_sat = 0.0, *x_vec = NULL;
 		int thread_id = 0;
-
 		Assert(omp_get_thread_num() == 0);
-
 		/*
 		 * need this for loglFunc() we need that compute is TRUE for all indices that enters loglFunc. There is no way to check this here. 
 		 */
 		x_vec = Calloc(preopt->mnpred, double);
-
 		for (int j = 0; j < preopt->mnpred; j++) {
 			if ((*density)[j]) {
 				x_vec[j] = (*density)[j]->user_mean;
@@ -2939,31 +2897,24 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		GMRFLib_dfill(ndev, NAN, sign);
 
 		int *llcache_idx = Malloc(GMRFLib_openmp->max_threads_outer, int);
-
 		GMRFLib_ifill(GMRFLib_openmp->max_threads_outer, -1, llcache_idx);
 
 #pragma omp parallel for num_threads(GMRFLib_openmp->max_threads_outer) reduction(+ : deviance_mean,  deviance_mean_sat, mean_deviance, mean_deviance_sat)
 		for (int j = 0; j < d_idx->n; j++) {
 			double md = 0.0, md_sat = 0.0, dm = 0.0, dm_sat = 0.0, logl_sat = 0.0;
 			int ii = d_idx->idx[j];
-
 			if (fl[ii]) {
 				continue;
 			}
-
 			int *lcache_idx = &(llcache_idx[omp_get_thread_num()]);
-
 			double evalue = 0.0, evalue_sat = 0.0;
-
 			for (int jjj = 0; jjj < probs->n; jjj++) {
 				int jj = probs->idx[jjj];
-
 				evalue += deviance_theta[ii][jj][0] * probs->val[jjj];
 				evalue_sat += deviance_theta[ii][jj][1] * probs->val[jjj];
 			}
 			md = evalue;
 			md_sat = evalue_sat;
-
 			double x_tmp = (double) ((*density)[ii]->user_mean);
 			double logl = 0.0;
 
@@ -2976,7 +2927,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			e_deviance_sat[ii] = md_sat;
 			deviance_e[ii] = dm;
 			deviance_e_sat[ii] = dm_sat;
-
 			deviance_mean += dm;
 			deviance_mean_sat += dm_sat;
 			mean_deviance += md;
@@ -2986,7 +2936,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			// the
 			// real data doing the comparison there. But this information is not available at this level
 			double sig = 0.0;
-
 			if (loglFunc(0, lcache_idx, NULL, NULL, 0, ii, NULL, NULL, loglFunc_arg) == GMRFLib_LOGL_COMPUTE_CDF) {
 				loglFunc(0, lcache_idx, &sig, &x_tmp, -1, ii, NULL, NULL, loglFunc_arg);
 				sig = (sig <= 0.5 ? -1.0 : 1.0);
@@ -3030,22 +2979,16 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		}
 	}
 	if (GMRFLib_ai_INLA_userfunc0 && GMRFLib_ai_INLA_userfunc0_dim > 0) {
-
 		int dim = GMRFLib_ai_INLA_userfunc0_dim;
-
 		GMRFLib_ai_INLA_userfunc0_density = Calloc(dim, GMRFLib_density_tp *);
-
 		for (int j = 0; j < dim; j++) {
 			double val = 0.0, wsum = 0.0, val2 = 0.0, mmean, vvar, ssd;
-
 			for (int ii = 0; ii < probs->n; ii++) {
 				int i = probs->idx[ii];
-
 				wsum += probs->val[ii];
 				val += probs->val[ii] * userfunc_values[i][j];
 				val2 += probs->val[ii] * SQR(userfunc_values[i][j]);
 			}
-
 			mmean = val / wsum;
 			vvar = DMAX(DBL_EPSILON, val2 / wsum - SQR(mmean));
 			ssd = sqrt(vvar);
@@ -3077,7 +3020,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				}
 			} else {
 				double integral = 0.0, log_jacobian = 0.0;
-
 				for (int j = 0; j < dens_max; j++) {
 					integral += weights[j];
 				}
@@ -3135,7 +3077,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 							        */
 							       : ai_par->interpolator);
 			double *std_stdev_theta = Calloc(nhyper, double);
-
 			for (int k = 0; k < nhyper; k++) {
 				std_stdev_theta[k] = sqrt(inverse_hessian[k + nhyper * k]);
 			}
@@ -3144,9 +3085,7 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			 * write out the hole set 
 			 */
 			double *theta_tmp = NULL, log_jacobian = 0.0;
-
 			theta_tmp = Calloc((int) IMAX(0, nhyper), double);
-
 			if (eigen_values) {
 				for (int k = 0; k < nhyper; k++) {
 					log_jacobian -= 0.5 * log(gsl_vector_get(eigen_values, (unsigned int) k));
@@ -3156,7 +3095,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			if (nhyper > 0) {
 				for (int kkk = 0; kkk < probs->n; kkk++) {
 					int k = probs->idx[kkk];
-
 					GMRFLib_ai_z2theta(theta_tmp, nhyper, theta_mode, &(hyper_z[k * nhyper]), sqrt_eigen_values, eigen_vectors);
 					if (ai_par->fp_hyperparam) {
 						for (int kk = 0; kk < nhyper; kk++) {
@@ -3214,7 +3152,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				misc_output->nfunc = GMRFLib_opt_get_f_count();
 				misc_output->opt_directions = GMRFLib_opt_get_directions();
 				misc_output->reordering = Calloc(misc_output->len_reordering, int);
-
 				Memcpy(misc_output->reordering, ai_store->problem->sub_sm_fact.remap, misc_output->len_reordering * sizeof(int));
 			}
 		}
@@ -3222,7 +3159,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 
 	if (GMRFLib_ai_INLA_userfunc1) {
 		int thread_id = 0;
-
 		Assert(omp_get_thread_num() == 0);
 		GMRFLib_ai_INLA_userfunc1(thread_id, theta_mode, nhyper, inverse_hessian);
 	}
@@ -3232,12 +3168,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		 * OOPS! This loop CANNOT be run in parallel!!! 
 		 */
 		GMRFLib_userfunc2_arg_tp *arg = Calloc(1, GMRFLib_userfunc2_arg_tp);
-
 		arg->stdev_corr_neg = stdev_corr_neg;
 		arg->stdev_corr_pos = stdev_corr_pos;
 		arg->sqrt_eigen_values = sqrt_eigen_values;
 		arg->eigen_vectors = eigen_vectors;
-
 		for (int i = 0; i < GMRFLib_ai_INLA_userfunc2_n; i++) {
 			GMRFLib_ai_INLA_userfunc2[i] (i, theta_mode, nhyper, inverse_hessian, (void *) arg);
 		}
@@ -3249,12 +3183,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		 * OOPS! This loop CANNOT be run in parallel!!! 
 		 */
 		GMRFLib_userfunc3_arg_tp *arg = Calloc(1, GMRFLib_userfunc3_arg_tp);
-
 		arg->stdev_corr_neg = stdev_corr_neg;
 		arg->stdev_corr_pos = stdev_corr_pos;
 		arg->sqrt_eigen_values = sqrt_eigen_values;
 		arg->eigen_vectors = eigen_vectors;
-
 		for (int i = 0; i < GMRFLib_ai_INLA_userfunc3_n; i++) {
 			GMRFLib_ai_INLA_userfunc3[i] (i, theta_mode, nhyper, inverse_hessian, (void *) arg);
 		}
@@ -3288,7 +3220,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 			Free(lin_dens[0]);
 			Free(lin_dens);
 		}
-
 		if (lin_cross) {
 			for (int i = 0; i < dens_max; i++) {
 				Free(lin_cross[i]);

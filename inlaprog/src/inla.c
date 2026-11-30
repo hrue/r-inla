@@ -7288,6 +7288,9 @@ int main(int argc, char **argv)
 
 	GMRFLib_cachelinesize = GMRFLib_get_cachelinesize();
 
+	GMRFLib_likelihood_time = Calloc(GMRFLib_MAX_THREADS(), double);
+	GMRFLib_likelihood_count = Calloc(GMRFLib_MAX_THREADS(), int);
+
 	/*
 	 * special option: if one of the arguments is `--ping', then just return INLA[<VERSION>] IS ALIVE 
 	 */
@@ -8028,14 +8031,21 @@ int main(int argc, char **argv)
 						       rgeneric_cpu[1] / (time_used[1] - time_used[3]) * 100.0);
 					}
 				}
+
 #if !defined(_WIN32)
 				if (GMRFLib_inla_mode != GMRFLib_MODE_CLASSIC) {
 					PEFF_PREOPT_OUTPUT(stdout);
 				}
 				PEFF_OUTPUT(stdout);
+				if (1) {
+					double tot = GMRFLib_dsum(GMRFLib_MAX_THREADS(), GMRFLib_likelihood_time);
+					int ntot = GMRFLib_isum(GMRFLib_MAX_THREADS(), GMRFLib_likelihood_count);
+					printf("\n\tLikelihood computations: total %.4f average %.4f seconds\n\n", tot, (ntot ? tot/ntot : 0.0));
+				}
 				POVERALL_TIME(stdout);
 #endif
 				printf("\n");
+
 			}
 
 			if (!disable_output && mb->dir) {
@@ -8196,6 +8206,9 @@ int inla_tp_free(inla_tp *mb)
 	Free(mb->data_sections);
 	Free(mb);
 
+	GMRFLib_dfill(GMRFLib_MAX_THREADS(), 0.0, GMRFLib_likelihood_time);
+	GMRFLib_ifill(GMRFLib_MAX_THREADS(), 0, GMRFLib_likelihood_count);
+	
 	return 0;
 }
 

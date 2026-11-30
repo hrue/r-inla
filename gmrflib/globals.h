@@ -115,6 +115,9 @@ extern int GMRFLib_daxpy_cutoff;
 extern int GMRFLib_ddot_cutoff;
 extern int GMRFLib_dscale_cutoff;
 
+extern double *GMRFLib_likelihood_time;
+extern int *GMRFLib_likelihood_count;
+
 #       endif
 __END_DECLS
 #endif
