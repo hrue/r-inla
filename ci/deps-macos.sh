@@ -6,6 +6,7 @@
 set -e
 ## Retries for every download below; see net-retry.sh.
 . "$(dirname "$0")/net-retry.sh"
+[ -f "$(dirname "$0")/toolchain.env" ] && . "$(dirname "$0")/toolchain.env"
 
 ## gnu-sed: gmrflib's dependency-file rule uses GNU sed syntax, which BSD
 ## sed silently mangles into an unparsable .d file.
@@ -101,7 +102,9 @@ if [ ! -f "$DEPS/lib/libmetis.a" ]; then
     ## The scivision mirror carries a modern cmake build that also handles
     ## GKlib; the policy flag keeps any old cmake_minimum_required lines
     ## acceptable to current CMake.
-    git clone --depth 1 https://github.com/scivision/METIS /tmp/metis
+    git init -q /tmp/metis
+    git -C /tmp/metis fetch -q --depth 1 https://github.com/scivision/METIS "${METIS_REF:-HEAD}"
+    git -C /tmp/metis checkout -q FETCH_HEAD
     ## GitHub throttles anonymous downloads, and cmake's FetchContent pulls
     ## GKlib as one, so hand it a git checkout instead; the configure retry
     ## stays for when that is not possible.
