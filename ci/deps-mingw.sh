@@ -276,7 +276,9 @@ fi
 if [ ! -f "$DEPS/lib/libmetis.a" ]; then
     ## The scivision mirror carries a modern cmake build that also handles
     ## GKlib and cross-compilation.
-    git clone --depth 1 https://github.com/scivision/METIS /tmp/metis
+    git init -q /tmp/metis
+    git -C /tmp/metis fetch -q --depth 1 https://github.com/scivision/METIS "${METIS_REF:-HEAD}"
+    git -C /tmp/metis checkout -q FETCH_HEAD
     ## GitHub throttles anonymous downloads, and cmake's FetchContent pulls
     ## GKlib as one, so hand it a git checkout instead; the configure retry
     ## stays for when that is not possible.
