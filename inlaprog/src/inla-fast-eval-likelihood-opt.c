@@ -1,48 +1,5 @@
 // this is the optimized version of the inla-fast_eval-likelihood.c
 
-GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *arg, double *RESTRICT(x),
-					double *RESTRICT(aa), double *RESTRICT(bb), double *RESTRICT(cc))
-{
-	inla_tp *a = (inla_tp *) arg;
-	int m = a->ds_fast_eval->n;
-	int do_parallel[IMAX(1, m)];
-	int some_do_parallel = 0;
-
-	for (int k = 0; k < m; k++) {
-		Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
-		do_parallel[k] = ds->fast_eval->do_parallel;
-		some_do_parallel += do_parallel[k];
-	}
-
-	if (nt <= 1 || m == 1) {
-		for (int k = 0; k < m; k++) {
-			Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
-			ds->fast_eval->func(thread_id, nt, (void *) ds, x, aa, bb, cc);
-		}
-	} else {
-		int nt_overall = IMIN(m, nt);
-		int ntt[m];
-		GMRFLib_ifill(m, 1, ntt);
-		if (some_do_parallel) {
-			int extra = nt - m;
-			int base = extra / some_do_parallel;
-			int rem = extra % some_do_parallel;
-			for (int k = 0; k < m; k++) {
-				if (do_parallel[k]) {
-					ntt[k] += base + (rem-- > 0 ? 1 : 0);
-				}
-			}
-		}
-#pragma omp parallel for num_threads(nt_overall) if (nt_overall > 1)
-		for (int k = 0; k < m; k++) {
-			Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
-			ds->fast_eval->func(thread_id, ntt[k], (void *) ds, x, aa, bb, cc);
-		}
-	}
-
-	return (a->d_idx_regular);
-}
-
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
