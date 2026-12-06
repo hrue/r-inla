@@ -1931,53 +1931,6 @@
 #'           }
 #'          }
 #'        }
-#'       \item{Model 'generic2'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{A generic model (type 2)}}
-#'               \item{constr = }{\verb{FALSE}}
-#'               \item{nrow.ncol = }{\verb{FALSE}}
-#'               \item{augmented = }{\verb{FALSE}}
-#'               \item{aug.factor = }{\verb{2}}
-#'               \item{aug.constr = }{\verb{2}}
-#'               \item{n.div.by = }{\verb{NULL}}
-#'               \item{n.required = }{\verb{TRUE}}
-#'               \item{set.default.values = }{\verb{TRUE}}
-#'               \item{pdf = }{\verb{generic2}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 2.
-#'          \describe{
-#'           \item{Hyperparameter 'theta1'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{20001}}
-#'             \item{name = }{\verb{log precision cmatrix}}
-#'             \item{short.name = }{\verb{prec}}
-#'             \item{initial = }{\verb{4}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{1 5e-05}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta2'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{20002}}
-#'             \item{name = }{\verb{log precision random}}
-#'             \item{short.name = }{\verb{prec.random}}
-#'             \item{initial = }{\verb{4}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{1 0.001}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'          }
-#'        }
 #'       \item{Model 'generic3'.}{
 #'          \describe{
 #'           \item{Properties:}{
@@ -10561,6 +10514,7 @@
 #'           \item{Properties:}{
 #'             \describe{
 #'               \item{doc = }{\verb{Gaussian mixture}}
+#'               \item{status = }{\verb{disabled}}
 #'              }
 #'            }
 #'          }
@@ -10588,6 +10542,7 @@
 #'           \item{Properties:}{
 #'             \describe{
 #'               \item{doc = }{\verb{LogGamma mixture}}
+#'               \item{status = }{\verb{disabled}}
 #'              }
 #'            }
 #'          }
@@ -10613,6 +10568,7 @@
 #'           \item{Properties:}{
 #'             \describe{
 #'               \item{doc = }{\verb{Minus-LogGamma mixture}}
+#'               \item{status = }{\verb{disabled}}
 #'              }
 #'            }
 #'          }
@@ -11052,214 +11008,6 @@
 #'           }
 #'          }
 #'        }
-#'       \item{Model 'test1'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{A test1-link function (experimental)}}
-#'               \item{pdf = }{\verb{NA}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 1.
-#'          \describe{
-#'           \item{Hyperparameter 'theta'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{50001}}
-#'             \item{name = }{\verb{beta}}
-#'             \item{short.name = }{\verb{b}}
-#'             \item{prior = }{\verb{normal}}
-#'             \item{param = }{\verb{0 100}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'          }
-#'        }
-#'       \item{Model 'special1'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{A special1-link function (experimental)}}
-#'               \item{pdf = }{\verb{NA}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 11.
-#'          \describe{
-#'           \item{Hyperparameter 'theta1'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51001}}
-#'             \item{name = }{\verb{log precision}}
-#'             \item{short.name = }{\verb{prec}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{1 1}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta2'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51002}}
-#'             \item{name = }{\verb{beta1}}
-#'             \item{short.name = }{\verb{beta1}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{mvnorm}}
-#'             \item{param = }{\verb{0 100}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta3'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51003}}
-#'             \item{name = }{\verb{beta2}}
-#'             \item{short.name = }{\verb{beta2}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta4'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51004}}
-#'             \item{name = }{\verb{beta3}}
-#'             \item{short.name = }{\verb{beta3}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta5'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51005}}
-#'             \item{name = }{\verb{beta4}}
-#'             \item{short.name = }{\verb{beta4}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta6'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51006}}
-#'             \item{name = }{\verb{beta5}}
-#'             \item{short.name = }{\verb{beta5}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta7'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51007}}
-#'             \item{name = }{\verb{beta6}}
-#'             \item{short.name = }{\verb{beta6}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta8'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51008}}
-#'             \item{name = }{\verb{beta7}}
-#'             \item{short.name = }{\verb{beta7}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta9'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51009}}
-#'             \item{name = }{\verb{beta8}}
-#'             \item{short.name = }{\verb{beta8}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta10'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51010}}
-#'             \item{name = }{\verb{beta9}}
-#'             \item{short.name = }{\verb{beta9}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta11'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{51011}}
-#'             \item{name = }{\verb{beta10}}
-#'             \item{short.name = }{\verb{beta10}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{none}}
-#'             \item{param = }{\verb{}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'          }
-#'        }
-#'       \item{Model 'special2'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{A special2-link function (experimental)}}
-#'               \item{pdf = }{\verb{NA}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 1.
-#'          \describe{
-#'           \item{Hyperparameter 'theta'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{52001}}
-#'             \item{name = }{\verb{beta}}
-#'             \item{short.name = }{\verb{b}}
-#'             \item{prior = }{\verb{normal}}
-#'             \item{param = }{\verb{0 10}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{to.theta = }{\verb{function(x) x}}
-#'             \item{from.theta = }{\verb{function(x) x}}
-#'             }
-#'           }
-#'          }
-#'        }
 #'      }
 #' @section 'predictor':
 #'
@@ -11396,7 +11144,7 @@
 #'               \item{doc = }{\verb{The Poisson likelihood}}
 #'               \item{survival = }{\verb{FALSE}}
 #'               \item{discrete = }{\verb{TRUE}}
-#'               \item{link = }{\verb{default log logoffset quantile test1 special1 special2}}
+#'               \item{link = }{\verb{default log logoffset quantile}}
 #'               \item{pdf = }{\verb{poisson}}
 #'              }
 #'            }
@@ -11438,7 +11186,7 @@
 #'               \item{doc = }{\verb{The Poisson likelihood (expert version)}}
 #'               \item{survival = }{\verb{FALSE}}
 #'               \item{discrete = }{\verb{TRUE}}
-#'               \item{link = }{\verb{default log logoffset quantile test1 special1 special2}}
+#'               \item{link = }{\verb{default log logoffset quantile}}
 #'               \item{pdf = }{\verb{poisson}}
 #'              }
 #'            }
@@ -11452,7 +11200,7 @@
 #'               \item{doc = }{\verb{Then censored Poisson likelihood}}
 #'               \item{survival = }{\verb{FALSE}}
 #'               \item{discrete = }{\verb{TRUE}}
-#'               \item{link = }{\verb{default log logoffset test1 special1 special2}}
+#'               \item{link = }{\verb{default log logoffset}}
 #'               \item{pdf = }{\verb{cenpoisson}}
 #'              }
 #'            }
@@ -11466,7 +11214,7 @@
 #'               \item{doc = }{\verb{Then censored Poisson likelihood (version 2)}}
 #'               \item{survival = }{\verb{FALSE}}
 #'               \item{discrete = }{\verb{TRUE}}
-#'               \item{link = }{\verb{default log logoffset test1 special1 special2}}
+#'               \item{link = }{\verb{default log logoffset}}
 #'               \item{pdf = }{\verb{cenpoisson2}}
 #'              }
 #'            }
@@ -12579,9 +12327,24 @@
 #'              }
 #'            }
 #'          }
-#'         Number of hyperparmeters is 10.
+#'         Number of hyperparmeters is 11.
 #'          \describe{
 #'           \item{Hyperparameter 'theta1'}{
+#'              \describe{
+#'             \item{hyperid = }{\verb{56420}}
+#'             \item{name = }{\verb{size}}
+#'             \item{short.name = }{\verb{size}}
+#'             \item{output.name = }{\verb{size for the 0nbinomial observations (1/overdispersion)}}
+#'             \item{output.name.intern = }{\verb{log size for the 0nbinomial observations (1/overdispersion)}}
+#'             \item{initial = }{\verb{2.30258509299405}}
+#'             \item{fixed = }{\verb{FALSE}}
+#'             \item{prior = }{\verb{pc.mgamma}}
+#'             \item{param = }{\verb{7}}
+#'             \item{to.theta = }{\verb{function(x) log(x)}}
+#'             \item{from.theta = }{\verb{function(x) exp(x)}}
+#'             }
+#'           }
+#'           \item{Hyperparameter 'theta2'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56421}}
 #'             \item{name = }{\verb{beta1}}
@@ -12596,7 +12359,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta2'}{
+#'           \item{Hyperparameter 'theta3'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56422}}
 #'             \item{name = }{\verb{beta2}}
@@ -12611,7 +12374,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta3'}{
+#'           \item{Hyperparameter 'theta4'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56423}}
 #'             \item{name = }{\verb{beta3}}
@@ -12626,7 +12389,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta4'}{
+#'           \item{Hyperparameter 'theta5'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56424}}
 #'             \item{name = }{\verb{beta4}}
@@ -12641,7 +12404,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta5'}{
+#'           \item{Hyperparameter 'theta6'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56425}}
 #'             \item{name = }{\verb{beta5}}
@@ -12656,7 +12419,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta6'}{
+#'           \item{Hyperparameter 'theta7'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56426}}
 #'             \item{name = }{\verb{beta6}}
@@ -12671,7 +12434,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta7'}{
+#'           \item{Hyperparameter 'theta8'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56427}}
 #'             \item{name = }{\verb{beta7}}
@@ -12686,7 +12449,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta8'}{
+#'           \item{Hyperparameter 'theta9'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56428}}
 #'             \item{name = }{\verb{beta8}}
@@ -12701,7 +12464,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta9'}{
+#'           \item{Hyperparameter 'theta10'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56429}}
 #'             \item{name = }{\verb{beta9}}
@@ -12716,7 +12479,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta10'}{
+#'           \item{Hyperparameter 'theta11'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56430}}
 #'             \item{name = }{\verb{beta10}}
@@ -12746,9 +12509,24 @@
 #'              }
 #'            }
 #'          }
-#'         Number of hyperparmeters is 10.
+#'         Number of hyperparmeters is 11.
 #'          \describe{
 #'           \item{Hyperparameter 'theta1'}{
+#'              \describe{
+#'             \item{hyperid = }{\verb{56440}}
+#'             \item{name = }{\verb{size}}
+#'             \item{short.name = }{\verb{size}}
+#'             \item{output.name = }{\verb{size for the 0nbinomialS observations (1/overdispersion)}}
+#'             \item{output.name.intern = }{\verb{log size for the 0nbinomialS observations (1/overdispersion)}}
+#'             \item{initial = }{\verb{2.30258509299405}}
+#'             \item{fixed = }{\verb{FALSE}}
+#'             \item{prior = }{\verb{pc.mgamma}}
+#'             \item{param = }{\verb{7}}
+#'             \item{to.theta = }{\verb{function(x) log(x)}}
+#'             \item{from.theta = }{\verb{function(x) exp(x)}}
+#'             }
+#'           }
+#'           \item{Hyperparameter 'theta2'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56441}}
 #'             \item{name = }{\verb{beta1}}
@@ -12763,7 +12541,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta2'}{
+#'           \item{Hyperparameter 'theta3'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56442}}
 #'             \item{name = }{\verb{beta2}}
@@ -12778,7 +12556,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta3'}{
+#'           \item{Hyperparameter 'theta4'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56443}}
 #'             \item{name = }{\verb{beta3}}
@@ -12793,7 +12571,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta4'}{
+#'           \item{Hyperparameter 'theta5'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56444}}
 #'             \item{name = }{\verb{beta4}}
@@ -12808,7 +12586,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta5'}{
+#'           \item{Hyperparameter 'theta6'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56445}}
 #'             \item{name = }{\verb{beta5}}
@@ -12823,7 +12601,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta6'}{
+#'           \item{Hyperparameter 'theta7'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56446}}
 #'             \item{name = }{\verb{beta6}}
@@ -12838,7 +12616,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta7'}{
+#'           \item{Hyperparameter 'theta8'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56447}}
 #'             \item{name = }{\verb{beta7}}
@@ -12853,7 +12631,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta8'}{
+#'           \item{Hyperparameter 'theta9'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56448}}
 #'             \item{name = }{\verb{beta8}}
@@ -12868,7 +12646,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta9'}{
+#'           \item{Hyperparameter 'theta10'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56449}}
 #'             \item{name = }{\verb{beta9}}
@@ -12883,7 +12661,7 @@
 #'             \item{from.theta = }{\verb{function(x) x}}
 #'             }
 #'           }
-#'           \item{Hyperparameter 'theta10'}{
+#'           \item{Hyperparameter 'theta11'}{
 #'              \describe{
 #'             \item{hyperid = }{\verb{56450}}
 #'             \item{name = }{\verb{beta10}}
@@ -16380,129 +16158,6 @@
 #'           }
 #'          }
 #'        }
-#'       \item{Model 'iidgamma'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{(experimental)}}
-#'               \item{survival = }{\verb{FALSE}}
-#'               \item{discrete = }{\verb{FALSE}}
-#'               \item{link = }{\verb{default identity}}
-#'               \item{pdf = }{\verb{iidgamma}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 2.
-#'          \describe{
-#'           \item{Hyperparameter 'theta1'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{69001}}
-#'             \item{name = }{\verb{logshape}}
-#'             \item{short.name = }{\verb{shape}}
-#'             \item{output.name = }{\verb{Shape parameter for iid-gamma}}
-#'             \item{output.name.intern = }{\verb{Log shape parameter for iid-gamma}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{100 100}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta2'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{69002}}
-#'             \item{name = }{\verb{lograte}}
-#'             \item{short.name = }{\verb{rate}}
-#'             \item{output.name = }{\verb{Rate parameter for iid-gamma}}
-#'             \item{output.name.intern = }{\verb{Log rate parameter for iid-gamma}}
-#'             \item{initial = }{\verb{0}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{100 100}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'          }
-#'        }
-#'       \item{Model 'iidlogitbeta'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{(experimental)}}
-#'               \item{survival = }{\verb{FALSE}}
-#'               \item{discrete = }{\verb{FALSE}}
-#'               \item{link = }{\verb{default logit loga}}
-#'               \item{pdf = }{\verb{iidlogitbeta}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 2.
-#'          \describe{
-#'           \item{Hyperparameter 'theta1'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{70001}}
-#'             \item{name = }{\verb{log.a}}
-#'             \item{short.name = }{\verb{a}}
-#'             \item{output.name = }{\verb{a parameter for iid-beta}}
-#'             \item{output.name.intern = }{\verb{Log a parameter for iid-beta}}
-#'             \item{initial = }{\verb{1}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{1 1}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'           \item{Hyperparameter 'theta2'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{70002}}
-#'             \item{name = }{\verb{log.b}}
-#'             \item{short.name = }{\verb{b}}
-#'             \item{output.name = }{\verb{Rate parameter for iid-gamma}}
-#'             \item{output.name.intern = }{\verb{Log rate parameter for iid-gamma}}
-#'             \item{initial = }{\verb{1}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{1 1}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'          }
-#'        }
-#'       \item{Model 'loggammafrailty'.}{
-#'          \describe{
-#'           \item{Properties:}{
-#'             \describe{
-#'               \item{doc = }{\verb{(experimental)}}
-#'               \item{survival = }{\verb{FALSE}}
-#'               \item{discrete = }{\verb{FALSE}}
-#'               \item{link = }{\verb{default identity}}
-#'               \item{pdf = }{\verb{loggammafrailty}}
-#'              }
-#'            }
-#'          }
-#'         Number of hyperparmeters is 1.
-#'          \describe{
-#'           \item{Hyperparameter 'theta'}{
-#'              \describe{
-#'             \item{hyperid = }{\verb{71001}}
-#'             \item{name = }{\verb{log precision}}
-#'             \item{short.name = }{\verb{prec}}
-#'             \item{output.name = }{\verb{precision for the gamma frailty}}
-#'             \item{output.name.intern = }{\verb{log precision for the gamma frailty}}
-#'             \item{initial = }{\verb{4}}
-#'             \item{fixed = }{\verb{FALSE}}
-#'             \item{prior = }{\verb{loggamma}}
-#'             \item{param = }{\verb{1 5e-05}}
-#'             \item{to.theta = }{\verb{function(x) log(x)}}
-#'             \item{from.theta = }{\verb{function(x) exp(x)}}
-#'             }
-#'           }
-#'          }
-#'        }
 #'       \item{Model 'logistic'.}{
 #'          \describe{
 #'           \item{Properties:}{
@@ -18691,8 +18346,8 @@
 #'             \item{fixed = }{\verb{FALSE}}
 #'             \item{prior = }{\verb{pc.dof}}
 #'             \item{param = }{\verb{15 0.5}}
-#'             \item{to.theta = }{\verb{function(x) log(x - 5)}}
-#'             \item{from.theta = }{\verb{function(x) 5 + exp(x)}}
+#'             \item{to.theta = }{\verb{function(x) log(x - 2)}}
+#'             \item{from.theta = }{\verb{function(x) 2 + exp(x)}}
 #'             }
 #'           }
 #'           \item{Hyperparameter 'theta2'}{
