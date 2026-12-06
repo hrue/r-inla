@@ -197,15 +197,8 @@ typedef enum {
 	L_ZEROINFLATEDPOISSON2,
 	L_ZERO_N_INFLATEDBINOMIAL2,
 	L_ZERO_N_INFLATEDBINOMIAL3,
-	L_LOGGAMMA_FRAILTY,
-	L_IID_GAMMA,
-	L_IID_LOGITBETA,
-	L_CIRCULAR_NORMAL__REMOVED,
-	L_WRAPPED_CAUCHY__REMOVED,
-	L_TEST_BINOMIAL_1__REMOVED,
 	L_SIMPLEX,
 	L_GAMMACOUNT,
-	L_SKEWNORMAL2____NO_LONGER_IN_USE,
 	L_QKUMAR,
 	L_QCONTPOISSON,					       /* DISABLED in models.R */
 	L_CENPOISSON,					       /* cencored poisson */
@@ -298,14 +291,12 @@ typedef enum {
 	F_BYM2,
 	F_GENERIC0,
 	F_GENERIC1,
-	F_GENERIC2,
 	F_MATERN2D,
 	F_SPDE,
 	F_SPDE2,
 	F_COPY,
 	F_MEC,
 	F_MEB,
-	F_R_GENERIC________DISABLED,
 	F_SLM,
 	F_CLINEAR,					       /* constrained fixed effect */
 	F_SIGM,
@@ -409,9 +400,6 @@ typedef enum {
 	LINK_PROBIT,
 	LINK_CLOGLOG,
 	LINK_LOGIT,
-	LINK_TEST1,
-	LINK_SPECIAL1,
-	LINK_SPECIAL2,					       /* exp(eta)*((1-x) + x*exp(beta)) for Poisson (JW) */
 	LINK_LOGOFFSET,
 	LINK_SSLOGIT,
 	LINK_LOGLOG,
@@ -497,6 +485,27 @@ typedef struct {
 	int nb;
 	double normc;
 } inla_llik_data_betabinomial_tp;
+
+typedef void inla_fast_eval_func_tp(int thread_id, int nt, void *ds, double *x, double *acoof, double *bcoof, double *ccoof);
+
+typedef struct {
+	GMRFLib_idxval_tp *d_idx;
+	int seq;					       /* =1 if d_idx are sequential */
+	int d1;						       /* =1 if d[] are all 1 */
+	int w1;						       /* =1 if w[] are all 1 */
+	int do_parallel;
+	double *offset;
+	double *E;
+	double *S;
+	double *w;
+	double *nb;
+	double *y;
+	double *store0;
+	double *store1;
+	double *store2;
+	GMRFLib_idx_tp *zeroE;
+	inla_fast_eval_func_tp *func;
+} inla_fast_eval_tp;
 
 typedef struct {
 	double *d;					       /* the d-array */
@@ -715,19 +724,6 @@ typedef struct {
 	 * Log gamma frailty
 	 */
 	double **log_prec_loggamma_frailty;
-
-	/*
-	 * iid gamma 
-	 */
-	double *iid_gamma_scale;
-	double **iid_gamma_log_shape;
-	double **iid_gamma_log_rate;
-
-	/*
-	 * iid logitbeta 
-	 */
-	double **iid_logitbeta_log_a;
-	double **iid_logitbeta_log_b;
 
 	/*
 	 * Sinh-asinh
@@ -975,14 +971,6 @@ typedef struct {
 } inla_generic1_tp;
 
 typedef struct {
-	GMRFLib_tabulate_Qfunc_tp *tab;
-	double **log_prec;
-	double **h2_intern;
-	int n;						       /* size of graph */
-	int N;						       /* total size: N=2*n */
-} inla_generic2_tp;
-
-typedef struct {
 	char *name;
 	char *type;
 } File_tp;
@@ -1080,6 +1068,8 @@ typedef struct {
 	Prior_tp mix_prior;
 	int mix_fixed;
 	int mix_ntheta;
+
+	inla_fast_eval_tp *fast_eval;			       /* if non-null, this section might be computed using the optimized loglike */
 } Data_section_tp;
 
 typedef struct {
@@ -1259,6 +1249,10 @@ struct inla_tp_struct {
 	void **loglikelihood_arg;
 	Data_section_tp *data_sections;
 	GMRFLib_logl_tp **loglikelihood;
+
+	// fast likelihood eval
+	GMRFLib_idx_tp *ds_fast_eval;			       // data-section index
+	GMRFLib_idx_tp *d_idx_regular;			       // list of reminder terms that needs normal evaluation
 
 	/*
 	 * type Ffield 
@@ -1895,7 +1889,7 @@ char *inla_create_hyperid(int id, const char *secname);
 char *inla_make_tag(const char *string, int ds);
 char *inla_make_tag2(const char *string, int ds, const char *estr);
 char *inla_read_lineno(int lineno, const char *filename);
-const char *inla_string_join(const char *a, const char *b);
+char *inla_string_join(const char *a, const char *b);
 double GMRFLib_logsum(double lA, double lB);
 double Qfunc_2diid(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_2diid_wishart(int thread_id, int i, int j, double *values, void *arg);
@@ -1915,7 +1909,6 @@ double Qfunc_copy_part01(int thread_id, int i, int j, double *values, void *arg)
 double Qfunc_copy_part11(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_dmatern(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_generic1(int thread_id, int i, int j, double *values, void *arg);
-double Qfunc_generic2(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_generic3(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_group(int thread_id, int i, int j, double *values, void *arg);
 double Qfunc_iid2d(int thread_id, int i, int j, double *values, void *arg);
@@ -2352,11 +2345,7 @@ int loglikelihood_gompertz(int thread_id, int *lcache_idx, double *logll, double
 int loglikelihood_gompertzsurv(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_gp(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_gpoisson(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
-int loglikelihood_iid_gamma(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
-int loglikelihood_iid_logitbeta(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_inla(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
-int loglikelihood_loggamma_frailty(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf,
-				   void *arg);
 int loglikelihood_logistic(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_loglogistic(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf, void *arg);
 int loglikelihood_loglogisticsurv(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf,
@@ -2491,7 +2480,22 @@ double inla_cdf_normal_fast(double x);
 double inla_logitcdf_normal(double x);
 double inla_logcdf_normal_fast(double x);
 
+// 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
+GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa), double *RESTRICT(bb),
+					double *RESTRICT(cc));
+void loglikelihood_fast_eval_poisson_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
+					      double *RESTRICT(bb), double *RESTRICT(cc));
+void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
+						    double *RESTRICT(bb), double *RESTRICT(cc));
+void loglikelihood_fast_eval_stdgaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
+						       double *RESTRICT(bb), double *RESTRICT(cc));
+void loglikelihood_fast_eval_binomial_logit_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
+						 double *RESTRICT(bb), double *RESTRICT(cc));
+void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
+						double *RESTRICT(bb), double *RESTRICT(cc));
+
+void inla_prepare_for_fast(inla_tp * mb);
 
 #       include "pc-powerlink.h"
 #       include "pc-priors.h"

@@ -114,6 +114,11 @@ int GMRFLib_2order_approx(int thread_id, int *lcache_idx, double *a, double *b, 
 
 	GMRFLib_2order_approx_core(thread_id, lcache_idx, &f0, &df, &ddf, (dd ? &dddf : NULL), x0, idx, x_vec, loglFunc, loglFunc_arg, step_len,
 				   stencil);
+
+//      printf("f df ddf %f %f %f\n", f0, df, ddf);
+//      P(x0);
+//      exit(0);
+
 	if (INVALID(ddf)) {
 		if (give_warning_c == 0) {
 			LOG_WARNING("GMRFLib_2order_approx: rescue NAN/INF values in logl for idx=%1d", idx);

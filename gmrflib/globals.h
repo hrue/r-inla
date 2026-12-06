@@ -96,6 +96,7 @@ extern int GMRFLib_testit_debug;
 extern int GMRFLib_opt_solve;
 extern int GMRFLib_opt_storage;
 extern int GMRFLib_opt_num_threads;
+extern int GMRFLib_opt_loglike;
 
 extern int GMRFLib_intern_flag;
 extern int GMRFLib_cachelinesize;
@@ -114,6 +115,9 @@ extern double GMRFLib_overall_cpu[8];
 extern int GMRFLib_daxpy_cutoff;
 extern int GMRFLib_ddot_cutoff;
 extern int GMRFLib_dscale_cutoff;
+
+extern double *GMRFLib_likelihood_time;
+extern int *GMRFLib_likelihood_count;
 
 #       endif
 __END_DECLS

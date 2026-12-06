@@ -129,6 +129,7 @@ int GMRFLib_testit_debug = 0;
 int GMRFLib_opt_solve = 0;
 int GMRFLib_opt_storage = 0;
 int GMRFLib_opt_num_threads = 0;
+int GMRFLib_opt_loglike = 0;
 int GMRFLib_intern_flag = 0;
 int GMRFLib_cachelinesize = 64;
 int GMRFLib_model_idx = 0;
@@ -143,3 +144,6 @@ char *GMRFLib_tmpdir = NULL;
 int GMRFLib_daxpy_cutoff = 192;
 int GMRFLib_ddot_cutoff = 96;
 int GMRFLib_dscale_cutoff = 1024;
+
+double *GMRFLib_likelihood_time = NULL;
+int *GMRFLib_likelihood_count = NULL;

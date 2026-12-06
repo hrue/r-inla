@@ -448,13 +448,12 @@ int inla_is_NAs(int nx, const char *string)
 	return (nna == nx ? GMRFLib_SUCCESS : !GMRFLib_SUCCESS);
 }
 
-const char *inla_string_join(const char *a, const char *b)
+char *inla_string_join(const char *a, const char *b)
 {
 	/*
 	 * join strings A and B into A:B. 
 	 */
 	char *ans = NULL;
-
 	Assert((a ? strlen(a) + 1 : 0) + (b ? strlen(b) + 1 : 0) < 1025);
 	GMRFLib_sprintf(&ans, "%s%c%s", (a ? a : ""), INIPARSER_SEP, (b ? b : ""));
 	return ans;

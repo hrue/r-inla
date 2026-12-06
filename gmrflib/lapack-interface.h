@@ -106,18 +106,18 @@ int GMRFLib_solveAxb_posdef(double *sol, double *chol, double *b, int dim, int n
 int gsl_blas_dgemm_omp(CBLAS_TRANSPOSE_t TransA, CBLAS_TRANSPOSE_t TransB, double alpha, gsl_matrix * A, gsl_matrix * B, double beta,
 		       gsl_matrix * C, int nt);
 int idamax_(int *, double *, int *);
-void GMRFLib_bfill(int n, bool a, bool *x);
+void GMRFLib_bfill(int n, bool a, bool *RESTRICT x);
 void GMRFLib_daxpb(int n, double a, double *x, double b, double *y);
 void GMRFLib_daxpby(int n, double a, double *x, double b, double *y);
 void GMRFLib_daxpbypcz(int n, double a, double *x, double b, double *y, double c, double *z);
 void GMRFLib_daxpbyz(int n, double a, double *x, double b, double *y, double *z);
 void GMRFLib_daxpy(int n, double a, double *x, double *y);
 void GMRFLib_ddot2(double *RESTRICT a, double *RESTRICT b, int n, double *RESTRICT x, double *RESTRICT y, double *RESTRICT z);
-void GMRFLib_dfill(int n, double a, double *x);
+void GMRFLib_dfill(int n, double a, double *RESTRICT x);
 void GMRFLib_dscale(int n, double a, double *x);
 void GMRFLib_dscale2(int n, double a, double *RESTRICT x, double *RESTRICT y);
 void GMRFLib_gsl_dgemm_sym(gsl_matrix * A, gsl_matrix * B, gsl_matrix * C, int num_threads);
-void GMRFLib_ifill(int n, int ia, int *ix);
+void GMRFLib_ifill(int n, int ia, int *RESTRICT ix);
 void GMRFLib_pack(int n, double *RESTRICT a, int *RESTRICT ia, int *RESTRICT iainv, double *RESTRICT y);
 void GMRFLib_powx(int n, double *x, double a, double *y);
 void GMRFLib_unpack(int n, double *RESTRICT a, double *RESTRICT y, int *RESTRICT iy);

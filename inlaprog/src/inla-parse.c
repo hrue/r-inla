@@ -112,8 +112,7 @@ int inla_parse_lincomb(inla_tp *mb, dictionary *ini, int sec)
 				LOG_ERROR_WRAPPER(fprintf(stderr, "\n\n");
 						  fprintf(stderr, "*** ERROR ***\tLincomb error for section[%s]\n", secname);
 						  fprintf(stderr, "*** ERROR ***\t[%s] has length %1d, but idx=%1d (R-style index) is given\n", ptr,
-							  n, idx[i]);
-				    );
+							  n, idx[i]););
 				abort();
 			}
 		}
@@ -143,8 +142,7 @@ int inla_parse_lincomb(inla_tp *mb, dictionary *ini, int sec)
 	if (all_weights_are_zero) {
 		LOG_ERROR_WRAPPER(fprintf(stderr, "\n\n");
 				  fprintf(stderr, "*** ERROR ***\tLincomb error for section[%s]\n", secname);
-				  fprintf(stderr, "*** ERROR ***\tAll weights are zero.\n");
-		    );
+				  fprintf(stderr, "*** ERROR ***\tAll weights are zero.\n"););
 		abort();
 	}
 
@@ -568,8 +566,7 @@ int inla_parse_problem(inla_tp *mb, dictionary *ini, int sec)
 			if (!accept_argument) {
 				LOG_ERROR_WRAPPER(fprintf(stderr, "\n\t\tFail to create directory [%s]: %s\n", tmp, strerror(errno));
 						  fprintf(stderr, "\t\tmb->dir=[%s] does not accept integer arguments. Cannot proceed.\n\n",
-							  mb->dir);
-				    );
+							  mb->dir););
 				exit(EXIT_FAILURE);
 			}
 		} else {
@@ -838,15 +835,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	} else if (!strcasecmp(ds->data_likelihood, "SIMPLEX")) {
 		ds->loglikelihood = (GMRFLib_logl_tp *) loglikelihood_simplex;
 		ds->data_id = L_SIMPLEX;
-	} else if (!strcasecmp(ds->data_likelihood, "IIDGAMMA")) {
-		ds->loglikelihood = (GMRFLib_logl_tp *) loglikelihood_iid_gamma;
-		ds->data_id = L_IID_GAMMA;
-	} else if (!strcasecmp(ds->data_likelihood, "IIDLOGITBETA")) {
-		ds->loglikelihood = (GMRFLib_logl_tp *) loglikelihood_iid_logitbeta;
-		ds->data_id = L_IID_LOGITBETA;
-	} else if (!strcasecmp(ds->data_likelihood, "LOGGAMMAFRAILTY")) {
-		ds->loglikelihood = (GMRFLib_logl_tp *) loglikelihood_loggamma_frailty;
-		ds->data_id = L_LOGGAMMA_FRAILTY;
 	} else if (!strcasecmp(ds->data_likelihood, "LOGISTIC")) {
 		ds->loglikelihood = (GMRFLib_logl_tp *) loglikelihood_logistic;
 		ds->data_id = L_LOGISTIC;
@@ -1225,7 +1213,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	}
 
 	int numa = -1;
-
 	GMRFLib_numa_get(NULL, &numa);
 
 	switch (ds->data_id) {
@@ -1397,16 +1384,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 
 	case L_OCCUPANCY:
 		// need to do this later on
-		break;
-
-	case L_IID_GAMMA:
-	case L_IID_LOGITBETA:
-	case L_LOGGAMMA_FRAILTY:
-	{
-		/*
-		 * ok...
-		 */
-	}
 		break;
 
 	case L_LOGISTIC:
@@ -2083,8 +2060,9 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			}
 		}
 
-		Free(ds->data_observations.y);
-		Free(ds->data_observations.nb);
+		// still in use. do not free (quantile link)
+		// Free(ds->data_observations.y);
+		// Free(ds->data_observations.nb);
 	}
 		break;
 
@@ -3806,269 +3784,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	}
 		break;
 
-	case L_IID_GAMMA:
-	{
-		/*
-		 * get options related to the iid_gamma
-		 */
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL0"), 0.0);	/* yes! */
-		ds->data_fixed0 = iniparser_getboolean(ini, inla_string_join(secname, "FIXED0"), 0);
-		if (!ds->data_fixed0 && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->data_fixed0 = 1;
-		}
-		HYPER_NEW(ds->data_observations.iid_gamma_log_shape, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_shape[%g]\n", ds->data_observations.iid_gamma_log_shape[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->data_fixed0);
-		}
-		inla_read_prior0(mb, ini, sec, &(ds->data_prior0), "LOGGAMMA", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->data_fixed0) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->data_prior0.hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Log shape parameter for iid-gamma", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("Shape parameter for iid-gamma", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter0", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->data_prior0.from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->data_prior0.to_theta);
-
-			mb->theta[mb->ntheta] = ds->data_observations.iid_gamma_log_shape;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_exp;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->data_ntheta++;
-		}
-
-		/*
-		 * the 'rate' parameter
-		 */
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL1"), 0.0);
-		ds->data_fixed1 = iniparser_getboolean(ini, inla_string_join(secname, "FIXED1"), 0);
-		if (!ds->data_fixed1 && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->data_fixed1 = 1;
-		}
-		HYPER_NEW(ds->data_observations.iid_gamma_log_rate, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_rate[%g]\n", ds->data_observations.iid_gamma_log_rate[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->data_fixed1);
-		}
-		inla_read_prior1(mb, ini, sec, &(ds->data_prior1), "loggamma", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->data_fixed1) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->data_prior1.hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Log rate parameter for iid-gamma", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("Rate parameter for iid-gamma", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter1", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->data_prior1.from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->data_prior1.to_theta);
-
-			mb->theta[mb->ntheta] = ds->data_observations.iid_gamma_log_rate;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_exp;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->data_ntheta++;
-		}
-	}
-		break;
-
-	case L_IID_LOGITBETA:
-	{
-		/*
-		 * get options related to the iid_logitbeta. first log(a)
-		 */
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL0"), 0.0);	/* yes! */
-		ds->data_fixed0 = iniparser_getboolean(ini, inla_string_join(secname, "FIXED0"), 0);
-		if (!ds->data_fixed0 && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->data_fixed0 = 1;
-		}
-		HYPER_NEW(ds->data_observations.iid_logitbeta_log_a, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_a[%g]\n", ds->data_observations.iid_logitbeta_log_a[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->data_fixed0);
-		}
-		inla_read_prior0(mb, ini, sec, &(ds->data_prior0), "LOGGAMMA", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->data_fixed0) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->data_prior0.hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Log a parameter for iid-beta", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("a parameter for iid-beta", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter0", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->data_prior0.from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->data_prior0.to_theta);
-
-			mb->theta[mb->ntheta] = ds->data_observations.iid_logitbeta_log_a;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_exp;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->data_ntheta++;
-		}
-
-		/*
-		 * log(b)
-		 */
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL1"), 0.0);
-		ds->data_fixed1 = iniparser_getboolean(ini, inla_string_join(secname, "FIXED1"), 0);
-		if (!ds->data_fixed1 && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->data_fixed1 = 1;
-		}
-		HYPER_NEW(ds->data_observations.iid_logitbeta_log_b, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_b[%g]\n", ds->data_observations.iid_logitbeta_log_b[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->data_fixed1);
-		}
-		inla_read_prior1(mb, ini, sec, &(ds->data_prior1), "loggamma", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->data_fixed1) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->data_prior1.hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Log b parameter for iid-beta", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("b parameter for iid-beta", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter1", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->data_prior1.from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->data_prior1.to_theta);
-
-			mb->theta[mb->ntheta] = ds->data_observations.iid_logitbeta_log_b;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_exp;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->data_ntheta++;
-		}
-	}
-		break;
-
-	case L_LOGGAMMA_FRAILTY:
-	{
-		/*
-		 * get options related to the loggammafrailty
-		 */
-
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL"), G.log_prec_initial);
-		ds->data_fixed = iniparser_getboolean(ini, inla_string_join(secname, "FIXED"), 0);
-		if (!ds->data_fixed && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->data_fixed = 1;
-		}
-		HYPER_NEW(ds->data_observations.log_prec_loggamma_frailty, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_precision[%g]\n", ds->data_observations.log_prec_loggamma_frailty[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->data_fixed);
-		}
-		inla_read_prior(mb, ini, sec, &(ds->data_prior), "LOGGAMMA", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->data_fixed) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->data_prior.hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("log precision for the gamma frailty", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("precision for the gamma frailty", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->data_prior.from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->data_prior.to_theta);
-
-			mb->theta[mb->ntheta] = ds->data_observations.log_prec_loggamma_frailty;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_precision;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->data_ntheta++;
-		}
-	}
-		break;
-
 	case L_LOGISTIC:
 	{
 		/*
@@ -5307,32 +5022,23 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_hyperid[mb->ntheta] = ds->data_nprior[off].hyperid;
 			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
 			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-
 			GMRFLib_sprintf(&ctmp, "size_internal for 0nbinomial%1s observations", suff);
 			mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 			GMRFLib_sprintf(&ctmp, "size for 0nbinomial%1s observations", suff);
 			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
 			GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, off);
 			mb->theta_dir[mb->ntheta] = msg;
-
 			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-
 			mb->theta_from[mb->ntheta] = Strdup(ds->data_nprior[off].from_theta);
 			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
 			mb->theta_to[mb->ntheta] = Strdup(ds->data_nprior[off].to_theta);
-
 			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-
 			mb->theta[mb->ntheta] = ds->data_observations.log_size;
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
 			mb->theta_map[mb->ntheta] = map_exp;
 			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
 			mb->theta_map_arg[mb->ntheta] = NULL;
-
 			mb->ntheta++;
 			ds->data_ntheta++;
 		}
@@ -5361,31 +5067,24 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 			if (!ds->data_nfixed[off + i]) {
 				mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
 				mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
 				mb->theta_hyperid[mb->ntheta] = ds->data_nprior[off + i].hyperid;
 				mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
 				mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 				mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
 				GMRFLib_sprintf(&ctmp, "beta%1d for 0nbinomial%1s observations", i, suff);
 				mb->theta_tag[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				mb->theta_tag_userscale[mb->ntheta] = inla_make_tag(ctmp, mb->ds);
 				GMRFLib_sprintf(&msg, "%s-parameter%1d", secname, off + i);
 				mb->theta_dir[mb->ntheta] = msg;
-
 				mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
 				mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
 				mb->theta_from[mb->ntheta] = Strdup(ds->data_nprior[off + i].from_theta);
 				mb->theta_to[mb->ntheta] = Strdup(ds->data_nprior[off + i].to_theta);
-
 				mb->theta[mb->ntheta] = ds->data_observations.nbinomial0_beta[i];
 				mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
 				mb->theta_map[mb->ntheta] = map_identity;
 				mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
 				mb->theta_map_arg[mb->ntheta] = NULL;
-
 				mb->ntheta++;
 				ds->data_ntheta++;
 			}
@@ -9481,18 +9180,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 		ds->link_id = LINK_POWER_LOGIT;
 		ds->link_ntheta = 2;
 		ds->predictor_invlinkfunc = link_power_logit;
-	} else if (!strcasecmp(ds->link_model, "TEST1")) {
-		ds->link_id = LINK_TEST1;
-		ds->link_ntheta = 1;
-		ds->predictor_invlinkfunc = link_test1;
-	} else if (!strcasecmp(ds->link_model, "SPECIAL1")) {
-		ds->link_id = LINK_SPECIAL1;
-		ds->link_ntheta = -1;
-		ds->predictor_invlinkfunc = link_special1;
-	} else if (!strcasecmp(ds->link_model, "SPECIAL2")) {
-		ds->link_id = LINK_SPECIAL2;
-		ds->link_ntheta = 1;
-		ds->predictor_invlinkfunc = link_special2;
 	} else if (!strcasecmp(ds->link_model, "QUANTILE")) {
 		GMRFLib_ASSERT((ds->data_observations.quantile > 0.0 && ds->data_observations.quantile < 1.0), GMRFLib_EPARAMETER);
 		switch (ds->data_id) {
@@ -9685,7 +9372,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	{
 		for (i = 0; i < n_data; i++) {
 			Link_param_tp *link_param = Calloc(1, Link_param_tp);
-
 			link_param->idx = i;
 			link_param->quantile = ds->data_observations.quantile;
 			link_param->Ntrial = ds->data_observations.nb[i];
@@ -10429,315 +10115,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	}
 		break;
 
-	case LINK_TEST1:
-	{
-		/*
-		 * exp(eta - beta*cov
-		 */
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "LINK.INITIAL"), 0.0);
-		ds->link_fixed = Calloc(1, int);
-
-		ds->link_fixed[0] = iniparser_getboolean(ini, inla_string_join(secname, "LINK.FIXED"), 0);
-		if (!ds->link_fixed[0] && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->link_fixed[0] = 1;
-		}
-		ds->link_parameters = Calloc(1, Link_param_tp);
-		ds->link_parameters->idx = -1;
-		ds->link_parameters->order = ds->link_order;
-		for (i = 0; i < n_data; i++) {
-			ds->predictor_invlinkfunc_arg[i] = (void *) (ds->link_parameters);
-		}
-		HYPER_NEW(ds->link_parameters->beta, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise link beta[%g]\n", ds->link_parameters->beta[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->link_fixed[0]);
-		}
-		ds->link_prior = Calloc(1, Prior_tp);
-		inla_read_prior_link(mb, ini, sec, ds->link_prior, "GAUSSIAN-std", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->link_fixed[0]) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->link_prior[0].hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Link beta for test1", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("Link beta for test1", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter0", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->link_prior[0].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->link_prior[0].to_theta);
-			mb->theta[mb->ntheta] = ds->link_parameters->beta;
-
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_identity;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->link_ntheta++;
-		}
-	}
-		break;
-
-	case LINK_SPECIAL2:
-	{
-		/*
-		 * exp(eta) * ( 1-x + x*exp(beta) )
-		 */
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "LINK.INITIAL"), 0.0);
-		ds->link_fixed = Calloc(1, int);
-
-		ds->link_fixed[0] = iniparser_getboolean(ini, inla_string_join(secname, "LINK.FIXED"), 0);
-		if (!ds->link_fixed[0] && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed)
-				ds->link_fixed[0] = 1;
-		}
-		ds->link_parameters = Calloc(1, Link_param_tp);
-		ds->link_parameters->idx = -1;
-		ds->link_parameters->order = ds->link_order;
-		for (i = 0; i < n_data; i++) {
-			ds->predictor_invlinkfunc_arg[i] = (void *) (ds->link_parameters);
-		}
-		HYPER_NEW(ds->link_parameters->beta, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise link beta[%g]\n", ds->link_parameters->beta[0][0]);
-			printf("\t\tfixed=[%1d]\n", ds->link_fixed[0]);
-		}
-		ds->link_prior = Calloc(1, Prior_tp);
-		inla_read_prior_link(mb, ini, sec, ds->link_prior, "GAUSSIAN-std", NULL);
-
-		/*
-		 * add theta 
-		 */
-		if (!ds->link_fixed[0]) {
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = ds->link_prior[0].hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			mb->theta_tag[mb->ntheta] = inla_make_tag("Link beta for special2", mb->ds);
-			mb->theta_tag_userscale[mb->ntheta] = inla_make_tag("Link beta for special2", mb->ds);
-			GMRFLib_sprintf(&msg, "%s-parameter0", secname);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(ds->link_prior[0].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(ds->link_prior[0].to_theta);
-			mb->theta[mb->ntheta] = ds->link_parameters->beta;
-
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_identity;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-			ds->link_ntheta++;
-		}
-	}
-		break;
-
-	case LINK_SPECIAL1:
-	{
-		ds->link_prior = Calloc(2, Prior_tp);
-		inla_read_prior_link0(mb, ini, sec, &(ds->link_prior[0]), "LOGGAMMA", NULL);	// log precision
-		inla_read_prior_link1(mb, ini, sec, &(ds->link_prior[1]), "MVNORM", NULL);	// the beta's
-
-		if (ds->link_order > 0 && (int) ds->link_prior[1].parameters[0] != ds->link_order) {
-			char *ptmp = NULL;
-
-			GMRFLib_sprintf(&ptmp,
-					"Dimension of the MVNORM prior is not equal to the order of the link-model: %1d != %1d\n",
-					(int) ds->link_prior[1].parameters[0], ds->link_order);
-			inla_error_general(ptmp);
-			exit(EXIT_FAILURE);
-		}
-		if (ds->link_order > ds->link_covariates->ncol) {
-			char *ptmp = NULL;
-
-			GMRFLib_sprintf(&ptmp, "The link-model %s require more covariates : %1d > %1d\n",
-					ds->link_model, ds->link_order, ds->link_covariates->ncol);
-			inla_error_general(ptmp);
-			exit(EXIT_FAILURE);
-		}
-		ds->link_ntheta = ds->link_order + 1;
-		Assert(ds->link_ntheta <= LINK_MAXTHETA + 1);
-		if (mb->verbose) {
-			printf("\t\tlink ntheta = [%1d]\n", ds->link_ntheta);
-		}
-
-		/*
-		 * mark all possible as read 
-		 */
-
-		// mark all as read
-		for (i = 0; i < LINK_MAXTHETA + 1; i++) {
-			for (j = 0; j < keywords_len; j++) {
-				GMRFLib_sprintf(&ctmp, "LINK.%s%1d", keywords[j], i);
-				iniparser_getstring(ini, inla_string_join(secname, ctmp), NULL);
-				Free(ctmp);
-			}
-		}
-
-		ds->link_fixed = Calloc(ds->link_ntheta, int);
-		ds->link_initial = Calloc(ds->link_ntheta, double);
-
-		ds->link_parameters = Calloc(1, Link_param_tp);
-		ds->link_parameters->idx = -1;
-		ds->link_parameters->order = ds->link_order;
-		for (i = 0; i < n_data; i++) {
-			ds->predictor_invlinkfunc_arg = (void **) ((void *) (ds->link_parameters));
-		}
-		HYPER_NEW(ds->link_parameters->log_prec, 0.0);
-		ds->link_parameters->betas = Calloc(LINK_MAXTHETA, double **);
-
-		for (i = 0; i < LINK_MAXTHETA; i++) {
-			HYPER_NEW(ds->link_parameters->betas[i], 0.0);
-		}
-
-		/*
-		 * then read those we need 
-		 */
-		int ignore_prior_error = 0;
-
-		for (i = 0; i < ds->link_ntheta; i++) {
-			double theta_initial = 0;
-
-			GMRFLib_sprintf(&ctmp, "LINK.FIXED%1d", i);
-			ds->link_fixed[i] = iniparser_getboolean(ini, inla_string_join(secname, ctmp), 0);
-			GMRFLib_sprintf(&ctmp, "LINK.INITIAL%1d", i);
-			theta_initial = iniparser_getdouble(ini, inla_string_join(secname, ctmp), theta_initial);
-
-			if (!ds->link_fixed[i] && mb->mode_use_mode) {
-				theta_initial = mb->theta_file[mb->theta_counter_file++];
-				if (mb->mode_fixed) {
-					ds->link_fixed[i] = 1;
-					ignore_prior_error = 1;
-				}
-			}
-
-			if (mb->verbose) {
-				printf("\t\tlink theta fixed  [%1d] = [%1d]\n", i, ds->link_fixed[i]);
-				printf("\t\tlink theta initial[%1d] = [%g]\n", i, ds->link_initial[i]);
-			}
-
-			if (i == 0) {
-				/*
-				 * precision 
-				 */
-				HYPER_INIT(ds->link_parameters->log_prec, theta_initial);
-				if (mb->verbose) {
-					printf("\t\tlink initialise log_prec = [%g]\n", theta_initial);
-					printf("\t\tlink fixed[%1d]=[%1d]\n", i, ds->link_fixed[i]);
-				}
-
-				if (!ds->link_fixed[i]) {
-					/*
-					 * add this \theta 
-					 */
-					mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-					mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-					mb->theta_hyperid[mb->ntheta] = ds->link_prior[0].hyperid;
-					mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-					mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-					mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-					GMRFLib_sprintf(&msg, "Link log precision for %s", ds->data_likelihood);
-					mb->theta_tag[mb->ntheta] = inla_make_tag(msg, mb->ds);
-					GMRFLib_sprintf(&msg, "Link precision for %s", ds->data_likelihood);
-					mb->theta_tag_userscale[mb->ntheta] = msg;
-					GMRFLib_sprintf(&msg, "%s-parameter%1d", msg, i);
-					mb->theta_dir[mb->ntheta] = inla_make_tag(msg, mb->ds);
-
-					mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-					mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-					mb->theta_from[mb->ntheta] = Strdup(ds->link_prior[0].from_theta);
-					mb->theta_to[mb->ntheta] = Strdup(ds->link_prior[0].to_theta);
-					mb->theta[mb->ntheta] = ds->link_parameters->log_prec;
-					mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-					mb->theta_map[mb->ntheta] = map_precision;
-					mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-					mb->theta_map_arg[mb->ntheta] = NULL;
-					mb->ntheta++;
-				}
-			} else {
-				/*
-				 * beta
-				 */
-				HYPER_INIT(ds->link_parameters->betas[i - 1], theta_initial);
-				if (mb->verbose) {
-					printf("\t\tlink initialise beta[%1d]=[%g]\n", i, theta_initial);
-					printf("\t\tlink fixed[%1d]=[%1d]\n", i, ds->link_fixed[i]);
-				}
-
-				if (!ds->link_fixed[i]) {
-					/*
-					 * add this \theta 
-					 */
-					mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-					mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-					mb->theta_hyperid[mb->ntheta] = NULL;	/* multivariate normal */
-					mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-					mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-					mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-					GMRFLib_sprintf(&msg, "Link beta%1d for %s", i, ds->data_likelihood);
-					mb->theta_tag[mb->ntheta] = inla_make_tag(msg, mb->ds);
-					GMRFLib_sprintf(&msg, "Link beta%1d for %s", i, ds->data_likelihood);
-					mb->theta_tag_userscale[mb->ntheta] = msg;
-					GMRFLib_sprintf(&msg, "%s-parameter%1d", msg, i);
-					mb->theta_dir[mb->ntheta] = inla_make_tag(msg, mb->ds);
-
-					mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-					mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-					mb->theta_from[mb->ntheta] = Strdup(ds->link_prior[1].from_theta);
-					mb->theta_to[mb->ntheta] = Strdup(ds->link_prior[1].to_theta);
-					mb->theta[mb->ntheta] = ds->link_parameters->betas[i - 1];	/* yes! */
-					mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-					mb->theta_map[mb->ntheta] = map_identity;
-					mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-					mb->theta_map_arg[mb->ntheta] = NULL;
-					mb->ntheta++;
-				}
-			}
-		}
-
-		if (ds->link_order > 0 && (int) ds->link_prior[1].parameters[0] != ds->link_order && !ignore_prior_error) {
-			char *ptmp = NULL;
-
-			GMRFLib_sprintf(&ptmp,
-					"Dimension of the MVNORM prior is not equal to the order of the link-model: %1d != %1d\n",
-					(int) ds->link_prior[1].parameters[0], ds->link_order);
-			inla_error_general(ptmp);
-			exit(EXIT_FAILURE);
-		}
-	}
-		break;
-
 	default:
 	{
 		GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
@@ -10957,6 +10334,149 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 }
 
 #pragma GCC diagnostic pop
+
+void inla_prepare_for_fast(inla_tp *mb)
+{
+	if (!GMRFLib_opt_loglike)
+		return;
+
+#define PREPARE_INIT							\
+	ds->fast_eval = Calloc(1, inla_fast_eval_tp);			\
+	GMRFLib_idxval_create(&ds->fast_eval->d_idx);			\
+	for (int i = 0; i < mb->predictor_ndata; i++) {			\
+		if (ds->data_observations.d[i]) {			\
+			GMRFLib_idxval_add(&ds->fast_eval->d_idx, i, ds->data_observations.d[i]); \
+		}							\
+	}								\
+	int nn = ds->fast_eval->d_idx->n;				\
+	int seq = 1;							\
+	int *idx = ds->fast_eval->d_idx->idx;				\
+	for (int i = 1; i < ds->fast_eval->d_idx->n; i++) {		\
+		if (idx[i] != idx[0] + i) {				\
+	               seq = 0;						\
+		       break;						\
+		}							\
+	}								\
+	ds->fast_eval->seq = seq;					\
+	int d1 = 1;							\
+	for (int i = 0; i < ds->fast_eval->d_idx->n; i++) {		\
+		if (ds->fast_eval->d_idx->val[i] != 1.0) {		\
+			d1 = 0;						\
+			break;						\
+		}							\
+	}								\
+	ds->fast_eval->d1 = d1;						\
+	printf("Fast implementation found with seq[%1d] d1[%1d] ", seq, d1)
+
+	int numa = 0;
+	GMRFLib_numa_get(NULL, &numa);
+
+	printf("Process data_sections for fast likelihood implementation\n");
+	for (int k = 0; k < mb->nds; k++) {
+		Data_section_tp *ds = mb->data_sections + k;
+		printf("\tProcess section[%1d] family[%s]: ", k, ds->data_likelihood);
+
+		if ((ds->data_id == L_POISSON) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->E = Calloc(nn, double);
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				ds->fast_eval->E[j] = ds->data_observations.data_poisson[numa][i].E;
+				ds->fast_eval->y[j] = ds->data_observations.data_poisson[numa][i].y;
+				ds->fast_eval->offset[j] = mb->offset[i];
+			}
+			ds->fast_eval->func = loglikelihood_fast_eval_poisson_log_link;
+			printf("\n");
+			continue;
+		}
+
+		if ((ds->data_id == L_GAUSSIAN) && (ds->predictor_invlinkfunc == link_identity) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->w = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			int w1 = 1;
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_gaussian_tp *p = &(ds->data_observations.data_gaussian[numa][i]);
+				ds->fast_eval->w[j] = p->w;
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->offset[j] = mb->offset[i];
+				w1 = w1 && (p->w == 1.0);
+			}
+			ds->fast_eval->w1 = w1;
+			ds->fast_eval->func = loglikelihood_fast_eval_gaussian_identity_link;
+			printf("w1[%1d]\n", w1);
+			continue;
+		}
+
+		if ((ds->data_id == L_STDGAUSSIAN) && (ds->predictor_invlinkfunc == link_identity) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->w = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			int w1 = 1;
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_gaussian_tp *p = &(ds->data_observations.data_gaussian[numa][i]);
+				ds->fast_eval->w[j] = p->w;
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->offset[j] = mb->offset[i];
+				w1 = w1 && (p->w == 1.0);
+			}
+			ds->fast_eval->w1 = w1;
+			ds->fast_eval->func = loglikelihood_fast_eval_stdgaussian_identity_link;
+			printf("w1[%1d]\n", w1);
+			continue;
+		}
+
+		if ((ds->data_id == L_BINOMIAL) && (ds->predictor_invlinkfunc == link_logit) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 0;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->nb = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_binomial_tp *p = &(ds->data_observations.data_binomial[numa][i]);
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->nb[j] = p->nb;
+				ds->fast_eval->offset[j] = mb->offset[i];
+			}
+			ds->fast_eval->func = loglikelihood_fast_eval_binomial_logit_link;
+			printf("\n");
+			continue;
+		}
+
+		if ((ds->data_id == L_NBINOMIAL) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
+			PREPARE_INIT;			       /* need to print newline... */
+			ds->fast_eval->do_parallel = 1;
+			ds->fast_eval->y = Calloc(nn, double);
+			ds->fast_eval->E = Calloc(nn, double);
+			ds->fast_eval->S = Calloc(nn, double);
+			ds->fast_eval->offset = Calloc(nn, double);
+			for (int j = 0; j < nn; j++) {
+				int i = ds->fast_eval->d_idx->idx[j];
+				inla_llik_data_nbinomial_tp *p = &(ds->data_observations.data_nbinomial[numa][i]);
+				ds->fast_eval->y[j] = p->y;
+				ds->fast_eval->E[j] = p->E;
+				ds->fast_eval->S[j] = p->S;
+				ds->fast_eval->offset[j] = mb->offset[i];
+			}
+			ds->fast_eval->func = loglikelihood_fast_eval_nbinomial_log_link;
+			printf("\n");
+			continue;
+		}
+
+		printf("No fast implementation found\n");
+	}
+#undef PREPARE_INIT
+}
 
 int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 {
@@ -11207,10 +10727,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		mb->f_id[mb->nf] = F_GENERIC1;
 		mb->f_ntheta[mb->nf] = 2;
 		mb->f_modelname[mb->nf] = Strdup("Generic1 model");
-	} else if (_OneOf("GENERIC2")) {
-		mb->f_id[mb->nf] = F_GENERIC2;
-		mb->f_ntheta[mb->nf] = 2;
-		mb->f_modelname[mb->nf] = Strdup("Generic2 model");
 	} else if (_OneOf("GENERIC3")) {
 		mb->f_id[mb->nf] = F_GENERIC3;
 		mb->f_ntheta[mb->nf] = GENERIC3_MAXTHETA;
@@ -11684,13 +11200,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 	}
 		break;
 
-	case F_GENERIC2:
-	{
-		inla_read_prior0(mb, ini, sec, &(mb->f_prior[mb->nf][0]), "LOGGAMMA", NULL);	/* precision Cmatrix */
-		inla_read_prior1(mb, ini, sec, &(mb->f_prior[mb->nf][1]), "LOGGAMMA", NULL);	/* the other precision, but theta1 = h^2 */
-	}
-		break;
-
 	case F_GENERIC3:
 	{
 		for (i = 0; i < GENERIC3_MAXTHETA; i++) {
@@ -12035,55 +11544,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->f_Qfunc_arg[mb->nf] = (void *) arg;
 			mb->f_locations[mb->nf] = NULL;
 			mb->f_N[mb->nf] = mb->f_n[mb->nf] = nn;
-			mb->f_rankdef[mb->nf] = 0.0;	       /* default */
-			if (mb->verbose) {
-				for (i = 0; i < IMIN(PREVIEW, mb->f_graph[mb->nf]->n); i++) {
-					printf("\t\t\tC(%1d,%1d) = %g\n", i, i, arg->tab->Qfunc(thread_id, i, i, NULL, arg->tab->Qfunc_arg));
-				}
-			}
-		}
-			break;
-
-		case F_GENERIC2:
-		{
-			/*
-			 * use field: CMATRIX to set both graph and n.
-			 */
-			inla_generic2_tp *arg = Calloc(1, inla_generic2_tp);
-			int nn = -1, ii;
-			GMRFLib_graph_tp *g = NULL;
-
-			filename = Strdup(iniparser_getstring(ini, inla_string_join(secname, "CMATRIX"), NULL));
-			if (!filename) {
-				inla_error_missing_required_field(__GMRFLib_FuncName, secname, "Cmatrix");
-			}
-			if (mb->verbose) {
-				printf("\t\tread Cmatrix from file=[%s]\n", filename);
-			}
-			GMRFLib_tabulate_Qfunc_from_file(&(arg->tab), &g, (const char *) filename, -1, NULL);
-			arg->log_prec = log_prec;
-			arg->h2_intern = h2_intern;
-			arg->n = nn = g->n;
-			arg->N = 2 * arg->n;
-
-			GMRFLib_ged_tp *ged = NULL;
-
-			GMRFLib_ged_init(&ged, NULL);
-			for (ii = 0; ii < nn; ii++) {
-				GMRFLib_ged_add(ged, ii, ii + nn);
-			}
-			GMRFLib_ged_insert_graph(ged, g, nn);
-			GMRFLib_graph_free(g);
-			GMRFLib_ged_build(&g, ged);
-			Assert(g->n == 2 * nn);
-			GMRFLib_ged_free(ged);
-
-			mb->f_graph[mb->nf] = g;
-			mb->f_Qfunc[mb->nf] = Qfunc_generic2;
-			mb->f_Qfunc_arg[mb->nf] = (void *) arg;
-			mb->f_locations[mb->nf] = NULL;
-			mb->f_n[mb->nf] = nn;
-			mb->f_N[mb->nf] = 2 * nn;
 			mb->f_rankdef[mb->nf] = 0.0;	       /* default */
 			if (mb->verbose) {
 				for (i = 0; i < IMIN(PREVIEW, mb->f_graph[mb->nf]->n); i++) {
@@ -14608,8 +14068,8 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
 			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
 
-			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].to_theta);
+			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][2].from_theta);
+			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][2].to_theta);
 
 			mb->theta[mb->ntheta] = mean_x;
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
@@ -15330,108 +14790,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].to_theta);
 
 			mb->theta[mb->ntheta] = beta_intern;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_probability;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-		}
-	}
-		break;
-
-	case F_GENERIC2:
-	{
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL0"), G.log_prec_initial);
-		if (!mb->f_fixed[mb->nf][0] && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed) {
-				mb->f_fixed[mb->nf][0] = 1;
-			}
-		}
-		_SetInitial(0, tmp);
-		HYPER_INIT(log_prec, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise log_precision[%g]\n", tmp);
-			printf("\t\tfixed=[%1d]\n", mb->f_fixed[mb->nf][0]);
-		}
-		mb->f_theta[mb->nf] = Calloc(2, double **);
-
-		mb->f_theta[mb->nf][0] = log_prec;
-		if (!mb->f_fixed[mb->nf][0]) {
-			/*
-			 * add this \theta 
-			 */
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = mb->f_prior[mb->nf][0].hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			GMRFLib_sprintf(&msg, "Log precision-cmatrix for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "Precision-cmatrix for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag_userscale[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "%s-parameter0", mb->f_dir[mb->nf]);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][0].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][0].to_theta);
-
-			mb->theta[mb->ntheta] = log_prec;
-			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
-			mb->theta_map[mb->ntheta] = map_precision;
-			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
-			mb->theta_map_arg[mb->ntheta] = NULL;
-			mb->ntheta++;
-		}
-
-		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL1"), 0.0);
-		if (!mb->f_fixed[mb->nf][1] && mb->mode_use_mode) {
-			tmp = mb->theta_file[mb->theta_counter_file++];
-			if (mb->mode_fixed) {
-				mb->f_fixed[mb->nf][1] = 1;
-			}
-		}
-		_SetInitial(1, tmp);
-		HYPER_INIT(h2_intern, tmp);
-		if (mb->verbose) {
-			printf("\t\tinitialise h2-intern[%g]\n", tmp);
-			printf("\t\tfixed=[%1d]\n", mb->f_fixed[mb->nf][1]);
-		}
-		mb->f_theta[mb->nf][1] = h2_intern;
-		if (!mb->f_fixed[mb->nf][1]) {
-			/*
-			 * add this \theta 
-			 */
-			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
-			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
-			mb->theta_hyperid[mb->ntheta] = mb->f_prior[mb->nf][1].hyperid;
-			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
-			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
-			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
-			GMRFLib_sprintf(&msg, "h2-intern for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "h2 for %s", (secname ? secname : mb->f_tag[mb->nf]));
-			mb->theta_tag_userscale[mb->ntheta] = msg;
-			GMRFLib_sprintf(&msg, "%s-parameter1", mb->f_dir[mb->nf]);
-			mb->theta_dir[mb->ntheta] = msg;
-
-			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
-			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
-			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].from_theta);
-			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][1].to_theta);
-
-			mb->theta[mb->ntheta] = h2_intern;
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
 			mb->theta_map[mb->ntheta] = map_probability;
 			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
@@ -17449,12 +16807,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 	}
 		break;
 
-	case F_GENERIC2:
-	{
-		Assert(mb->f_N[mb->nf] == 2 * mb->f_n[mb->nf]);
-	}
-		break;
-
 	case F_GENERIC3:
 	{
 		Assert(mb->f_N[mb->nf] == mb->f_n[mb->nf]);
@@ -18242,6 +17594,8 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		sdef->s = s;
 		sdef->cyclic = mb->f_cyclic[mb->nf];
 		sdef->log_prec_omp = log_prec;
+		GMRFLib_seasonal_setup(sdef);
+
 		GMRFLib_make_seasonal_graph(&(mb->f_graph[mb->nf]), sdef);
 		mb->f_Qfunc_arg[mb->nf] = (void *) sdef;
 
@@ -19169,8 +18523,7 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 							     model, secname);
 							    fprintf(stderr,
 								    "*** Warning ***\tCylic = TRUE is not implemented for non-equal spaced values.\n");
-							    fprintf(stderr, "*** Warning ***\tAssume values are equal spaced.\n\n");
-					    );
+							    fprintf(stderr, "*** Warning ***\tAssume values are equal spaced.\n\n"););
 				}
 			}
 
@@ -20417,8 +19770,7 @@ int inla_parse_INLA(inla_tp *mb, dictionary *ini, int sec)
 	if (tmp != -1) {
 		LOG_WARNING_WRAPPER(fprintf(stderr, "\n\n*** Warning *** option control.inla(huge=TRUE) is disabled and obsolete.\n");
 				    fprintf(stderr,
-					    "*** Warning *** use control.compute = list(strategy = \"SMALL|MEDIUM|LARGE|HUGE|DEFAULT\") instead.\n\n");
-		    );
+					    "*** Warning *** use control.compute = list(strategy = \"SMALL|MEDIUM|LARGE|HUGE|DEFAULT\") instead.\n\n"););
 	}
 
 	GMRFLib_global_node.factor = iniparser_getdouble(ini, inla_string_join(secname, "GLOBAL.NODE.FACTOR"), GMRFLib_global_node.factor);
@@ -20787,9 +20139,6 @@ int inla_parse_lp_scale(inla_tp *mb, dictionary *ini, int sec)
 	}
 
 	ds->lp_scale_in_use = Calloc(INLA_LP_SCALE_MAX, int);
-
-	GMRFLib_ifill(INLA_LP_SCALE_MAX, 0, ds->lp_scale_in_use);
-
 	for (i = 0; i < mb->predictor_ndata; i++) {
 		if ((k = ds->lp_scale[i]) >= 0) {
 			ds->lp_scale_in_use[k] = 1;
@@ -20809,15 +20158,18 @@ int inla_parse_lp_scale(inla_tp *mb, dictionary *ini, int sec)
 	// mark all hyperpar defs as read
 	for (i = 0; i < INLA_LP_SCALE_MAX; i++) {
 		for (int j = 0; j < keywords_len; j++) {
-			GMRFLib_sprintf(&ctmp, "%s%1d", keywords[j], i);
-			iniparser_getstring(ini, inla_string_join(secname, ctmp), NULL);
-			Free(ctmp);
+			char *ctmp1 = NULL, *ctmp2 = NULL, *ctmp3 = NULL;
+			GMRFLib_sprintf(&ctmp1, "%s%1d", keywords[j], i);
+			ctmp2 = inla_string_join(secname, ctmp1);
+			ctmp3 = iniparser_getstring(ini, ctmp2, NULL);
+			Free(ctmp1);
+			Free(ctmp2);
+			Free(ctmp3);
 		}
 	}
 
 	ds->lp_scale_beta = Calloc(INLA_LP_SCALE_MAX, double **);
 	ds->lp_scale_nfixed = Calloc(INLA_LP_SCALE_MAX, int);
-
 	ds->lp_scale_nprior = Calloc(INLA_LP_SCALE_MAX, Prior_tp);
 
 	for (k = 0; k < INLA_LP_SCALE_MAX; k++) {
@@ -20914,6 +20266,7 @@ int inla_parse_expert(inla_tp *mb, dictionary *ini, int sec)
 	GMRFLib_opt_solve = iniparser_getboolean(ini, inla_string_join(secname, "OPT.SOLVE"), 0);
 	GMRFLib_opt_storage = iniparser_getboolean(ini, inla_string_join(secname, "OPT.STORAGE"), 0);
 	GMRFLib_opt_num_threads = iniparser_getboolean(ini, inla_string_join(secname, "OPT.NUM.THREADS"), 1);
+	GMRFLib_opt_loglike = iniparser_getboolean(ini, inla_string_join(secname, "OPT.LOGLIKE"), 0);
 	GMRFLib_pin_to_p_cores = iniparser_getboolean(ini, inla_string_join(secname, "PIN.TO.PCORES"), 0);
 
 	GMRFLib_memory_alignment = 64;			       /* bytes */
@@ -20959,6 +20312,7 @@ int inla_parse_expert(inla_tp *mb, dictionary *ini, int sec)
 		printf("\t\t\tOptimise linear solve    = [%s]\n", (GMRFLib_opt_solve ? "Yes" : "No"));
 		printf("\t\t\tOptimise storage         = [%s]\n", (GMRFLib_opt_storage ? "Yes" : "No"));
 		printf("\t\t\tOptimise num.threads     = [%s]\n", (GMRFLib_opt_num_threads ? "Yes" : "No"));
+		printf("\t\t\tOptimise loglike         = [%s]\n", (GMRFLib_opt_loglike ? "Yes" : "No"));
 		printf("\t\t\tMemory.alignment.enabled = [%s]\n", (GMRFLib_memory_alignment_enabled ? "Yes" : "No"));
 		// printf("\t\t\tPin.to.pcores = [%1d]\n", GMRFLib_pin_to_p_cores);
 		printf("\t\t\tMemory.alignment         = [%u] bytes\n", GMRFLib_memory_alignment);

@@ -1302,7 +1302,7 @@ int GMRFLib_constr_add_sha(GMRFLib_constr_tp *constr, GMRFLib_graph_tp *graph)
 	GMRFLib_SHA_DUPDATE(constr->a_matrix, graph->n * constr->nc, c);
 	GMRFLib_SHA_DUPDATE(constr->e_vector, constr->nc, c);
 	GMRFLib_SHA_Final(&c, md);
-	md[GMRFLib_SHA_DIGEST_LEN] = '\0';
+	GMRFLib_SHA_Final_Fix(md);
 	constr->sha = md;
 
 	return GMRFLib_SUCCESS;

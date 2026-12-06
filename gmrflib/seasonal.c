@@ -1,43 +1,73 @@
 #include "GMRFLib/GMRFLib.h"
 
+#define BIDX(def_, i_, j_) (IMIN((i_), (j_)) * (def_)->s + IABS((j_) - (i_)))
+#define BIDX_OPT(def_, imin_, imax_) ((imin_) * (def_)->s + (imax_) - (imin_))
+
+void GMRFLib_seasonal_setup(GMRFLib_seasonaldef_tp *def)
+{
+	if (def->cyclic) {
+		def->M = NULL;
+	} else {
+		// build the lookup matrix
+		Assert(def->s >= 1);
+		int s = def->s;
+		int n = def->n;
+		def->M = Calloc(n * s, int);
+
+		for (int i = 0; i < n; i++) {
+			if (i + s <= n) {
+				for (int ii = i; ii < i + s; ii++) {
+					for (int jj = ii; jj < i + s; jj++) {
+						def->M[BIDX(def, ii, jj)]++;
+					}
+				}
+			}
+		}
+
+#if 0
+		for (int i = 0; i < n; i++) {
+			for (int j = 0; j < n; j++) {
+				printf("%3d", (IABS(i - j) < def->s ? def->M[BIDX(def, i, j)] : 0));
+			}
+			printf("\n");
+		}
+		printf("\n");
+#endif
+	}
+}
+
 double GMRFLib_seasonal(int thread_id, int node, int nnode, double *UNUSED(values), void *def)
 {
 	if (nnode < 0) {
 		return NAN;
 	}
 
-	int imax, imin, diff;
-	double prec, val = 0.0;
+	double val = 0.0;
 	GMRFLib_seasonaldef_tp *sdef = (GMRFLib_seasonaldef_tp *) def;
 
 	if (sdef->n < sdef->s) {
 		return 0.0;
 	}
+
 	if (sdef->cyclic) {
-		diff = IMIN(IABS(node - nnode), IABS(IMIN(node, nnode) - IMAX(node, nnode) + sdef->n));
+		int diff = IMIN(IABS(node - nnode), IABS(IMIN(node, nnode) - IMAX(node, nnode) + sdef->n));
 		if (diff >= sdef->s) {
 			return 0.0;
 		} else {
 			val = (double) (sdef->s - diff);
 		}
 	} else {
-		imin = IMIN(node, nnode);
-		imax = IMAX(node, nnode);
-		diff = imax - imin;
+		int imin = IMIN(node, nnode);
+		int imax = IMAX(node, nnode);
+		int diff = imax - imin;
 
 		if (diff >= sdef->s) {
 			return 0.0;
-		} else if (imin <= (sdef->s - diff - 1)) {
-			val = (imin + 1.0);
-		} else if ((imin > (sdef->s - diff - 1)) && (imin < (sdef->n - sdef->s))) {
-			val = (double) (sdef->s - diff);
-		} else if (imin >= (sdef->n - sdef->s)) {
-			val = (double) (sdef->n - diff - imin);
 		} else {
-			return 0.0;
+			val = sdef->M[BIDX_OPT(sdef, imin, imax)];
 		}
 	}
-	prec = GMRFLib_SET_PREC(sdef);
+	double prec = GMRFLib_SET_PREC(sdef);
 	prec *= (sdef->prec_scale ? sdef->prec_scale[0] : 1.0);
 
 	return val * prec;
@@ -52,58 +82,53 @@ int GMRFLib_seasonal_scale(int thread_id, GMRFLib_seasonaldef_tp *def)
 
 	if (def->s == 1) {
 		def->prec_scale = Calloc(1, double);
-
 		def->prec_scale[0] = 1.0;
 		return GMRFLib_SUCCESS;
 	}
 
-	int i, ii, j, k, n, m, s, nc;
+	int i, ii, j, k, n, m, s, nc = 0;
 
+	Memcpy(sdef, def, sizeof(GMRFLib_seasonaldef_tp));
 	n = sdef->n = (def->n / def->s) * def->s;	       // make sure its a multiplum of 's'
 	s = sdef->s = def->s;
 	m = n / s;
 	Assert(m > 0);
 
 	GMRFLib_graph_tp *graph = NULL;
+	GMRFLib_constr_tp *constr = NULL;
 
 	GMRFLib_make_seasonal_graph(&graph, sdef);
 
-	GMRFLib_constr_tp *constr = NULL;
+	if (sdef->cyclic) {
+		LOG_ERROR("cyclic seasonal model with scale.model=TRUE is not implemented. Contact developers.");
+		abort();
+	} else {
+		GMRFLib_make_empty_constr(&constr);
+		nc = constr->nc = s - 1;
+		constr->a_matrix = Calloc(nc * n, double);
 
-	GMRFLib_make_empty_constr(&constr);
-
-	nc = constr->nc = s - 1;
-	constr->a_matrix = Calloc(nc * n, double);
-
-	for (ii = 0; ii < m; ii++) {
-		k = ii * s;
-		for (j = 0; j < nc; j++) {
-			i = k + j;
-			constr->a_matrix[i * nc + j] = 1.0;
+		for (ii = 0; ii < m; ii++) {
+			k = ii * s;
+			for (j = 0; j < nc; j++) {
+				i = k + j;
+				constr->a_matrix[i * nc + j] = 1.0;
+			}
+			i = k + nc;
+			for (j = 0; j < nc; j++) {
+				constr->a_matrix[i * nc + j] = -1.0;
+			}
 		}
-		i = k + nc;
-		for (j = 0; j < nc; j++) {
-			constr->a_matrix[i * nc + j] = -1.0;
-		}
+		constr->e_vector = Calloc(nc, double);
+		GMRFLib_prepare_constr(constr, graph, GMRFLib_TRUE);
 	}
 
-	constr->e_vector = Calloc(nc, double);
-
-	GMRFLib_prepare_constr(constr, graph, GMRFLib_TRUE);
-
-	double *c = Calloc(n, double), eps = (GSL_SQRT_DBL_EPSILON * GSL_ROOT4_DBL_EPSILON);
-	GMRFLib_problem_tp *problem = NULL;
-
-	// this is not yet implemented
-	Assert(GMRFLib_smtp != GMRFLib_SMTP_STILES);
-
-	for (i = 0; i < n; i++) {
-		c[i] = eps;
-	}
-
+	double *c = Calloc(n, double);
+	double eps = GSL_SQRT_FLT_EPSILON;
 	int retval = GMRFLib_SUCCESS, ok = 0, num_try = 0, num_try_max = 100;
 	GMRFLib_error_handler_tp *old_handler = GMRFLib_set_error_handler_off();
 	GMRFLib_smtp_tp local_smtp = GMRFLib_SMTP_TAUCS;
+	GMRFLib_problem_tp *problem = NULL;
+	GMRFLib_dfill(n, eps, c);
 
 	while (!ok) {
 		retval =
@@ -135,12 +160,10 @@ int GMRFLib_seasonal_scale(int thread_id, GMRFLib_seasonaldef_tp *def)
 	GMRFLib_Qinv(problem);
 
 	double sum = 0.0;
-
 	for (i = 0; i < n; i++) {
 		sum += log(*(GMRFLib_Qinv_get(problem, i, i)));
 	}
 	def->prec_scale = Calloc(1, double);
-
 	def->prec_scale[0] = exp(sum / n);
 
 	Free(c);

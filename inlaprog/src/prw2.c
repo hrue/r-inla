@@ -529,7 +529,7 @@ double inla_Qfunc_prw2(int thread_id, int i, int j, double *values, void *arg)
 	double range = GMRFLib_SET_RANGE(def);
 
 	if (cache->range != range) {
-#pragma omp critical (Name_c8bc8620a5d8dba701c69cf75cf102e4s1d19c421)
+#pragma omp critical (Name_c8bc8620a5d8dba701c69cf75cf102e4s1d19c42)
 		if (cache->range != range) {
 			inla_bm_free(cache->Q);
 			cache->Q = inla_prw2_build_Q(thread_id, def);

@@ -2038,12 +2038,12 @@ double priorfunc_logitbeta(double *x, double *parameters)
 
 double priorfunc_logflat(double *x, double *UNUSED(parameters))
 {
-	return exp(*x);
+	return (*x);
 }
 
 double priorfunc_logiflat(double *x, double *UNUSED(parameters))
 {
-	return exp(-*x);
+	return (-*x);
 }
 
 double priorfunc_flat(double *UNUSED(x), double *UNUSED(parameters))

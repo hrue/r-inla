@@ -3454,38 +3454,37 @@ int testit(int argc, char **argv)
 	case 117:
 	{
 		GMRFLib_sn_param_tp p;
+		// mean, stdev, skewness
+		double mom[3] = { 1.0, 3.0, 0.3 };
 
-		p.xi = GMRFLib_uniform();
-		p.omega = 1 + exp(GMRFLib_uniform() - 0.5);
-		p.alpha = 3.0 * (GMRFLib_uniform() - 0.5);
+		mom[0] = GMRFLib_uniform();
+		mom[1] = GMRFLib_uniform();
+		mom[2] = GMRFLib_uniform() / 2.0;
 
-		int n = 100;
-		double mom[3];
+		GMRFLib_sn_moments2par(&p, mom, mom + 1, mom + 2);
+		P(p.xi);
+		P(p.omega);
+		P(p.alpha);
 
-		GMRFLib_sn_par2moments(mom, mom + 1, mom + 2, &p);
+		double xlow = mom[0] - 6 * mom[1];
+		double xhigh = mom[0] + 6 * mom[1];
+		double dx = mom[1] / 100.0;
 
-		double xlow = mom[0] - 5 * mom[1];
-		double xhigh = mom[0] + 5 * mom[1];
-		double dx = mom[1] / 5.0;
-
-		n = (xhigh - xlow) / dx + 2;
-
+		int n = (xhigh - xlow) / dx + 2;
 		double *x = Calloc(n, double);
 		double *ld = Calloc(n, double);
 
 		int k = 0;
-
 		for (double xx = xlow; xx <= xhigh; xx += dx) {
 			x[k] = xx;
 			double xs = (xx - p.xi) / p.omega;
-
 			ld[k] = -0.5 * SQR(xs) + inla_logcdf_normal(p.alpha * xs);
 			k++;
 		}
 		n = k;
 
-		double std_mean = GMRFLib_uniform();
-		double std_sd = GMRFLib_uniform();
+		double std_mean = mom[0];
+		double std_sd = mom[1];
 
 		printf("std mean sd %g %g\n", std_mean, std_sd);
 		GMRFLib_density_tp *d1 = NULL, *d2 = NULL;
@@ -3497,19 +3496,22 @@ int testit(int argc, char **argv)
 			double z = xlow + GMRFLib_uniform() * (xhigh - xlow);
 			double pp = GMRFLib_uniform();
 
-			printf("z %g pp %g\n", z, pp);
-
 			double dd1, dd2;
-
 			GMRFLib_evaluate_logdensity(&dd1, z, d1);
 			GMRFLib_evaluate_logdensity(&dd2, z, d2);
-			printf("\tld %g %g\n", dd1, dd2);
+			printf("\tld z=%g %g %g\n", z, dd1, dd2);
+
+			printf("\tpp %g\n", pp);
 
 			double q1, q2;
-
 			GMRFLib_density_Pinv(&q1, pp, d1);
 			GMRFLib_density_Pinv(&q2, pp, d2);
-			printf("\tq  %g %g\n", q1, q2);
+			printf("\tPinv  %g %g\n", q1, q2);
+
+			double p1, p2;
+			GMRFLib_density_P(&p1, q1, d1);
+			GMRFLib_density_P(&p2, q2, d2);
+			printf("\tP  %g %g\n", p1, p2);
 		}
 	}
 		break;
@@ -3917,10 +3919,10 @@ int testit(int argc, char **argv)
 
 		double tref[2] = { 0.0 };
 		for (int i = 0; i < m; i++) {
-			double a = GMRFLib_uniform();
+			volatile double a = GMRFLib_uniform();
 
 			tref[0] -= GMRFLib_timer();
-#       pragma omp simd
+//#       pragma omp simd
 			for (int j = 0; j < n; j++) {
 				y[j] = a;
 			}
@@ -3937,7 +3939,7 @@ int testit(int argc, char **argv)
 			}
 			Assert(ISZERO(err));
 		}
-		printf("plain:  %.4f  _fill:  %.4f\n", tref[0] / (tref[0] + tref[1]), tref[1] / (tref[0] + tref[1]));
+		printf("plain:  %.4f  _dfill:  %.4f\n", tref[0] / (tref[0] + tref[1]), tref[1] / (tref[0] + tref[1]));
 
 		int *iy = Malloc(n + ex, int);
 		int *iyy = Malloc(n + ex, int);
@@ -3947,10 +3949,10 @@ int testit(int argc, char **argv)
 
 		double treff[2] = { 0.0 };
 		for (int i = 0; i < m; i++) {
-			int ia = (int) (INT_MAX * GMRFLib_uniform());
+			volatile int ia = (int) (INT_MAX * GMRFLib_uniform());
 
 			treff[0] -= GMRFLib_timer();
-#       pragma omp simd
+//#       pragma omp simd
 			for (int j = 0; j < n; j++) {
 				iy[j] = ia;
 			}
@@ -3977,10 +3979,10 @@ int testit(int argc, char **argv)
 
 		double trefff[2] = { 0.0 };
 		for (int i = 0; i < m; i++) {
-			bool ba = (GMRFLib_uniform() > 0.5 ? true : false);
+			volatile bool ba = (GMRFLib_uniform() > 0.5 ? true : false);
 
 			trefff[0] -= GMRFLib_timer();
-#       pragma omp simd
+//#       pragma omp simd
 			for (int j = 0; j < n; j++) {
 				by[j] = ba;
 			}
@@ -7191,14 +7193,17 @@ int testit(int argc, char **argv)
 		GMRFLib_SHA_Init(&ctx);
 		GMRFLib_SHA_Update(&ctx, (const uint8_t *) text, strlen(text));
 		GMRFLib_SHA_Final(&ctx, buf);
+		// do not call this function, as buf is treated as string later on, so _Fix will change '\0'
+		// GMRFLib_SHA_Final_Fix(buf);
 
 #       if defined(INLA_WITH_OPENSSL)
 		printf("Use openssl depreciated functions\n");
 #       else
 		printf("Use stand-alone implementation\n");
 #       endif
+		printf("DIGEST_LEN %ld\n", GMRFLib_SHA_DIGEST_LEN);
 		printf("Result is       SHA256: ");
-		for (int i = 0; i < GMRFLib_SHA_DIGEST_LEN; i++) {
+		for (size_t i = 0; i < GMRFLib_SHA_DIGEST_LEN; i++) {
 			printf("%02x", buf[i]);
 		}
 		printf("\n");
@@ -7247,6 +7252,120 @@ int testit(int argc, char **argv)
 			int j = i;
 			P(j);
 		}
+	}
+		break;
+
+	case 220:
+	{
+		int n = atoi(args[0]);
+		int s = atoi(args[1]);
+		P(n);
+		P(s);
+
+		GMRFLib_seasonaldef_tp *sdef = Calloc(1, GMRFLib_seasonaldef_tp);
+		sdef->n = n;
+		sdef->s = s;
+		sdef->cyclic = 0;
+		sdef->log_prec_omp = NULL;
+		GMRFLib_seasonal_setup(sdef);
+
+		GMRFLib_graph_tp *graph = NULL;
+		GMRFLib_make_seasonal_graph(&graph, sdef);
+
+		double *Q = Calloc(ISQR(n), double);
+		double *Qref = Calloc(ISQR(n), double);
+		for (int i = 0; i < n; i++) {
+			Q[i + i * n] = GMRFLib_seasonal(0, i, i, NULL, sdef);
+			for (int jj = 0; jj < graph->nnbs[i]; jj++) {
+				int j = graph->nbs[i][jj];
+				Q[i + j * n] = GMRFLib_seasonal(0, i, j, NULL, sdef);
+			}
+		}
+
+		for (int i = 0; i < n; i++) {
+			if (i + s <= n) {
+				for (int j = i; j < i + s; j++) {
+					for (int jj = i; jj < i + s; jj++) {
+						Qref[j + jj * n]++;
+					}
+				}
+			}
+		}
+
+		size_t nn = (size_t) n;
+		for (size_t i = 0; i < nn; i++) {
+			for (size_t j = 0; j < nn; j++) {
+				printf("%3.0f", Q[i + j * nn]);
+			}
+			printf("\n");
+		}
+
+		printf("Qref\n");
+		for (size_t i = 0; i < nn; i++) {
+			for (size_t j = 0; j < nn; j++) {
+				printf("%3.0f", Qref[i + j * nn]);
+			}
+			printf("\n");
+		}
+
+		int agree = 1;
+		for (size_t i = 0; i < nn; i++) {
+			for (size_t j = 0; j < nn; j++) {
+				agree = agree && (Q[i + j * nn] == Qref[i + j * nn]);
+			}
+		}
+		printf("Q == Qref ? %s\n", (agree ? "YES" : "NO"));
+
+		gsl_matrix *Qm = gsl_matrix_alloc(nn, nn);
+		for (size_t j = 0; j < nn; j++) {
+			for (size_t i = 0; i < nn; i++) {
+				gsl_matrix_set(Qm, i, j, Q[i + j * nn]);
+			}
+		}
+		gsl_eigen_symmv_workspace *work = NULL;
+		gsl_matrix *U = GMRFLib_gsl_duplicate_matrix(Qm);
+		gsl_vector *S = gsl_vector_alloc(Qm->size1);
+		work = gsl_eigen_symmv_alloc(Qm->size1);
+		gsl_eigen_symmv(Qm, S, U, work);
+
+		int nz = 0;
+		for (size_t i = 0; i < nn; i++) {
+			if (ABS(gsl_vector_get(S, i)) < FLT_EPSILON)
+				nz++;
+			printf("eigenvalue[%1zu] = %f\n", i, gsl_vector_get(S, i));
+		}
+		printf("rank-deficiancy: %d\n", nz);
+	}
+		break;
+
+	case 221:
+	{
+		int n = atoi(args[0]);
+		int s = atoi(args[1]);
+		P(n);
+		P(s);
+
+		GMRFLib_seasonaldef_tp *sdef = Calloc(1, GMRFLib_seasonaldef_tp);
+		sdef->n = n;
+		sdef->s = s;
+		sdef->cyclic = 1;
+		sdef->log_prec_omp = NULL;
+		Assert(sdef->cyclic);
+		GMRFLib_seasonal_setup(sdef);
+		Assert(sdef->cyclic);
+		GMRFLib_graph_tp *graph = NULL;
+		GMRFLib_make_seasonal_graph(&graph, sdef);
+		Assert(sdef->cyclic);
+		GMRFLib_seasonal_scale(0, sdef);
+		Assert(sdef->cyclic);
+		P(sdef->prec_scale[0]);
+	}
+		break;
+
+	case 222:
+	{
+		P(GMRFLib_BLOCK_SIZE);
+		GMRFLib_block_test();
 	}
 		break;
 

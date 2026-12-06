@@ -269,6 +269,12 @@
              #' critical places to optimize wall-clock time
              opt.num.threads = TRUE, 
 
+             #' @param opt.loglike Enable the new implementation that optimize 
+             #' log-likelihood compuations for some families. This is work in
+             #' progress and this option will be removed in the future.
+             #' This option is not yet enabled by default.
+             opt.loglike = FALSE, 
+
              #' @param memory.alignment Memory alignment for alloc (Linux and Mac
              #' only). One of -1 (no alignment correction done),  0 (chose automatically),
              #' 16, 32 or 64 bytes (EXPERIMENTAL OPTION)

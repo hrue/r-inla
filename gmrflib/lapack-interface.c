@@ -1966,22 +1966,34 @@ void GMRFLib_ddot2(double *RESTRICT a, double *RESTRICT b, int n, double *RESTRI
 
 #pragma GCC diagnostic pop
 
+#if defined(__GCC_DESTRUCTIVE_SIZE)
+#       define FILL_LEN_BYTES  __GCC_DESTRUCTIVE_SIZE
+#else
+#       define FILL_LEN_BYTES 128
+#endif
+
 #define FILL_CORE(TYPE_, LEN_)						\
 	if (ISZERO(a)) {						\
 		memset((void *) x, 0, (size_t) (n * sizeof(TYPE_)));	\
 	} else {							\
 		int nn = IMIN(LEN_, n);					\
-		_Pragma("omp simd")					\
 		for (int i = 0; i < nn; i++) {   			\
 			x[i] = a;					\
 		}							\
-		if (n > LEN_) {						\
-			int offset = LEN_;				\
-			while (offset < n) {				\
-				int len = IMIN(offset, n - offset);	\
-				memcpy((void *) (x + offset), (void *) x, (size_t) (len * sizeof(TYPE_))); \
-				offset += len;				\
-			}						\
+		const int MAX_LEN = 128 * LEN_;				\
+		for (int j = 0; j < nn; j++) {				\
+			x[j] = a;					\
+		}							\
+		int offset = nn;					\
+		while (offset < n && offset < MAX_LEN) {		\
+			int len = IMIN(offset, n - offset);		\
+			memcpy(x + offset, x, (size_t)len * sizeof(TYPE_)); \
+			offset += len;					\
+		}							\
+		while (offset < n) {					\
+			int len = IMIN(MAX_LEN, n - offset);		\
+			memcpy(x + offset, x, (size_t)len * sizeof(TYPE_)); \
+			offset += len;					\
 		}							\
 	}
 
@@ -1989,9 +2001,9 @@ void GMRFLib_ddot2(double *RESTRICT a, double *RESTRICT b, int n, double *RESTRI
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((optimize("O3")))
     __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-void GMRFLib_dfill(int n, double a, double *x)
+void GMRFLib_dfill(int n, double a, double *RESTRICT x)
 {
-	FILL_CORE(double, 64);
+	FILL_CORE(double, FILL_LEN_BYTES / (int) sizeof(double));
 }
 
 #pragma GCC diagnostic pop
@@ -2000,16 +2012,16 @@ void GMRFLib_dfill(int n, double a, double *x)
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((optimize("O3")))
     __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-void GMRFLib_ifill(int n, int a, int *x)
+void GMRFLib_ifill(int n, int a, int *RESTRICT x)
 {
-	FILL_CORE(int, 128);
+	FILL_CORE(int, FILL_LEN_BYTES / (int) sizeof(int));
 }
 
 #pragma GCC diagnostic pop
 
-void GMRFLib_bfill(int n, bool a, bool *x)
+void GMRFLib_bfill(int n, bool a, bool *RESTRICT x)
 {
-	FILL_CORE(bool, 512);
+	FILL_CORE(bool, FILL_LEN_BYTES / (int) sizeof(bool));
 }
 
 #pragma GCC diagnostic push

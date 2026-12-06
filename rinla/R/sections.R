@@ -323,7 +323,7 @@ inla.parse.Bmatrix.test <- function() {
     lmod <- control$control.link$model <- inla.model.validate.link.function(family, control$control.link$model)
     ord <- control$control.link$order
     cat("link.model = ", lmod, "\n", file = file, append = TRUE)
-    if (inla.one.of(lmod, c("special1"))) {
+    if (inla.one.of(lmod, c("XXXXXXXXX-not-in-use-XXXXXXXXX"))) {
         ## for these models, the argument order is required
         if (is.null(ord)) {
             stop(paste("For link-model:", lmod, ", 'order' must be specified."))
@@ -1834,6 +1834,7 @@ inla.parse.Bmatrix.test <- function() {
     inla.write.boolean.field("opt.solve", args$opt.solve, file)
     inla.write.boolean.field("opt.storage", args$opt.storage, file)
     inla.write.boolean.field("opt.num.threads", args$opt.num.threads, file)
+    inla.write.boolean.field("opt.loglike", args$opt.loglike, file)
 
 ## DISABLE THIS ONE FOR THE MOMENT
 ##    inla.write.boolean.field("pin.to.pcores", args$pin.to.pcores, file)

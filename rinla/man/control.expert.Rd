@@ -14,6 +14,7 @@ control.expert(
   opt.solve = FALSE,
   opt.storage = FALSE,
   opt.num.threads = TRUE,
+  opt.loglike = FALSE,
   memory.alignment = -1,
   blas.num.threads = NULL,
   pin.to.pcores = FALSE
@@ -46,6 +47,11 @@ Might benefite larger models. (EXPERIMENTAL OPTION)}
 
 \item{opt.num.threads}{Reduce the number of threads adaptively if needed at
 critical places to optimize wall-clock time}
+
+\item{opt.loglike}{Enable the new implementation that optimize
+log-likelihood compuations for some families. This is work in
+progress and this option will be removed in the future.
+This option is not yet enabled by default.}
 
 \item{memory.alignment}{Memory alignment for alloc (Linux and Mac
 only). One of -1 (no alignment correction done),  0 (chose automatically),

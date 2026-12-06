@@ -253,7 +253,7 @@ char *iniparser_getstring(dictionary *d, const char *key, char *def)
 	if (d == NULL || key == NULL)
 		return def;
 
-	if (!(lc_key = Strdup(MY_STRING_LOWERCASE(key)))) {
+	if (!(lc_key = MY_STRING_LOWERCASE(key))) {
 		return NULL;
 	}
 	sval = dictionary_get(d, lc_key, def);
@@ -537,7 +537,10 @@ dictionary *iniparser_load(const char *ininame)
 				iniparser_add_entry(d, sec, NULL, NULL);
 			} else if (sscanf(where, "%[^=] = \"%[^\"]\"", key, val) == 2
 				   || sscanf(where, "%[^=] = '%[^\']'", key, val) == 2 || sscanf(where, "%[^=] = %[^#]", key, val) == 2) {
-				strcpy(key, MY_STRING_LOWERCASE(strcrop(key)));
+				char *ctmp = MY_STRING_LOWERCASE(strcrop(key));
+				strcpy(key, ctmp);
+				Free(ctmp);
+
 				/*
 				 * sscanf cannot handle "" or '' as empty value,
 				 * this is done here

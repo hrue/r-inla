@@ -178,6 +178,8 @@ int R_load_INLA = 0;
 #include "inla-graph.c"
 #include "inla-Qfunc.c"
 #include "inla-likelihood.c"
+#include "inla-fast-eval-likelihood-opt.c"
+//#include "inla-fast-eval-likelihood.c"
 #include "inla-priors.c"
 #include "inla-output.c"
 #include "inla-modes.c"
@@ -692,6 +694,9 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	}
 	Free(secmap);
 
+	// prepare for fast likelihood evaluation
+	inla_prepare_for_fast(mb);
+
 	/*
 	 * check that all sections are read 
 	 */
@@ -752,9 +757,7 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 	mb->loglikelihood_arg = Calloc(mb->predictor_ndata, void *);
 	mb->d = Calloc(mb->predictor_ndata, double);
 	mb->family_idx = Calloc(mb->predictor_ndata, double);
-
 	mb->len_family_idx = mb->predictor_ndata;
-
 	for (i = 0; i < mb->predictor_ndata; i++) {
 		for (j = found = 0; j < mb->nds; j++) {
 			if (mb->data_sections[j].data_observations.d[i]) {
@@ -785,6 +788,36 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 		mb->data_ntheta_all += mb->data_sections[j].data_ntheta + mb->data_sections[j].mix_ntheta + mb->data_sections[j].link_ntheta;
 		mb->data_sections[j].offset = mb->offset;      /* just a copy */
 		mb->data_sections[j].mb = mb;		       /* just a copy */
+	}
+
+	// build for opt_loglike
+
+	// need to know how many, and which sections we have for 'fast', and the 'reminder' that needs to be treated regularly
+	mb->ds_fast_eval = NULL;
+	mb->d_idx_regular = NULL;
+	GMRFLib_idx_create(&mb->d_idx_regular);
+	GMRFLib_idx_create(&mb->ds_fast_eval);
+	for (j = 0; j < mb->nds; j++) {
+		if (mb->data_sections[j].fast_eval) {
+			GMRFLib_idx_add(&mb->ds_fast_eval, j);
+		}
+	}
+	for (i = 0; i < mb->predictor_ndata; i++) {
+		if (!ISZERO(mb->d[i]) && (ISNAN(mb->family_idx[i]) || (GMRFLib_idx_find((int) mb->family_idx[i], mb->ds_fast_eval) < 0))) {
+			GMRFLib_idx_add(&mb->d_idx_regular, i);
+		}
+	}
+
+	// not needed really...
+	if (mb->verbose && 0) {
+		printf("inla_fast_eval: \n");
+		printf("\tndata = %1d\n", mb->predictor_ndata);
+		printf("\tnumber of data-sections %1d\n", mb->nds);
+		printf("\tfast_eval in %1d data-sections: ", mb->ds_fast_eval->n);
+		for (j = 0; j < mb->ds_fast_eval->n; j++) {
+			printf("%s%1d", (i ? " " : ""), mb->ds_fast_eval->idx[j]);
+		}
+		printf("\n");
 	}
 
 	/*
@@ -1434,7 +1467,7 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 	double val = 0.0, log_precision, log_precision0, log_precision1, rho, rho_intern, beta, beta_intern, logit_rho,
 	    group_rho = NAN, group_rho_intern = NAN, ngroup = NAN, normc_g = 0.0, n_orig = NAN, N_orig = NAN, rankdef_orig = NAN,
-	    h2_intern, phi, phi_intern, a_intern, dof_intern, logdet, group_prec = NAN, group_prec_intern = NAN, grankdef = 0.0,
+	    phi, phi_intern, a_intern, dof_intern, logdet, group_prec = NAN, group_prec_intern = NAN, grankdef = 0.0,
 	    gcorr = 1.0, log_halflife, log_shape, alpha, gama, alpha1, alpha2;
 
 	inla_tp *mb = NULL;
@@ -1881,49 +1914,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			}
 				break;
 
-			case L_IID_GAMMA:
-			{
-				if (!ds->data_fixed0) {
-					log_shape = theta[count];
-					val += PRIOR_EVAL(ds->data_prior0, &log_shape);
-					count++;
-				}
-				if (!ds->data_fixed1) {
-					double log_rate = theta[count];
-
-					val += PRIOR_EVAL(ds->data_prior1, &log_rate);
-					count++;
-				}
-			}
-				break;
-
-			case L_IID_LOGITBETA:
-			{
-				if (!ds->data_fixed0) {
-					double log_a = theta[count];
-
-					val += PRIOR_EVAL(ds->data_prior0, &log_a);
-					count++;
-				}
-				if (!ds->data_fixed1) {
-					double log_b = theta[count];
-
-					val += PRIOR_EVAL(ds->data_prior1, &log_b);
-					count++;
-				}
-			}
-				break;
-
-			case L_LOGGAMMA_FRAILTY:
-			{
-				if (!ds->data_fixed) {
-					log_precision = theta[count];
-					val += PRIOR_EVAL(ds->data_prior, &log_precision);
-					count++;
-				}
-			}
-				break;
-
 			case L_LOGISTIC:
 			{
 				if (!ds->data_fixed) {
@@ -2105,7 +2095,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			{
 				if (!ds->data_nfixed[0]) {
 					double log_size = theta[count];
-
 					val += PRIOR_EVAL(ds->data_nprior[0], &log_size);
 					count++;
 				}
@@ -2908,53 +2897,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			}
 				break;
 
-			case LINK_TEST1:
-			{
-				if (!ds->link_fixed[0]) {
-					beta = theta[count];
-					val += PRIOR_EVAL(ds->link_prior[0], &beta);
-					count++;
-				}
-			}
-				break;
-
-			case LINK_SPECIAL2:
-			{
-				if (!ds->link_fixed[0]) {
-					beta = theta[count];
-					val += PRIOR_EVAL(ds->link_prior[0], &beta);
-					count++;
-				}
-			}
-				break;
-
-			case LINK_SPECIAL1:
-			{
-				if (!ds->link_fixed[0]) {
-					log_precision = theta[count];
-					val += PRIOR_EVAL(ds->link_prior[0], &log_precision);
-					count++;
-				} else {
-					// log_precision = ds->link_parameters->log_prec[thread_id][0]; 
-				}
-
-				if (ds->link_order > 0) {
-					double *bbeta = Calloc(ds->link_order, double);
-
-					for (j = 0; j < ds->link_order; j++) {
-						if (!ds->link_fixed[j + 1]) {
-							bbeta[j] = theta[count];
-							count++;
-						} else {
-							bbeta[j] = ds->link_parameters->betas[j][thread_id][0];
-						}
-					}
-					val += PRIOR_EVAL(ds->link_prior[1], bbeta);
-					Free(bbeta);
-				}
-			}
-				break;
-
 			default:
 				GMRFLib_ASSERT(0 == 1, GMRFLib_ESNH);
 			}
@@ -3654,49 +3596,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			if (_NOT_FIXED(f_fixed[i][1])) {
 				val += PRIOR_EVAL(mb->f_prior[i][1], &beta_intern);
 			}
-		}
-			break;
-
-		case F_GENERIC2:
-		{
-			/*
-			 * OOPS: even though the parameters are (log_prec, h2_inter), the prior is defined on (log_prec, log_prec_unstruct), with the proper
-			 * Jacobian added. 
-			 */
-			double h2;
-
-			if (_NOT_FIXED(f_fixed[i][0])) {
-				log_precision = theta[count];
-				count++;
-			} else {
-				log_precision = mb->f_theta[i][0][thread_id][0];
-			}
-			if (_NOT_FIXED(f_fixed[i][1])) {
-				h2_intern = theta[count];
-				count++;
-			} else {
-				h2_intern = mb->f_theta[i][1][thread_id][0];
-			}
-			h2 = map_probability(h2_intern, MAP_FORWARD, NULL);
-			_SET_GROUP_RHO(2);
-
-			double log_prec_unstruct = log(h2 / (1.0 - h2)) + log_precision;
-			double n = (double) mb->f_n[i];
-
-			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * (n / 2.0 + (n - mb->f_rankdef[i]) / 2.0) +
-								   +(n - mb->f_rankdef[i]) / 2.0 * log_precision + n / 2.0 * log_prec_unstruct));
-
-			if (_NOT_FIXED(f_fixed[i][0])) {
-				val += PRIOR_EVAL(mb->f_prior[i][0], &log_precision);
-			}
-			if (_NOT_FIXED(f_fixed[i][1])) {
-				val += PRIOR_EVAL(mb->f_prior[i][1], &log_prec_unstruct);
-			}
-			/*
-			 * The Jacobian for the change of variables, is
-			 * 
-			 * | d log_prec_unstruct / d h2_intern | = 1, so no need to correct for the Jacobian from the change of variables. 
-			 */
 		}
 			break;
 
@@ -5231,11 +5130,9 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			 * n is the small length. yes, the total length is N=dim*n
 			 */
 			double n = (double) (mb->f_n[i] / dim);	/* YES! */
-
 			val += mb->f_nrep[i] * (normc_g + gcorr * (LOG_NORMC_GAUSSIAN * dim * (n - mb->f_rankdef[i])
 								   + (n - mb->f_rankdef[i]) / 2.0 * logdet));
 			val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec);
-
 			Free(theta_vec);
 		}
 			break;
@@ -5245,9 +5142,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			// this first part is just a copy from F_IID2D
 			int jj, count_ref = count;
 			int dim = 2;
-
-			Assert(dim > 0);
-
 			int nt = inla_iid_wishart_nparam(dim);
 			double log_jacobian = 0.0;
 			double *theta_vec = Calloc(nt, double);
@@ -5293,7 +5187,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			for (j = 0; j < dim; j++) {
 				for (jj = j + 1; jj < dim; jj++) {
 					double value = theta_vec[k] / sqrt(theta_vec[j] * theta_vec[jj]);
-
 					gsl_matrix_set(Q, j, jj, value);
 					gsl_matrix_set(Q, jj, j, value);
 					k++;
@@ -5305,7 +5198,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			if (count - count_ref > 0) {
 				if (nfixed) {
 					static char first = 1;
-
 					if (first) {
 						LOG_WARNING("Wishart prior is not corrected to account for %d fixed hyperparameters", nfixed);
 						first = 0;
@@ -5317,24 +5209,20 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 				 */
 				val += PRIOR_EVAL(mb->f_prior[i][0], theta_vec) + log_jacobian;
 			}
-
 			Free(theta_vec);
 
 			for (j = 0; j < INTSLOPE_MAXTHETA; j++) {
 				if (_NOT_FIXED(f_fixed[i][k + j])) {
 					double gam = theta[count];
-
 					count++;
 					nt++;
 					val += PRIOR_EVAL(mb->f_prior[i][k + j], &gam);
 				}
 			}
-			_SET_GROUP_RHO(mb->f_ntheta[i]);
+			_SET_GROUP_RHO(nt);
 
 			inla_intslope_arg_tp *arg = (inla_intslope_arg_tp *) mb->f_Qfunc_arg_orig[i];
-
 			ngroup = mb->f_ngroup[i];
-
 			Assert(mb->f_rankdef[i] == 0);	       /* as this does not make sense if its not 0 */
 
 			logdet = GMRFLib_gsl_spd_logdet(Q) * arg->nsubject + log(arg->precision) * arg->n;
@@ -5487,12 +5375,10 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 
 			for (int ii = 0; ii < a->n; ii++) {
 				for (int jj = ii; jj < a->n; jj++) {
-					double dist;
-
-					dist = gsl_matrix_get(a->dist, ii, jj);
-					val = var * inla_dmatern_cf(dist, range, nu);
-					gsl_matrix_set(S, ii, jj, val);
-					gsl_matrix_set(S, jj, ii, val);
+					double dist = gsl_matrix_get(a->dist, ii, jj);
+					double val_local = var * inla_dmatern_cf(dist, range, nu);
+					gsl_matrix_set(S, ii, jj, val_local);
+					gsl_matrix_set(S, jj, ii, val_local);
 				}
 			}
 			// need a '-' as we're computing the |S| instead of |Q|.
@@ -6390,11 +6276,9 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			mb->transform_funcs[i]->arg = mb->predictor_invlinkfunc_arg[i];
 
 			double *cov = NULL;
-
 			if (mb->predictor_invlinkfunc_covariates && mb->predictor_invlinkfunc_covariates[i]) {
 				int ncov = mb->predictor_invlinkfunc_covariates[i]->ncol;
 				cov = Calloc(ncov, double);
-
 				GMRFLib_matrix_get_row(cov, i, mb->predictor_invlinkfunc_covariates[i]);
 			}
 			mb->transform_funcs[i]->cov = cov;     /* yes, we store a copy here */
@@ -6419,20 +6303,17 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			for (int ii = 0; ii < lc->n; ii++) {
 				i = lc->idx[ii];
 				double w = lc->weight[ii];
-
 				if (debug) {
 					printf("lc[%1d] decode [idx= %1d, weight= %.8f]\n", k, i, w);
 				}
 				if (lc->idx[ii] < mnpred) {
 					// replace this statement with a row of either pAA or A
 					GMRFLib_idxval_tp *AA = NULL;
-
 					if (lc->idx[ii] < mpred) {
 						AA = preopt->pAA_idxval[lc->idx[ii]];
 					} else {
 						AA = preopt->A_idxval[lc->idx[ii] - mpred];
 					}
-
 					for (j = 0; j < AA->n; j++) {
 						GMRFLib_idxval_addto(&idx, AA->idx[j] + mnpred, w * AA->val[j]);
 					}
@@ -6471,15 +6352,16 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 
 	if (!mb->x_file && mb->compute_initial_values) {
 		tref = -GMRFLib_timer();
-		double *eta_pseudo = Calloc(preopt->Npred, double);
-
+		double *eta_pseudo = Calloc(preopt->Npred, double);	/* need Calloc */
+		if (preopt->Npred < 1E5) {
 #pragma omp parallel for private(i) num_threads(GMRFLib_openmp->max_threads_outer)
-		for (i = 0; i < preopt->Npred; i++) {
-			if (mb->d[i]) {
-				eta_pseudo[i] = inla_compute_initial_value(i, mb->loglikelihood[i], x, (void *) mb->loglikelihood_arg[i]);
-			} else {
-				eta_pseudo[i] = 0.0;
+			for (i = 0; i < preopt->Npred; i++) {
+				if (mb->d[i]) {
+					eta_pseudo[i] = inla_compute_initial_value(i, mb->loglikelihood[i], x, (void *) mb->loglikelihood_arg[i]);
+				}
 			}
+		} else {
+			Memcpy(eta_pseudo, mb->offset, preopt->Npred * sizeof(double));
 		}
 
 		double *eta = Calloc(preopt->Npred, double);
@@ -6494,14 +6376,12 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 #pragma omp parallel for private(i) num_threads(GMRFLib_openmp->max_threads_outer)
 			for (i = 0; i < preopt->n; i++) {
 				double s = GMRFLib_dssqr(preopt->pAAt_idxval[i]->n, preopt->pAAt_idxval[i]->val);
-
 				scale[i] = 1.0 / (s0 + DMAX(0.0, s));
 			}
 		} else {
 #pragma omp parallel for private(i) num_threads(GMRFLib_openmp->max_threads_outer)
 			for (i = 0; i < preopt->n; i++) {
 				double s = GMRFLib_dsum(preopt->AtA_idxval[i][0]->n, preopt->AtA_idxval[i][0]->val);
-
 				scale[i] = 1.0 / (s0 + DMAX(0.0, s));
 			}
 		}
@@ -6536,7 +6416,6 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 				if ((norm_initial - norm) / norm_initial < 0.05)
 					break;
 			}
-
 			norm_initial = norm;
 		}
 
@@ -6673,12 +6552,10 @@ int inla_computed(GMRFLib_density_tp **d, int n)
 	/*
 	 * return 0 if all d[i]'s are NULL, and 1 otherwise. 
 	 */
-	int i;
-
 	if (!d) {
 		return INLA_OK;
 	}
-	for (i = 0; i < n; i++) {
+	for (int i = 0; i < n; i++) {
 		if (d[i]) {
 			return INLA_FAIL;
 		}
@@ -6692,43 +6569,52 @@ __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib_density_tp *density, map_func_tp *func,
 			void *func_arg, GMRFLib_transform_array_func_tp *tfunc)
 {
-	const int use_improved_mode = 1;
+	const int use_improved_mode = 0;		       /* should not be needed longer, as we have increate the number of integration points 
+							        */
 
 	// this require 'i_max', 'np', 'z' and 'ldz'
 #define COMPUTE_MODE()							\
 	if (d_mode) {							\
+		double zm = z[i_max];					\
 		int ii = i_max;						\
 		if (ii > 0 && ii < np - 1) {				\
 			ii--;						\
 		} else if (ii == np - 1) {				\
 			ii -= 2;					\
 		}							\
-		double zm = inla_interpolate_mode(z + ii, ldz + ii);	\
+		zm = inla_interpolate_mode(z + ii, ldz + ii);		\
 		if (use_improved_mode) {				\
-			double zm_orig = zm;				\
-			int m = 5;					\
-			int low_ = IMAX(0, i_max - m);			\
-			int high_ = IMIN(np-1, i_max + m);		\
-			int len = high_ - low_ + 1;			\
-			GMRFLib_spline_tp *lds = GMRFLib_spline_create_x(z + low_, ldz + low_, len, GMRFLib_INTPOL_TRANS_NONE, GMRFLib_INTPOL_CACHE_NONE, 0); \
-			if (lds == NULL) {				\
-				*d_mode = zm_orig;			\
-			} else {					\
-				double step_size[2] = {0.0};		\
-				for(int iter = 0; iter < 2; iter++) {	\
-					step_size[iter] = GMRFLib_spline_eval_deriv(zm, lds) / GMRFLib_spline_eval_deriv2(zm, lds); \
-					zm -= step_size[iter];		\
-				}					\
-				if ((ABS(step_size[0]) >= ABS(step_size[1]))) {	\
-					*d_mode = zm;			\
-				} else {				\
-					/* emergency option */		\
-					*d_mode = zm_orig;		\
-				}					\
-				GMRFLib_spline_free(lds);		\
+			GMRFLib_spline_tp *lds = GMRFLib_spline_create_x(z, ldz, np, GMRFLib_INTPOL_TRANS_NONE, GMRFLib_INTPOL_CACHE_NONE, 0); \
+			int iz_max_low = IMAX(0, i_max-1);		\
+			int iz_max_high = IMIN(np-1, i_max+1);		\
+			double zm_low = z[iz_max_low];			\
+			double zm_high = z[iz_max_high];		\
+			const int nz = 10;				\
+			double zz[nz];					\
+			double dz = (zm_high - zm_low) / (nz-1);	\
+			for(int i = 0; i < nz; i++) {			\
+				zz[i] = zm_low + i * dz;		\
 			}						\
+			double ldzz[nz];				\
+			GMRFLib_spline_eval_x(nz, zz, lds, ldzz);	\
+			int iz_mode = 0;				\
+			GMRFLib_max_value(ldzz, nz, &iz_mode);		\
+			zm = zz[iz_mode];				\
+			double zm_orig = zm;				\
+			double step_size[3] = {0.0};			\
+			for(int iter = 0; iter < 3; iter++) {		\
+				step_size[iter] = GMRFLib_spline_eval_deriv(zm, lds) / GMRFLib_spline_eval_deriv2(zm, lds); \
+				zm -= step_size[iter];			\
+			}						\
+			if ((ABS(step_size[2]) <= ABS(step_size[1]))) { \
+				*d_mode = zm;				\
+			} else {					\
+				/* emergency option */			\
+				*d_mode = zm_orig;			\
+			}						\
+			GMRFLib_spline_free(lds);			\
 		} else {						\
-			*d_mode =  zm;					\
+			*d_mode = zm;					\
 		}							\
 	}
 
@@ -6796,8 +6682,8 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 	}
 
 	if (density->type == GMRFLib_DENSITY_TYPE_GAUSSIAN) {
-		// then we can do better
-		np = GMRFLib_INT_GHQ_POINTS;
+		// then we can do better. increase 'np' a little as the mode can be somewhat inaccurate unless np is high enough
+		np = IMAX(GMRFLib_INT_GHQ_POINTS, 25);
 		double *wp = NULL;
 		double mean = density->user_mean;
 		double stdev = density->user_stdev;
@@ -6809,9 +6695,7 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 		double *z = Malloc_get(np);
 
 		int i_max = 0;
-
-		m1 = 0.0;
-		m2 = 0.0;
+		m1 = m2 = 0.0;
 
 		if (d_mode) {
 			if (plain) {
@@ -6827,13 +6711,12 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					ldz[i] = -0.5 * SQR(xp[i]);
 				}
 			} else if (func) {
-				if ((intptr_t) func == (intptr_t) map_exp || (intptr_t) func == (intptr_t) link_log) {
+				if (((intptr_t) * func == (intptr_t) map_exp) || ((intptr_t) * func == (intptr_t) link_log)) {
 					// spell out the most common case
 					for (int i = 0; i < np; i++) {
 						double x = xp[i] * stdev + mean;
 						double f = exp(x);
 						double tmp = wp[i] * f;
-
 						m1 += tmp;
 						m2 += tmp * f;
 						z[i] = f;
@@ -6853,17 +6736,36 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					}
 				}
 			} else if (tfunc) {
-				if ((intptr_t) tfunc == (intptr_t) map_exp || (intptr_t) tfunc == (intptr_t) link_log) {
+				if ((intptr_t) tfunc->func == (intptr_t) map_exp || (intptr_t) tfunc->func == (intptr_t) link_log) {
 					// spell out the most common case
-					for (int i = 0; i < np; i++) {
-						double x = xp[i] * stdev + mean;
-						double f = exp(x);
-						double tmp = wp[i] * f;
+					if (0) {
+						// old code
+						for (int i = 0; i < np; i++) {
+							double x = xp[i] * stdev + mean;
+							double f = exp(x);
+							double tmp = wp[i] * f;
 
-						m1 += tmp;
-						m2 += tmp * f;
-						z[i] = f;
-						ldz[i] = -0.5 * SQR(xp[i]) - x;
+							m1 += tmp;
+							m2 += tmp * f;
+							z[i] = f;
+							ldz[i] = -0.5 * SQR(xp[i]) - x;
+						}
+					} else {
+						// new vectorized code
+						double x_user[np];
+#pragma omp simd
+						for (int i = 0; i < np; i++) {
+							x_user[i] = xp[i] * stdev + mean;
+						}
+						GMRFLib_exp(np, x_user, z);
+						m1 = m2 = 0.0;
+#pragma omp simd reduction(+: m1, m2)
+						for (int i = 0; i < np; i++) {
+							double tmp = wp[i] * z[i];
+							m1 += tmp;
+							m2 += tmp * z[i];
+							ldz[i] = -0.5 * SQR(xp[i]) - x_user[i];
+						}
 					}
 				} else {
 					for (int i = 0; i < np; i++) {
@@ -6889,7 +6791,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					double x = xp[i] * stdev + mean;
 					double f = _MAP_X_plain(x);
 					double tmp = wp[i] * f;
-
 					m1 += tmp;
 					m2 += tmp * f;
 				}
@@ -6898,7 +6799,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					double x = xp[i] * stdev + mean;
 					double f = _MAP_X_func(x);
 					double tmp = wp[i] * f;
-
 					m1 += tmp;
 					m2 += tmp * f;
 				}
@@ -6907,7 +6807,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 					double x = xp[i] * stdev + mean;
 					double f = _MAP_X_tfunc(x);
 					double tmp = wp[i] * f;
-
 					m1 += tmp;
 					m2 += tmp * f;
 				}
@@ -6972,7 +6871,6 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 		xpm = Malloc_get(npm);
 		ldm = Malloc_get(npm);
 		double *ldm2 = Malloc_get(npm);
-
 		if (GMRFLib_INT_NUM_INTERPOL == 3) {
 			const double div3 = 1.0 / 3.0;
 
@@ -7035,13 +6933,10 @@ int inla_integrate_func(double *d_mean, double *d_stdev, double *d_mode, GMRFLib
 		m1 = GMRFLib_ddot(npm, ldm, xx);
 
 		double *xx2 = ldm2;			       /* use same ptr */
-
 		GMRFLib_sqr(npm, xx, xx2);
 		m2 = GMRFLib_ddot(npm, ldm, xx2);
-
 		m1 /= m0;
 		m2 /= m0;
-
 		*d_mean = m1;
 		*d_stdev = sqrt(DMAX(0.0, m2 - SQR(m1)));
 
@@ -7428,6 +7323,9 @@ int main(int argc, char **argv)
 	my_sort2_dd_test_cutoff(0);
 
 	GMRFLib_cachelinesize = GMRFLib_get_cachelinesize();
+
+	GMRFLib_likelihood_time = Calloc(GMRFLib_MAX_THREADS(), double);
+	GMRFLib_likelihood_count = Calloc(GMRFLib_MAX_THREADS(), int);
 
 	/*
 	 * special option: if one of the arguments is `--ping', then just return INLA[<VERSION>] IS ALIVE 
@@ -7932,21 +7830,17 @@ int main(int argc, char **argv)
 
 	if (G.mode == INLA_MODE_DEFAULT || G.mode == INLA_MODE_HYPER) {
 		char cwd_buff[1024 + 1], *cwd = NULL;
-
 		cwd = getcwd(cwd_buff, (size_t) 1024);
 
 		// in this way, we can do both options, '-d..' and list of models
 		int nm = GMRFLib_model_n;
-
 		if (!model_n_is_set) {
 			nm = argc - optind;
 		}
 
 		for (int k = 0; k < nm; k++) {
-
 			GMRFLib_model_idx = (model_n_is_set ? k : 0);
 			arg = (model_n_is_set ? optind : optind + k);
-
 			if (verbose) {
 				printf("\ncwd[%s]\n", cwd);
 				printf("Process file/directory[%s] model[%1d/%1d/] threads[%1d] max.threads[%1d] blas_threads_force[%1d]",
@@ -8025,7 +7919,6 @@ int main(int argc, char **argv)
 				Free(mb->x_file);
 				if (mb->preopt->mode_theta) {
 					mb->theta_file = Calloc(mb->ntheta, double);
-
 					Memcpy(mb->theta_file, mb->preopt->mode_theta, mb->ntheta * sizeof(double));
 				} else {
 					mb->theta_file = NULL;
@@ -8175,14 +8068,21 @@ int main(int argc, char **argv)
 						       rgeneric_cpu[1] / (time_used[1] - time_used[3]) * 100.0);
 					}
 				}
+
 #if !defined(_WIN32)
 				if (GMRFLib_inla_mode != GMRFLib_MODE_CLASSIC) {
 					PEFF_PREOPT_OUTPUT(stdout);
 				}
 				PEFF_OUTPUT(stdout);
+				if (1) {
+					double tot = GMRFLib_dsum(GMRFLib_MAX_THREADS(), GMRFLib_likelihood_time);
+					int ntot = GMRFLib_isum(GMRFLib_MAX_THREADS(), GMRFLib_likelihood_count);
+					printf("\n\tLikelihood computations: total %.6g average %.6g seconds\n\n", tot, (ntot ? tot / ntot : 0.0));
+				}
 				POVERALL_TIME(stdout);
 #endif
 				printf("\n");
+
 			}
 
 			if (!disable_output && mb->dir) {
@@ -8294,12 +8194,32 @@ int inla_tp_free(inla_tp *mb)
 	Free(mb->fl);
 
 	GMRFLib_preopt_free(mb->preopt);
+	// when used in a loop, then (currently) the graphs are the same, so we can keep it. no need to reset.
+	// in case its used in a loop, we need to initialize it before use
+	// GMRFLib_remap_reset(); GMRFLib_remap_init_store();
 
 	for (int i = 0; i < mb->nds; i++) {
 		Data_section_tp ds = mb->data_sections[i];
 		Data_tp *d = &(ds.data_observations);
 
 		Free(ds.predictor_invlinkfunc_arg);
+
+		if (i == 0) {
+			Free(ds.lp_scale_in_use);
+			Free(ds.lp_scale_beta);
+			Free(ds.lp_scale_nfixed);
+			Free(ds.lp_scale_nprior);
+		}
+
+		if (ds.fast_eval) {
+			Free(ds.fast_eval->E);
+			Free(ds.fast_eval->S);
+			Free(ds.fast_eval->y);
+			Free(ds.fast_eval->offset);
+			Free(ds.fast_eval->w);
+			Free(ds.fast_eval->nb);
+		}
+
 		Free(d->d);
 		Free(d->y);
 		Free(d->E);
@@ -8343,6 +8263,9 @@ int inla_tp_free(inla_tp *mb)
 	Free(mb->data_sections);
 	Free(mb);
 
+	GMRFLib_dfill(GMRFLib_MAX_THREADS(), 0.0, GMRFLib_likelihood_time);
+	GMRFLib_ifill(GMRFLib_MAX_THREADS(), 0, GMRFLib_likelihood_count);
+
 	return 0;
 }
 
@@ -8365,7 +8288,6 @@ GMRFLib_stiles_setup_tp *inla_stiles_get_setup(void *mbv)
 	if (mb->ai_par->vb_nodes_mean) {
 		// this is for vb correction for the mean. variance correction is different
 		int k = 0;
-
 		for (int i = 0; i < mb->preopt->latent_graph->n; i++) {
 			if (mb->ai_par->vb_nodes_mean[i]) {
 				k++;

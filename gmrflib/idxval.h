@@ -54,6 +54,13 @@ typedef struct {
 	void **ptr;
 } GMRFLib_ptr_tp;
 
+typedef struct {
+	int n;
+	int n_alloc;
+	int *idx;
+	void **ptr;
+} GMRFLib_idxptr_tp;
+
 typedef enum {
 	IDXVAL_UNKNOWN = 0,				       /* do not change */
 	IDXVAL_SERIAL,
@@ -125,6 +132,7 @@ GMRFLib_idx_tp **GMRFLib_idx_ncreate(int n);
 GMRFLib_idx_tp **GMRFLib_idx_ncreate(int n);
 GMRFLib_idx_tp **GMRFLib_idx_ncreate_x(int n, int len);
 GMRFLib_idx_tp *GMRFLib_idx_duplicate(GMRFLib_idx_tp * h);
+GMRFLib_idxptr_tp **GMRFLib_idxptr_ncreate(int n);
 GMRFLib_idxsubmat_cell_tp **GMRFLib_idxsubmat_cell_ncreate(int n);
 GMRFLib_idxsubmat_cell_tp **GMRFLib_idxsubmat_cell_ncreate_x(int n, int len);
 GMRFLib_idxsubmat_vector_tp **GMRFLib_idxsubmat_vector_ncreate(int n);
@@ -160,14 +168,21 @@ int GMRFLib_idx_prune(GMRFLib_idx_tp * hold);
 int GMRFLib_idx_sort(GMRFLib_idx_tp * hold);
 int GMRFLib_idx_split_free(GMRFLib_ptr_tp * ptr);
 int GMRFLib_idx_uniq(GMRFLib_idx_tp * hold);
+int GMRFLib_idxptr_add(GMRFLib_idxptr_tp ** hold, int idx, void *ptr);
+int GMRFLib_idxptr_create(GMRFLib_idxptr_tp ** hold);
+int GMRFLib_idxptr_create_x(GMRFLib_idxptr_tp ** hold, int len);
+int GMRFLib_idxptr_free(GMRFLib_idxptr_tp * hold);
+int GMRFLib_idxptr_nprune(GMRFLib_idxptr_tp ** a, int n);
+int GMRFLib_idxptr_printf(FILE * fp, GMRFLib_idxptr_tp * hold, const char *msg);
+int GMRFLib_idxptr_prune(GMRFLib_idxptr_tp * hold);
 int GMRFLib_idxval_add(GMRFLib_idxval_tp ** hold, int idx, double val);
 int GMRFLib_idxval_addto(GMRFLib_idxval_tp ** hold, int idx, double val);
 int GMRFLib_idxval_create(GMRFLib_idxval_tp ** hold);
 int GMRFLib_idxval_create_x(GMRFLib_idxval_tp ** hold, int len);
 int GMRFLib_idxval_find(int *id, double *val, GMRFLib_idxval_tp * h);
 int GMRFLib_idxval_free(GMRFLib_idxval_tp * hold);
-int GMRFLib_idxval_info_printf(FILE * fp, GMRFLib_idxval_tp * hold, const char *msg);
 int GMRFLib_idxval_ge_match(const GMRFLib_idxval_tp * RESTRICT v, const GMRFLib_idx_bitmap_tp * RESTRICT bm, const int nmatches);
+int GMRFLib_idxval_info_printf(FILE * fp, GMRFLib_idxval_tp * hold, const char *msg);
 int GMRFLib_idxval_nmatch(const GMRFLib_idxval_tp * RESTRICT v, const GMRFLib_idx_bitmap_tp * RESTRICT bm);
 int GMRFLib_idxval_nprune(GMRFLib_idxval_tp ** a, int n, int nt);
 int GMRFLib_idxval_nsort(GMRFLib_idxval_tp ** hold, int n, int nt);
@@ -197,6 +212,22 @@ int GMRFLib_val_printf(FILE * fp, GMRFLib_val_tp * hold, const char *msg);
 int GMRFLib_val_prune(GMRFLib_val_tp * hold);
 void GMRFLib_idx_bitmap_free(GMRFLib_idx_bitmap_tp * bm);
 void GMRFLib_idx_remove_duplicates(GMRFLib_idx_tp * h);
+
+// Work in progress (maybe)
+#       define GMRFLib_BLOCK_SIZE 1024
+typedef struct {
+	int block_size;
+	int n;
+	int nb;
+	int *nnb;
+	double **block;
+} GMRFLib_block_tp;
+
+GMRFLib_block_tp *GMRFLib_block_create(int n);
+GMRFLib_block_tp *GMRFLib_block_from_vec(int n, double *x);
+void GMRFLib_block_free(GMRFLib_block_tp * b);
+void GMRFLib_block_to_vec(GMRFLib_block_tp * b, double *x);
+void GMRFLib_block_test();
 
 __END_DECLS
 #endif

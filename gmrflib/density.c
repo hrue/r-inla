@@ -684,7 +684,6 @@ int GMRFLib_init_density(GMRFLib_density_tp *density, int lookup_tables)
 
 		// shrink before creating the spline
 		int k = 0;
-
 #pragma omp simd linear(k: 1)
 		for (int i = 0; i < npm; i += GMRFLib_INT_NUM_INTERPOL) {
 			xpm[k] = xpm[i];
@@ -693,7 +692,8 @@ int GMRFLib_init_density(GMRFLib_density_tp *density, int lookup_tables)
 		}
 		npm = k;
 		density->Pinv = GMRFLib_spline_create_x(pm, xpm, npm, GMRFLib_INTPOL_TRANS_Pinv, GMRFLib_INTPOL_CACHE_NONE, 1);
-		density->P = NULL;
+		density->P =
+		    (GMRFLib_save_memory ? NULL : GMRFLib_spline_create_x(xpm, pm, npm, GMRFLib_INTPOL_TRANS_P, GMRFLib_INTPOL_CACHE_NONE, 1));
 	}
 
 	Calloc_free();
@@ -964,59 +964,36 @@ int GMRFLib_density_P(double *px, double x, GMRFLib_density_tp *density)
 	 * 
 	 * NOTE that 'x' is in standarized scale. 
 	 */
-	double result = 0.0;
-
 	GMRFLib_ENTER_FUNCTION;
 
-	/*
-	 * if the density is Gaussian, then its easy 
-	 */
+	double result = 0.0;
 	if (density->type == GMRFLib_DENSITY_TYPE_GAUSSIAN) {
+		// if the density is Gaussian, then its easy 
 		result = GMRFLib_cdfnorm((x - density->mean) / density->stdev);
 	} else {
 		if (density->P) {
 			result = GMRFLib_spline_eval(x, density->P);
 		} else {
-#define PROB2INTERN(p_) log((p_)/(1.0-(p_)))
-#define INTERN2PROB(x_) (1.0/(1.0 + exp(-(x_))))
-
 			Assert(density->Pinv);
-			double uu = (x - density->mean) / density->stdev;
-			double pp = GMRFLib_cdfnorm(uu), p = pp;
-			const int verbose = 0;
 
-			if (verbose) {
-				printf("INIT uu %f p %f\n", uu, p);
-			}
+#define PROB2INTERN(p_) log((p_)/(1.0-(p_)))
+#define INTERN2PROB(u_) (1.0/(1.0 + exp(-(u_))))
+			double p = GMRFLib_cdfnorm((x - density->mean) / density->stdev);
+			double u = PROB2INTERN(p);
 
-			if (pp > 0.0 && pp < 1.0) {
-				double p_int = PROB2INTERN(pp);
-				double p_int_new;
-				double p_new;
-				double eps = 1.0E-4;
-				int iter_max = 5;
-				int done = 0;
-
-				for (int iter = 0; iter < iter_max && !done; iter++) {
-					double u = 0.0;
-
-					GMRFLib_density_Pinv(&u, p, density);
-					double deriv = GMRFLib_spline_eval_deriv(p, density->Pinv);
-					double expmu = exp(-u);
-
-					p_int_new = p_int - (u - uu) / deriv / (expmu + 2.0 + 1.0 / expmu);
-
-					done = (ABS(p_int_new - p_int) < eps);
-					p_new = INTERN2PROB(p_int_new);
-					if (verbose) {
-						printf("iter %d uu %.12f u %.12f p %.12f p_new %.12f ERR %.12f\n", iter, uu, u, p, p_new,
-						       ABS(p_int_new - p_int));
-					}
-					p_int = p_int_new;
-					p = p_new;
+			if (p > 0.0 && p < 1.0) {
+				const int iter_max = 15;
+				for (int iter = 0, done = 0; iter < iter_max && !done; iter++) {
+					p = INTERN2PROB(u);
+					double z, ld;
+					GMRFLib_density_Pinv(&z, p, density);
+					GMRFLib_evaluate_logdensity(&ld, z, density);
+					double u_new = u - exp(u + ld) * (z - x) / SQR(p);
+					done = (ABS(u_new - u) < FLT_EPSILON);
+					u = u_new;
 				}
 			}
-			result = p;
+			result = INTERN2PROB(u);
 #undef PROB2INTERN
 #undef INTERN2PROB
 		}
