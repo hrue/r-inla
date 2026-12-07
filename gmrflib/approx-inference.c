@@ -729,7 +729,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 	GMRFLib_ENTER_FUNCTION;
 
 	if (optpar && optpar->fp)
-		fprintf(optpar->fp, "\n[%1d] Computing GMRF approximation\n------------------------------\n", tnum);
+		fprintf(optpar->fp, "\n[%1d] Computing GMRF approximation\n------------------------------\n",tnum);
 	int iter, itmax = optpar->max_iter;
 
 	/*
@@ -849,8 +849,8 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		tref += GMRFLib_timer();
 		GMRFLib_adapt_nt_update(tag, tnum, level, tref);
 
-		GMRFLib_likelihood_time[thread_id] += tref;
-		GMRFLib_likelihood_count[thread_id]++;
+		GMRFLib_likelihood_time[tnum] += tref;
+		GMRFLib_likelihood_count[tnum]++;
 
 #undef CODE_BLOCK_WORK_TP_FREE
 #undef CODE_BLOCK
