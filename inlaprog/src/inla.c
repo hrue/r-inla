@@ -6344,6 +6344,7 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 	G_norm_const = Calloc(preopt->Npred, double);
 	G_norm_const_v = Calloc(preopt->Npred, void *);
 
+#pragma omp simd
 	for (i = 0; i < preopt->Npred; i++) {
 		G_norm_const[i] = NAN;
 		G_norm_const_compute[i] = 1;
@@ -6357,6 +6358,9 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			for (i = 0; i < preopt->Npred; i++) {
 				if (mb->d[i]) {
 					eta_pseudo[i] = inla_compute_initial_value(i, mb->loglikelihood[i], x, (void *) mb->loglikelihood_arg[i]);
+					if (!isfinite(eta_pseudo[i])) {
+						eta_pseudo[i] = mb->offset[i];
+					}
 				}
 			}
 		} else {
@@ -6390,7 +6394,6 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 
 		for (int iter = 0; iter <= iter_max; iter++) {
 			double norm = 0.0, sum1 = 0.0, sum2 = 0.0, gamma;
-
 			GMRFLib_preopt_predictor(eta, x, preopt, GMRFLib_openmp->max_threads_outer);
 			GMRFLib_daxpbyz(preopt->Npred, 1.0, eta_pseudo, -1.0, eta, e);
 			norm = sqrt(GMRFLib_dssqr(preopt->Npred, e) / preopt->Npred);
@@ -6407,12 +6410,13 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			if (mb->verbose) {
 				if (iter == 0)
 					printf("\nCompute initial values...\n");
-				printf("\tIter[%1d] RMS(err) = %.3f, update with step-size = %.3f\n", iter, norm / norm_initial, gamma);
+				printf("\tIter[%1d] RMS(err) = %.3f, update with step-size = %.3f\n", iter,
+				       norm / DMAX(FLT_EPSILON, norm_initial), gamma);
 			}
 
 			GMRFLib_daxpy(preopt->n, gamma, d, x);
 			if (iter > 0) {
-				if ((norm_initial - norm) / norm_initial < 0.05)
+				if ((norm_initial - norm) / DMAX(FLT_EPSILON, norm_initial) < 0.05)
 					break;
 			}
 			norm_initial = norm;

@@ -32,10 +32,8 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	int N = 0, *idx_map_f = NULL, *idx_map_beta = NULL, offset, nrow = 0, ncol = 0;
 	int debug = GMRFLib_DEBUG_IF_TRUE();
-
 	const int debug_detailed = 0;
 	const int do_prune = 1;
-
 	double tref = GMRFLib_timer();
 	double **ww = NULL;
 	GMRFLib_constr_tp *fc = NULL;
@@ -50,7 +48,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	GMRFLib_matrix_tp *pA = NULL;
 
 	ww = Calloc(nf, double *);
-
 	for (int i = 0; i < nf; i++) {
 		ww[i] = Calloc(npred, double);
 
@@ -87,7 +84,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	offset = 0;
 	if (nf) {
 		idx_map_f = Calloc(nf + 1, int);
-
 		for (int i = 0; i < nf; i++) {
 			idx_map_f[i] = offset;
 			offset += f_graph[i]->n;
@@ -96,7 +92,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	}
 	if (nbeta) {
 		idx_map_beta = Calloc(nbeta + 1, int);
-
 		for (int i = 0; i < nbeta; i++) {
 			idx_map_beta[i] = offset;
 			offset++;
@@ -113,9 +108,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	 * will be overrided and this is how it should be.
 	 */
 	GMRFLib_ged_tp *ged = NULL;
-
 	GMRFLib_ged_init2(&ged, N);
-
 	if (nf) {
 		for (int j = 0; j < nf; j++) {
 			GMRFLib_ged_insert_graph(ged, f_graph[j], idx_map_f[j]);
@@ -149,13 +142,11 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	 * build the constraint, if any. 
 	 */
 	int nconstr = 0;
-
 	if (nf && f_sumzero) {
 		for (int k = 0; k < nf; k++) {
 			nconstr += (f_sumzero[k] ? 1 : 0);
 		}
 	}
-
 	if (nf && f_constr) {
 		for (int k = 0; k < nf; k++) {
 			fc = f_constr[k];
@@ -166,23 +157,18 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	}
 
 	int ngc = 0;
-
 	if (global_constr) {
 		ngc = global_constr[1]->nrow;
 		nconstr += ngc;
 	}
-
 	if (nconstr) {
 		int constr_no = 0;
 		int nn = (*preopt)->latent_graph->n;
 		GMRFLib_constr_tp *constr = NULL;
-
 		GMRFLib_make_empty_constr(&constr);
 		constr->a_matrix = Calloc(nn * nconstr, double);
 		constr->e_vector = Calloc(nconstr, double);
-
 		constr->nc = nconstr;
-
 		if (nf && f_sumzero) {
 			for (int k = 0; k < nf; k++) {
 				if (f_sumzero[k]) {
@@ -261,8 +247,8 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	SHOW_TIME("whattype");
 
-	int num_threads = IMAX(GMRFLib_openmp->max_threads_inner, GMRFLib_openmp->max_threads_outer);
-	int num_threads_max = (npred >= 1E5 ? GMRFLib_ADAPTIVE_NUM_THREADS() : num_threads);
+	int num_threads = GMRFLib_MAX_THREADS(); // IMAX(GMRFLib_openmp->max_threads_inner, GMRFLib_openmp->max_threads_outer);
+	int num_threads_max = num_threads; // (npred >= 1E5 ? GMRFLib_ADAPTIVE_NUM_THREADS() : num_threads);
 
 	// build up structure for the likelihood part
 
@@ -284,18 +270,15 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		GMRFLib_idxval_tp *iv = ivs[tnum];
 		double val = 0.0;
 		int idx = 0;
-
 		for (int jj = 0; jj < nf; jj++) {
 			int have_Alocal = ((f_Alocal != NULL) && (f_Alocal[jj] != NULL) && LEGAL(i, f_Alocal[jj]->nrow));
 			int nn = f_graph[jj]->n;
 			int off = idx_map_f[jj];
-
 			val = ww[jj][i];
 			if (c[jj][i] >= 0 && ISNONZERO(val)) {
 				idx = c[jj][i] + off;
 				GMRFLib_idxval_add(&(A_idxval[i]), idx, val);
 			}
-
 			if (have_Alocal) {
 				if (iv) {
 					iv->n = 0;
@@ -306,7 +289,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 						LOG_ERROR("Illegal index in Alocal: idx.f = %1d idx = %1d n = %1d", jj, iv->idx[iv->n - 1], nn);
 						Assert(LEGAL(iv->idx[iv->n - 1], nn));
 					}
-
 					for (int ii = 0; ii < iv->n; ii++) {
 						val = iv->val[ii];
 						if (ISNONZERO(val)) {
@@ -345,23 +327,19 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	At_idxval = GMRFLib_idxval_ncreate_x(N, nf + nbeta, num_threads);
 	{
 		int lim[num_threads + 1];
-
 		lim[0] = 0;
 		for (int k = 1; k < num_threads + 1; k++) {
 			lim[k] = (N * k) / num_threads;
 		}
-#pragma omp parallel for num_threads(num_threads)
+#pragma omp parallel for num_threads(num_threads) schedule(static)
 		for (int kk = 0; kk < num_threads; kk++) {
 			int cut_low = lim[kk];
 			int cut_high = lim[kk + 1];
-
 			for (int i = 0; i < npred; i++) {
 				GMRFLib_idxval_tp *eelm = A_idxval[i];
-
 				if (eelm->n > 0 && (!(eelm->idx[eelm->n - 1] < cut_low || cut_high <= eelm->idx[0]))) {
 					for (int k = 0; k < A_idxval[i]->n; k++) {
 						int e = eelm->idx[k];
-
 						if (cut_low <= e && e < cut_high) {
 							GMRFLib_idxval_add(&(At_idxval[e]), i, eelm->val[k]);
 						}
@@ -402,6 +380,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		nrow = pA->nrow;
 		ncol = pA->ncol;
 		Assert(ncol == npred);
+
 		SHOW_TIME("read pA");
 
 		// this is need to compute the linear predictor later
@@ -409,7 +388,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		for (int k = 0; k < pA->elems; k++) {
 			int i = pA->i[k];
 			int j = pA->j[k];
-
 			GMRFLib_idxval_add(&(pA_idxval[i]), j, pA->values[k]);
 		}
 		GMRFLib_idxval_prepare(pA_idxval, nrow, num_threads);
@@ -429,7 +407,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		for (int i = 0; i < nrow; i++) {
 			int thread = omp_get_thread_num();
 			GMRFLib_idxval_tp *row_idxval = row_idxval_hold[thread];
-
 			if (row_idxval) {
 				// we do not free it, we can just pretend its empty and use it again
 				row_idxval->n = 0;
@@ -440,20 +417,15 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 			// last argument = 0, as we do not need to sort it
 			GMRFLib_matrix_get_row_idxval(&row_idxval, i, pA, 0);
-
 			// total length
 			int m = 0;
-
 			for (int jj = 0; jj < row_idxval->n; jj++) {
 				int j = row_idxval->idx[jj];
-
 				m += A_idxval[j]->n;
 			}
 			GMRFLib_idx_create_x(&(pAA_pattern[i]), m);
-
 			for (int jj = 0; jj < row_idxval->n; jj++) {
 				int j = row_idxval->idx[jj];
-
 				// use the _nadd to append a whole vector
 				GMRFLib_idx_nadd(&(pAA_pattern[i]), A_idxval[j]->n, A_idxval[j]->idx);
 				// instead of this old code
@@ -470,17 +442,16 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			}
 		}
 		Free(row_idxval_hold);
+
 		SHOW_TIME("pAA_pattern");
 
 		if (debug_detailed) {
 			char *crow = Calloc(N + 1, char);
-
 			crow[N] = '\0';
 			for (int i = 0; i < nrow; i++) {
 				Memset(crow, ' ', N * sizeof(char));
 				for (int k = 0; k < pAA_pattern[i]->n; k++) {
 					int j = pAA_pattern[i]->idx[k];
-
 					// printf("Add crow i j %d %d\n", i, j);
 					crow[j] = '.';
 				}
@@ -494,7 +465,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 #pragma omp parallel for num_threads(num_threads_max)
 		for (int i = 0; i < nrow; i++) {
 			int *idx = pAA_pattern[i]->idx;
-
 			for (int k = 0; k < pAA_pattern[i]->n; k++) {
 				GMRFLib_idxval_add(&(pAA_idxval[i]), idx[k], 0.0);
 			}
@@ -521,18 +491,15 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 				int At_n = At_idxval[j]->n;
 				int irow = 0;
 				int iAt = 0;
-
 				while (irow < row_n && iAt < At_n) {
 					int k = row_elm->idx[irow];
 					int kk = At_elm->idx[iAt];
-
 					if (k < kk) {
 						irow++;
 						for (int s = 0; s < nsteps; s++) {
 							step = steps[s];
 							if (step < row_n) {
 								int ia = irow + step;
-
 								while (ia < row_n && row_elm->idx[ia] < kk)
 									ia += step;
 								irow = ia - step;
@@ -544,7 +511,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 							step = steps[s];
 							if (step < At_n) {
 								int ia = iAt + step;
-
 								while (ia < At_n && At_elm->idx[ia] < k)
 									ia += step;
 								iAt = ia - step;
@@ -631,61 +597,73 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		gen_At = At_idxval;
 		gen_len_At = (*preopt)->n;
 	}
-
 	SHOW_TIME("admin-1");
 
-	GMRFLib_graph_tp *g = NULL;
-
-	ged = NULL;
-	GMRFLib_ged_init2(&ged, N);
-#pragma omp parallel for num_threads(num_threads)
+	int *len = Malloc(N, int);
+	GMRFLib_ifill(N, 1, len);
+#pragma omp parallel for num_threads(num_threads) schedule(static)
 	for (int i = 0; i < gen_len_At; i++) {
 		for (int kk = 0; kk < gen_At[i]->n; kk++) {
 			int k = gen_At[i]->idx[kk];
-
 			for (int jj = 0; jj < gen_A[k]->n; jj++) {
 				int j = gen_A[k]->idx[jj];
-
 				if (j > i) {
-					GMRFLib_ged_add(ged, i, j);
+					len[i]++;
 				}
 			}
 		}
 	}
-	SHOW_TIME("like graph-1");
+	ged = NULL;
+	SHOW_TIME("like graph - part 1");
 
+	GMRFLib_ged_init3(&ged, N, len, num_threads);
+	SHOW_TIME("like graph - part 2");
+
+#pragma omp parallel for num_threads(num_threads) schedule(static)
+	for (int i = 0; i < gen_len_At; i++) {
+		for (int kk = 0; kk < gen_At[i]->n; kk++) {
+			int k = gen_At[i]->idx[kk];
+			for (int jj = 0; jj < gen_A[k]->n; jj++) {
+				int j = gen_A[k]->idx[jj];
+				if (j > i) {
+					GMRFLib_ged_add3(ged, i, j);
+				}
+			}
+		}
+	}
+	Free(len);
+	SHOW_TIME("like graph - part 3");
+
+	GMRFLib_graph_tp *g = NULL;
 	GMRFLib_ged_build(&g, ged);
 	GMRFLib_ged_free(ged);
 	Assert(g->n == gen_len_At);
 
-	SHOW_TIME("like graph-2");
+	SHOW_TIME("like graph - part 4");
 
 	AtA_idxval = Malloc(gen_len_At, GMRFLib_idxval_tp **);
-#pragma omp parallel for num_threads(num_threads)
+#pragma omp parallel for num_threads(num_threads) 
 	for (int i = 0; i < g->n; i++) {
 		AtA_idxval[i] = GMRFLib_idxval_ncreate(1 + g->lnnbs[i]);
 	}
 
-#pragma omp parallel for num_threads(num_threads_max)
+	SHOW_TIME("AtA_idxval - alloc");
+
+#pragma omp parallel for num_threads(num_threads_max) schedule(dynamic)
 	for (int i = 0; i < gen_len_At; i++) {
 		unsigned int m = g->lnnbs[i];
 		int *arr = g->lnbs[i];
-
 		for (int kk = 0; kk < gen_At[i]->n; kk++) {
 			int k = gen_At[i]->idx[kk];
-
 			for (int jj = 0; jj < gen_A[k]->n; jj++) {
 				int j = gen_A[k]->idx[jj];
-
 				if (j >= i) {
 					int index = 0;
-
 					if (i != j) {
 						index = 1 + GMRFLib_iwhich_sorted(j, arr, m);
 						Assert(index > 0);
 					}
 					double value = gen_At[i]->val[kk] * gen_A[k]->val[jj];
-
 					GMRFLib_idxval_add(&(AtA_idxval[i][index]), k, value);
 				}
 			}
@@ -696,7 +674,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		}
 	}
 
-	SHOW_TIME("AtA_idxval");
+	SHOW_TIME("AtA_idxval - build");
 
 	if (debug_detailed) {
 		FIXME("AtA");
@@ -744,22 +722,19 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	(*preopt)->nbeta = nbeta;
 
 	GMRFLib_graph_tp *g_arr[2];
-
 	g_arr[0] = (*preopt)->latent_graph;
 	g_arr[1] = (*preopt)->like_graph;
 
 	SHOW_TIME("admin-2");
 
-	GMRFLib_graph_union(&((*preopt)->preopt_graph), g_arr, 2);
+	GMRFLib_graph_union(&((*preopt)->preopt_graph), g_arr, 2, IMIN(2, GMRFLib_MAX_THREADS()));
 
 	SHOW_TIME("graph-union");
 
 	if (getenv("INLA_INTERNAL_DUMP_GRAPH")) {
 		char *filename = NULL;
-
 		GMRFLib_sprintf(&filename, "./inla_graph_XXXXXX");
 		int fd = mkstemp(filename);
-
 		close(fd);
 		GMRFLib_graph_write(filename, (*preopt)->preopt_graph);
 		LOG_INFO("write graph to file [%s]", filename);
@@ -776,16 +751,13 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 #pragma omp parallel for num_threads(num_threads)
 	for (int i = 0; i < (*preopt)->preopt_graph->n; i++) {
 		int lnnbs = (*preopt)->preopt_graph->lnnbs[i];
-
 		if (lnnbs) {
 			int store_len = lnnbs;
 			char *store = Calloc(2 * store_len, char);
-
 			(*preopt)->preopt_graph_latent_is_nb[i] = store;
 			(*preopt)->preopt_graph_like_is_nb[i] = store + store_len;
 			for (int k = 0; k < lnnbs; k++) {
 				int j = (*preopt)->preopt_graph->lnbs[i][k];
-
 				if (GMRFLib_graph_is_nb(i, j, (*preopt)->latent_graph)) {
 					(*preopt)->preopt_graph_latent_is_nb[i][k] = 1;
 				}
@@ -805,7 +777,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	SHOW_TIME("admin-3");
 #undef  SHOW_TIME
-
 	GMRFLib_LEAVE_FUNCTION;
 
 	return GMRFLib_SUCCESS;
@@ -1243,20 +1214,17 @@ int GMRFLib_preopt_predictor_core(double *predictor, double *latent, GMRFLib_pre
 #pragma omp for nowait
 				for (int i = 0; i < preopt->npred; i++) {
 					GMRFLib_idxval_tp *elm = preopt->A_idxval[i];
-
 					pred_offset[i] = GMRFLib_sparse_ddot_(elm, latent);
 				}
 #pragma omp for
 				for (int i = 0; i < preopt->mpred; i++) {
 					GMRFLib_idxval_tp *elm = preopt->pAA_idxval[i];
-
 					pred[i] = GMRFLib_sparse_ddot_(elm, latent);
 				}
 			}
 		} else {
 			// one loop
 			double *pred_offset = pred + offset;
-
 			// pred_offset[i] = GMRFLib_dot_product(elm, latent); 
 #define CODE_BLOCK							\
 			for (int i = 0; i < preopt->npred; i++) {	\

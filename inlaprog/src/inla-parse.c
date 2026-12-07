@@ -11586,8 +11586,8 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 				Free(ctmp);
 				Free(filename);
 			}
-			GMRFLib_graph_union(&(arg->graph), arg->g, arg->m);
-			GMRFLib_graph_union(&(arg_orig->graph), arg_orig->g, arg_orig->m);
+			GMRFLib_graph_union(&(arg->graph), arg->g, arg->m, IMIN(arg->m, GMRFLib_MAX_THREADS()));
+			GMRFLib_graph_union(&(arg_orig->graph), arg_orig->g, arg_orig->m, IMIN(arg->m, GMRFLib_MAX_THREADS()));
 
 			mb->f_graph[mb->nf] = arg->graph;
 			mb->f_graph_orig[mb->nf] = arg_orig->graph;
@@ -17381,7 +17381,7 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 
 		gs[0] = graph_A;
 		gs[1] = graph_B;
-		GMRFLib_graph_union(&graph_AB, gs, 2);
+		GMRFLib_graph_union(&graph_AB, gs, 2, IMIN(2, GMRFLib_MAX_THREADS()));
 
 		arg = Calloc(1, inla_z_arg_tp);
 		arg->n = zn;
@@ -17430,7 +17430,7 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 		gs[1] = graph_A2;
 		gs[2] = graph_B;
 		gs[3] = graph_C;
-		GMRFLib_graph_union(&graph_slm, gs, 4);
+		GMRFLib_graph_union(&graph_slm, gs, 4, IMIN(4, GMRFLib_MAX_THREADS()));
 
 		arg = Calloc(1, inla_slm_arg_tp);
 		arg->rho_min = slm_rho_min;

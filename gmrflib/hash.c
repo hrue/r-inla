@@ -635,6 +635,7 @@ mapkit_error map_ii_reallocate(map_ii *spm, mapkit_size_t newsize)
 	/*
 	 * Initialize all entries to "free" 
 	 */
+#pragma omp simd
 	for (iindex = 0; iindex < newsize; iindex++)
 		newcontents[iindex].state = MAPKIT_FREESLOT;
 

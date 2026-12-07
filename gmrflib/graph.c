@@ -1970,7 +1970,8 @@ int GMRFLib_graph_nfold(GMRFLib_graph_tp **ng, GMRFLib_graph_tp *og, int nfold)
 	return GMRFLib_SUCCESS;
 }
 
-int GMRFLib_graph_union(GMRFLib_graph_tp **union_graph, GMRFLib_graph_tp **graph_array, int n_graphs)
+int GMRFLib_graph_union(GMRFLib_graph_tp **union_graph, GMRFLib_graph_tp **graph_array, int n_graphs,
+			int num_threads)
 {
 	GMRFLib_ged_tp *ged = NULL;
 
@@ -1979,14 +1980,17 @@ int GMRFLib_graph_union(GMRFLib_graph_tp **union_graph, GMRFLib_graph_tp **graph
 	// this will setup the dimension right, less 'realloc'
 	int m = 0;
 
+	// we know the graphs are not overlapping, and we set the maximum so we can do this operation in parallel
 	for (int i = 0; i < n_graphs; i++) {
 		m = IMAX(m, graph_array[i]->n);
 	}
 	GMRFLib_ged_add(ged, m - 1, m - 1);
-
+	int nt = IMAX(1, num_threads);
+#pragma omp parallel for num_threads(nt) if(nt > 1)
 	for (int i = 0; i < n_graphs; i++) {
 		GMRFLib_ged_insert_graph(ged, graph_array[i], 0);
 	}
+
 	GMRFLib_ged_build(union_graph, ged);
 	GMRFLib_ged_free(ged);
 
