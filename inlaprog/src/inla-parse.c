@@ -799,7 +799,6 @@ int inla_parse_data(inla_tp *mb, dictionary *ini, int sec)
 	mb->data_sections = Realloc(mb->data_sections, mb->nds, Data_section_tp);
 	ds = &(mb->data_sections[mb->nds - 1]);		       /* shorthand */
 	Memset(ds, 0, sizeof(Data_section_tp));
-
 	if (mb->verbose) {
 		printf("\tinla_parse_data [section %1d]...\n", mb->nds);
 	}
@@ -20107,7 +20106,6 @@ int inla_parse_numa(inla_tp *mb, dictionary *ini, int sec)
 	}
 
 	int enable = iniparser_getint(ini, inla_string_join(secname, "ENABLE"), 0);
-
 	if (mb->verbose) {
 		printf("\t\tenable[%1d]\n", enable);
 	}

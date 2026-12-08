@@ -777,6 +777,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	if (ds->data_id == L_GAUSSIAN || ds->data_id == L_STDGAUSSIAN) {
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
+		Assert(nnuma > 0);
 		inla_llik_data_gaussian_tp **g = Calloc(nnuma, inla_llik_data_gaussian_tp *);
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			g[knuma] = (inla_llik_data_gaussian_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_gaussian_tp), knuma);
