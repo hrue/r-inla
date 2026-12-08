@@ -729,7 +729,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 	GMRFLib_ENTER_FUNCTION;
 
 	if (optpar && optpar->fp)
-		fprintf(optpar->fp, "\n[%1d] Computing GMRF approximation\n------------------------------\n",tnum);
+		fprintf(optpar->fp, "\n[%1d] Computing GMRF approximation\n------------------------------\n", tnum);
 	int iter, itmax = optpar->max_iter;
 
 	/*

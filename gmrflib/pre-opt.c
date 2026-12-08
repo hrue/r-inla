@@ -247,8 +247,8 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	SHOW_TIME("whattype");
 
-	int num_threads = GMRFLib_MAX_THREADS(); // IMAX(GMRFLib_openmp->max_threads_inner, GMRFLib_openmp->max_threads_outer);
-	int num_threads_max = num_threads; // (npred >= 1E5 ? GMRFLib_ADAPTIVE_NUM_THREADS() : num_threads);
+	int num_threads = GMRFLib_MAX_THREADS();	       // IMAX(GMRFLib_openmp->max_threads_inner, GMRFLib_openmp->max_threads_outer);
+	int num_threads_max = num_threads;		       // (npred >= 1E5 ? GMRFLib_ADAPTIVE_NUM_THREADS() : num_threads);
 
 	// build up structure for the likelihood part
 
@@ -642,7 +642,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	SHOW_TIME("like graph - part 4");
 
 	AtA_idxval = Malloc(gen_len_At, GMRFLib_idxval_tp **);
-#pragma omp parallel for num_threads(num_threads) 
+#pragma omp parallel for num_threads(num_threads)
 	for (int i = 0; i < g->n; i++) {
 		AtA_idxval[i] = GMRFLib_idxval_ncreate(1 + g->lnnbs[i]);
 	}

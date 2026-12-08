@@ -1970,8 +1970,7 @@ int GMRFLib_graph_nfold(GMRFLib_graph_tp **ng, GMRFLib_graph_tp *og, int nfold)
 	return GMRFLib_SUCCESS;
 }
 
-int GMRFLib_graph_union(GMRFLib_graph_tp **union_graph, GMRFLib_graph_tp **graph_array, int n_graphs,
-			int num_threads)
+int GMRFLib_graph_union(GMRFLib_graph_tp **union_graph, GMRFLib_graph_tp **graph_array, int n_graphs, int num_threads)
 {
 	GMRFLib_ged_tp *ged = NULL;
 

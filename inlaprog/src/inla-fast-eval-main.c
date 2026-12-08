@@ -1,9 +1,11 @@
 GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *arg, double *RESTRICT(x),
 					double *RESTRICT(aa), double *RESTRICT(bb), double *RESTRICT(cc))
 {
+	GMRFLib_ENTER_FUNCTION;
 	inla_tp *a = (inla_tp *) arg;
 	int do_parallel[IMAX(1, a->ds_fast_eval->n)];
 	int some_do_parallel = 0;
+	int timing = GMRFLib_DEBUG_IF_TRUE();
 	GMRFLib_ifill(IMAX(1, a->ds_fast_eval->n), 0, do_parallel);
 
 	for (int k = 0; k < a->ds_fast_eval->n; k++) {
@@ -32,20 +34,36 @@ GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *arg, double
 			}
 		}
 
-#if 0
-		for(int i = 0; i < m; i++) {
-			printf("nt_overall=%1d i = %d nt = %d\n", nt_overall, i, ntt[i]);
-		}
-		exit(0);
-#endif
-		
+		if (timing) {
+			// same code as below, but with timing
+			double tref[m];
+			double tref_all = -GMRFLib_timer();
 #pragma omp parallel for num_threads(nt_overall) schedule(static)
-		for (int k = 0; k < m; k++) {
-			Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
-			ds->fast_eval->func(thread_id, ntt[k], (void *) ds, x, aa, bb, cc);
+			for (int k = 0; k < m; k++) {
+				tref[k] -= GMRFLib_timer();
+				Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
+				ds->fast_eval->func(thread_id, ntt[k], (void *) ds, x, aa, bb, cc);
+				tref[k] += GMRFLib_timer();
+			}
+			tref_all += GMRFLib_timer();
+#pragma omp critical (Name_bac8f6c3473d5a775d77b2894e30b8e5c1909974)
+			{
+				printf("\t[%1d]%s: overall %.4g ms\n", omp_get_thread_num(), __GMRFLib_FuncName, tref_all * 1.0E3);
+				for (int k = 0; k < m; k++) {
+					Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
+					printf("\t\t%s: section[%1d][%s] %.4g ms\n", __GMRFLib_FuncName, k, ds->data_likelihood, tref[k] * 1.0E03);
+				}
+			}
+		} else {
+#pragma omp parallel for num_threads(nt_overall) schedule(static)
+			for (int k = 0; k < m; k++) {
+				Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
+				ds->fast_eval->func(thread_id, ntt[k], (void *) ds, x, aa, bb, cc);
+			}
 		}
 	}
-	
+
+	GMRFLib_LEAVE_FUNCTION;
 	// return the ptr to whatever is left
 	return (a->d_idx_regular);
 }
@@ -54,4 +72,3 @@ GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *arg, double
 #include "inla-fast-eval-likelihood-opt.c"
 // this is more readable, still pretty good
 //#include "inla-fast-eval-likelihood.c"
-

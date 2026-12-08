@@ -22,7 +22,6 @@ void GMRFLib_ged_add3(GMRFLib_ged_tp *ged, int node, int nnode)
 	map_ii_set(&(ged->Q[node]), nnode, 1);
 }
 
-
 int GMRFLib_ged_init2(GMRFLib_ged_tp **ged, int n)
 {
 	*ged = Calloc(1, GMRFLib_ged_tp);
@@ -95,7 +94,7 @@ int GMRFLib_ged_insert_graph2(GMRFLib_ged_tp *ged, GMRFLib_graph_tp *graph, int 
 		// note that parallel loop only work in _ged_add(..,i,j) and i <= j
 		GMRFLib_ged_add(ged, graph->n - 1 + at_i_node, graph->n - 1 + at_j_node);
 
-//		int nt = GMRFLib_openmp->max_threads_inner;
+//              int nt = GMRFLib_openmp->max_threads_inner;
 //#pragma omp parallel for num_threads(nt)
 		for (int i = 0; i < graph->n; i++) {
 			int ii = i + at_i_node;
