@@ -965,7 +965,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				int idx = d_idx_ptr->idx[i];		\
 				GMRFLib_2order_approx(thread_id, 0,	\
 						      &(aa[idx]), &(bb[idx]), &(cc[idx]), NULL, d[idx], linear_predictor[idx], idx, mode, loglFunc, \
-						      loglFunc_arg, &optpar->step_len, &optpar->stencil) NULL); \
+						      loglFunc_arg, &optpar->step_len, &optpar->stencil, NULL); \
 			}
 
 			// reuse and further update 'nt_opt' with the same 'tag' as above (instead of creating a new one)
