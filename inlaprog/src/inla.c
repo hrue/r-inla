@@ -8152,7 +8152,8 @@ int main(int argc, char **argv)
 			if (disable_output && mb) {
 				inla_remove_dir(mb->dir);
 			}
-			inla_tp_free(mb);
+			if (k + 1 < nm)
+				inla_tp_free(mb);
 			mb = NULL;
 		}
 	}

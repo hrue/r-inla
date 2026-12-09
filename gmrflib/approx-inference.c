@@ -954,23 +954,39 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				linear_predictor = mode;
 			}
 
+			// reuse the same tag
+			nt_opt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
+			tref = -GMRFLib_timer();
+
 #define CODE_BLOCK							\
-			for (int i = 0; i < d_idx_ptr->n; i++) {		\
+			for (int i = 0; i < d_idx_ptr->n; i++) {	\
 				CODE_BLOCK_INIT();			\
 				int idx = d_idx_ptr->idx[i], three = 3;	\
-				double bloc, cloc;			\
 				GMRFLib_2order_approx(thread_id, 0,	\
-						      &(aa[idx]), &bloc, &cloc, NULL, d[idx], linear_predictor[idx], idx, mode, loglFunc, \
+						      &(aa[idx]), &(bb[idx]), &(cc[idx]), NULL, d[idx], linear_predictor[idx], idx, mode, loglFunc, \
 						      loglFunc_arg, &(optpar->step_len), &three, NULL); \
 			}
 
-			double treff = -GMRFLib_timer();
-			RUN_CODE_BLOCK(nt_opt, 0, 0);
-			treff += GMRFLib_timer();
-
-			GMRFLib_likelihood_time[thread_id] += treff;
-			GMRFLib_likelihood_count[thread_id]++;
+			if (GMRFLib_opt_loglike) {
+				// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
+				// traditional one-by-one approach
+				GMRFLib_idx_tp *d_idx_regular =
+				    loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
+				if (d_idx_regular && d_idx_regular->n > 0) {
+					d_idx_ptr = d_idx_regular;
+					RUN_CODE_BLOCK(nt_opt, 0, 0);
+					d_idx_ptr = d_idx;
+				}
+			} else {
+				RUN_CODE_BLOCK(nt_opt, 0, 0);
 #undef CODE_BLOCK
+			}
+
+			tref += GMRFLib_timer();
+			GMRFLib_adapt_nt_update(tag, tnum, level, tref);
+
+			GMRFLib_likelihood_time[tnum] += tref;
+			GMRFLib_likelihood_count[tnum]++;
 		}
 
 		if (ISNAN(err)) {

@@ -33,7 +33,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	int N = 0, *idx_map_f = NULL, *idx_map_beta = NULL, offset, nrow = 0, ncol = 0;
 	int debug = GMRFLib_DEBUG_IF_TRUE();
 	const int debug_detailed = 0;
-	const int do_prune = 1;
 	double tref = GMRFLib_timer();
 	double **ww = NULL;
 	GMRFLib_constr_tp *fc = NULL;
@@ -264,14 +263,14 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	GMRFLib_idxval_tp **ivs = GMRFLib_idxval_ncreate_x(num_threads, IMAX(1, nbeta + nf), 1);
 
-#pragma omp parallel for num_threads(num_threads)
+#pragma omp parallel for num_threads(num_threads) schedule(static)
 	for (int i = 0; i < npred; i++) {
 		int tnum = omp_get_thread_num();
 		GMRFLib_idxval_tp *iv = ivs[tnum];
 		double val = 0.0;
 		int idx = 0;
 		for (int jj = 0; jj < nf; jj++) {
-			int have_Alocal = ((f_Alocal != NULL) && (f_Alocal[jj] != NULL) && LEGAL(i, f_Alocal[jj]->nrow));
+			int have_Alocal = (f_Alocal && f_Alocal[jj] && LEGAL(i, f_Alocal[jj]->nrow));
 			int nn = f_graph[jj]->n;
 			int off = idx_map_f[jj];
 			val = ww[jj][i];
@@ -308,8 +307,8 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			}
 		}
 
-		GMRFLib_idxval_prepare(&(A_idxval[i]), 1, 1);
-		if (do_prune) {
+		GMRFLib_idxval_prepare(&(A_idxval[i]), 1, 1);  /* code depends on A_idxval being sorted */
+		if (GMRFLib_save_memory) {
 			GMRFLib_idxval_prune(A_idxval[i]);
 		}
 	}
@@ -337,20 +336,22 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			int cut_high = lim[kk + 1];
 			for (int i = 0; i < npred; i++) {
 				GMRFLib_idxval_tp *eelm = A_idxval[i];
-				if (eelm->n > 0 && (!(eelm->idx[eelm->n - 1] < cut_low || cut_high <= eelm->idx[0]))) {
-					for (int k = 0; k < A_idxval[i]->n; k++) {
-						int e = eelm->idx[k];
-						if (cut_low <= e && e < cut_high) {
-							GMRFLib_idxval_add(&(At_idxval[e]), i, eelm->val[k]);
-						}
+				if (eelm->n == 0 || eelm->idx[eelm->n - 1] < cut_low || cut_high <= eelm->idx[0])
+					continue;
+				for (int k = 0; k < A_idxval[i]->n; k++) {
+					int e = eelm->idx[k];
+					if (cut_low <= e && e < cut_high) {
+						GMRFLib_idxval_add(&(At_idxval[e]), i, eelm->val[k]);
 					}
+					if (e >= cut_high)     /* as A_idxval[i]->idx is sorted */
+						continue;
 				}
 			}
 		}
 	}
 
 	GMRFLib_idxval_prepare(At_idxval, N, num_threads);
-	if (do_prune) {
+	if (GMRFLib_save_memory) {
 		GMRFLib_idxval_nprune(At_idxval, N, num_threads);
 	}
 
@@ -391,7 +392,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			GMRFLib_idxval_add(&(pA_idxval[i]), j, pA->values[k]);
 		}
 		GMRFLib_idxval_prepare(pA_idxval, nrow, num_threads);
-		if (do_prune) {
+		if (GMRFLib_save_memory) {
 			GMRFLib_idxval_nprune(pA_idxval, nrow, num_threads);
 		}
 		(*preopt)->pA = pA;
@@ -526,7 +527,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			GMRFLib_idxval_free(row_idxval);
 		}
 		GMRFLib_idxval_prepare(pAA_idxval, nrow, num_threads);
-		if (do_prune) {
+		if (GMRFLib_save_memory) {
 			GMRFLib_idxval_nprune(pAA_idxval, nrow, num_threads);
 		}
 		SHOW_TIME("pAA_idxval");
@@ -539,7 +540,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			}
 		}
 		GMRFLib_idxval_prepare(pAAt_idxval, N, num_threads);
-		if (do_prune) {
+		if (GMRFLib_save_memory) {
 			GMRFLib_idxval_nprune(pAAt_idxval, N, num_threads);
 		}
 		SHOW_TIME("pAAt_idxval");
@@ -669,7 +670,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 			}
 		}
 		GMRFLib_idxval_prepare(AtA_idxval[i], 1 + g->lnnbs[i], 1);
-		if (do_prune) {
+		if (GMRFLib_save_memory) {
 			GMRFLib_idxval_nprune(AtA_idxval[i], 1 + g->lnnbs[i], 1);
 		}
 	}
@@ -1186,11 +1187,9 @@ int GMRFLib_preopt_predictor_core(double *predictor, double *latent, GMRFLib_pre
 		} else {
 			// one loop
 			double *pred_offset = pred + offset;
-
 			for (int i = 0; i < preopt->n; i++) {
 				GMRFLib_idxval_tp *At = preopt->At_idxval[i];
 				double lat = latent[i];
-
 				if (At) {
 					for (int k = 0; k < At->n; k++) {
 						pred_offset[At->idx[k]] += lat * At->val[k];
@@ -1205,10 +1204,8 @@ int GMRFLib_preopt_predictor_core(double *predictor, double *latent, GMRFLib_pre
 		if (preopt->pA_idxval) {
 			// both loops
 			double *pred_offset = pred + offset;
-
 			// pred_offset[i] = GMRFLib_dot_product(elm, latent); 
 			// pred[i] = GMRFLib_dot_product(elm, latent); 
-
 #pragma omp parallel num_threads(num_threads)
 			{
 #pragma omp for nowait
@@ -1411,7 +1408,6 @@ int GMRFLib_preopt_predictor_moments(double *mean, double *variance, GMRFLib_pre
 
 	if (err_count) {
 		static int shown = 0;
-
 		if (!shown) {
 			shown = 1;
 			fprintf(stdout, "\n\n%s:%d:(%s)\n\tMissing (about) %1d covariances.\n\t%s\n\t%s\n\t%s\n\n\n",

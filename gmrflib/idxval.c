@@ -642,7 +642,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 
 		if (!all_unique) {
 			int k = 0;
-
 			for (int j = 1; j < h->n; j++) {
 				if (h->idx[j] != h->idx[k]) {
 					k++;
@@ -672,7 +671,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 
 		if (is_sequential) {
 			int all_one = (h->val[0] == 1.0);
-
 			for (int i = 1; i < h->n && all_one; i++) {
 				all_one = (h->val[i] == 1.0);
 			}
@@ -767,11 +765,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 	g_len[ng] = 0;
 
 	if (debug) {
-		if (0) {
-			for (i = 0; i < h->n; i++) {
-				printf("idx[%1d] =  %1d\n", i, h->idx[i]);
-			}
-		}
 		printf("ng = %1d\n", ng);
 		for (int g = 1; g < ng; g++) {
 			printf("group %1d start %1d len %1d\n", g, g_istart[g], g_len[g]);
@@ -785,10 +778,8 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 
 	int irr_len = 1;
 	int seq_len = 1;
-
 	for (int g = 1; g < ng + 1; g++) {
 		int istart = g_istart[g - 1] + g_len[g - 1];
-
 		irr_len += g_istart[g] - istart + 1;
 		seq_len += g_len[g];
 	}
@@ -802,11 +793,9 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 
 	// build the irregular group
 	int k = 0;
-
 	for (int g = 1; g < ng + 1; g++) {
 		int istart = g_istart[g - 1] + g_len[g - 1];
 		int len = g_istart[g] - istart;
-
 		if (len) {
 			Assert(k + len <= len_i);
 			Assert(k + len <= len_d);
@@ -819,13 +808,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 	g_idx[0] = new_idx;
 	g_val[0] = new_val;
 
-	if (debug) {
-		if (0) {
-			for (i = 0; i < g_len[0]; i++) {
-				printf("nidx[%1d] %1d  val %g\n", i, new_idx[i], new_val[i]);
-			}
-		}
-	}
 	// copy each sequential group and pad for possible grouping
 	int *seq_idx = new_idx + GMRFLib_align_len(irr_len, sizeof(int));
 	double *seq_val = new_val + GMRFLib_align_len(irr_len, sizeof(double));
@@ -834,23 +816,19 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 	for (i = 1; i < ng; i++) {
 		int istart = g_istart[i];
 		int len = g_len[i];
-
 		if (len) {
 			Memcpy(seq_idx + k, h->idx + istart, len * sizeof(int));
 			Memcpy(seq_val + k, h->val + istart, len * sizeof(double));
 		}
 		g_istart[i] = k;
-
 		if (debug) {
 			printf("group %d istart %d len %d limit_merge %d\n", i, istart, len,
 			       (i < ng - 1 ? IMIN(limit_merge, h->idx[g_istart[i + 1]] - h->idx[istart + len - 1] - 1) : 0));
 		}
 
 		int pad = (i < ng - 1 ? IMIN(limit_merge, h->idx[g_istart[i + 1]] - h->idx[istart + len - 1] - 1) : 0);
-
 		k += len;
 		int offset = seq_idx[k - 1] + 1;
-
 		for (int j = 0; j < pad; j++) {
 			seq_idx[k + j] = offset + j;
 		}
@@ -861,25 +839,16 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 	// setup pointers to each sequential group
 	for (int g = 1; g < ng; g++) {
 		int istart = g_istart[g];
-
 		g_idx[g] = seq_idx + istart;
 		g_val[g] = seq_val + istart;
 		g_len[g] *= -1;
 	}
 
-	if (debug) {
-		if (0) {
-			for (i = 0; i < k; i++) {
-				printf("i %d new_idx %1d new_val %f\n", i, new_idx[i], new_val[i]);
-			}
-		}
-	}
 	// set g_1's
 	g_1[0] = 0;
 	for (int g = 0; g < ng; g++) {
 		int all_one = 1;
 		double *val = g_val[g];
-
 		for (i = 0; all_one && i < IABS(g_len[g]); i++) {
 			all_one = (val[i] == 1.0);
 		}
@@ -890,16 +859,10 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 		printf("NEW\nng = %1d\n", ng);
 		for (int g = 0; g < ng; g++) {
 			printf("group %1d start %1d len %1d g_1 %1d\n", g, g_istart[g], g_len[g], g_1[g]);
-			if (0) {
-				for (i = 0; i < IABS(g_len[g]); i++) {
-					printf("\t\t\tidx %1d val %g\n", g_idx[g][i], g_val[g][i]);
-				}
-			}
 		}
 	}
 	// remove groups with zero length
 	int g = 0;
-
 	while (1) {
 		if (IABS(g_len[g]) == 0) {
 			ng--;
@@ -913,7 +876,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 		} else {
 			g++;
 		}
-
 		if (g >= ng - 1) {
 			break;
 		}
@@ -931,7 +893,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 		while (1) {
 			int g1_end = seq_idx[g_istart[g] + IABS(g_len[g])];
 			int g2_start = seq_idx[g_istart[g + 1]];
-
 			if (g2_start - g1_end <= limit_merge && (g_1[g] == 0 && g_1[g + 1] == 0)) {
 				g_len[g] = g_istart[g + 1] + IABS(g_len[g + 1]) - g_istart[g];
 				for (int gg = g + 2; gg < ng; gg++) {
@@ -974,7 +935,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 	h->g_val = g_val;
 	h->g_n_mem = 2;
 	h->g_mem = Calloc(h->g_n_mem, void *);
-
 	h->g_mem[0] = (void *) new_idx;
 	h->g_mem[1] = (void *) new_val;
 	h->dot_product_func = NULL;
@@ -987,15 +947,12 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 	int ntimes = 2;
 	double treff[2] = { 0.0, 0.0 };
 	double POSSIBLY_UNUSED(value)[2] = { 0.0, 0.0 };
-
 	int simple = (ng == 1 && g_len[0] < 0 ? 1 : 0);	       /* this is the simple one, where its either a sum or dot (no sparse dot) */
 	double (*ddot_group)(GMRFLib_idxval_tp *, double *);
-
 	ddot_group = (simple ? GMRFLib_sparse_ddot_group_simple_ : GMRFLib_sparse_ddot_group_);
 
 #if defined(INLA_WITH_ARMPL)
 	armpl_status_t info = armpl_spvec_create_d(&(h->spvec), 0, h->idx[h->n - 1], h->n, h->idx, h->val, 0);
-
 	Assert(info == ARMPL_STATUS_SUCCESS);
 	if (!simple && (g_len[0] > 0 && g_1[0] == 0)) {
 		info = armpl_spvec_create_d(&(h->spvec_g), 0, h->g_idx[0][h->g_len[0] - 1], h->g_len[0], h->g_idx[0], h->g_val[0], 0);
@@ -1010,7 +967,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 			treff[0] -= GMRFLib_timer();
 			value[0] = GMRFLib_sparse_ddot_(h, x);
 			treff[0] += GMRFLib_timer();
-
 			treff[1] -= GMRFLib_timer();
 			value[1] = ddot_group(h, x);
 			treff[1] += GMRFLib_timer();
@@ -1021,45 +977,10 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 		treff[k] /= (double) ntimes;
 	}
 
-	// disable this
-#if 0
-	for (k = 1; k < 2; k++) {
-		if (ABS(value[k] - value[0]) > 1000.0 * FLT_EPSILON * sqrt(h->n)) {
-			P(ABS(value[k] - value[0]));
-			P(k);
-			P(value[0]);
-			P(value[1]);
-
-			printf("n %dn", h->n);
-			for (i = 0; i < h->n; i++) {
-				printf("\tidx[%1d] =  %1d  val = %g\n", i, h->idx[i], h->val[i]);
-			}
-			printf("ng %dn", h->g_n);
-			if (0) {
-				for (g = 0; g < h->g_n; g++) {
-					printf("\tg = %d g_1 = %d\n", g, h->g_1[g]);
-					for (i = 0; i < IABS(h->g_len[g]); i++) {
-						printf("\t\tidx[%1d] =  %1d  val = %g\n", i, h->g_idx[g][i], h->g_val[g][i]);
-					}
-				}
-			}
-
-			P(ABS(value[k] - value[0]));
-			P(k);
-			P(value[0]);
-			P(value[1]);
-
-			Assert(0 == 1);
-		}
-	}
-#endif
-
 	int kmin = -1;
 	double tmin = GMRFLib_min_value(treff, 2, &kmin);
-
 	if (debug) {
 		double s = 1.0 / (DBL_EPSILON + treff[0] + treff[1]);
-
 		printf("n= %1d chose kmin=%1d [serial= %.3f group= %.3f]\n", h->n, kmin, treff[0] * s, treff[1] * s);
 	}
 
@@ -1104,7 +1025,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 
 	if (GMRFLib_dot_product_optim_report || GMRFLib_testit_mode) {
 		int idx = 0;
-
 		GMRFLib_CACHE_SET_IDX(idx);
 		for (k = 0; k < 2; k++) {
 			GMRFLib_dot_product_optim_report[idx][k] += treff[k];
@@ -1112,7 +1032,6 @@ int GMRFLib_idxval_nsort_x_core(GMRFLib_idxval_tp *h, double *x, int prepare, in
 		GMRFLib_dot_product_optim_report[idx][2] += tmin;
 		GMRFLib_dot_product_optim_report[idx][3 + kmin]++;	/* count... */
 	}
-
 	return GMRFLib_SUCCESS;
 }
 
@@ -1126,7 +1045,6 @@ int GMRFLib_idxval_prepare(GMRFLib_idxval_tp **hold, int n, int nt)
 int GMRFLib_idxval_nsort_x(GMRFLib_idxval_tp **hold, int n, int nt, int prepare, int accumulate)
 {
 	int nmax = 1;
-
 	for (int i = 0; i < n; i++) {
 		GMRFLib_idxval_tp *h = hold[i];
 		if (h->n) {
@@ -1136,7 +1054,6 @@ int GMRFLib_idxval_nsort_x(GMRFLib_idxval_tp **hold, int n, int nt, int prepare,
 
 	static double *x_ran = NULL;
 	static int len_x_ran = 0;
-
 	if (nmax > len_x_ran) {
 #pragma omp critical (Name_5e61892bb7ffd3f396829c4740024f79b59c9da9)
 		if (nmax > len_x_ran) {
@@ -1149,7 +1066,6 @@ int GMRFLib_idxval_nsort_x(GMRFLib_idxval_tp **hold, int n, int nt, int prepare,
 
 			int len = IMAX(2 * nmax, ISQR(256));
 			double *xx = Calloc(len, double);
-
 			for (int i = 0; i < len; i++) {
 				xx[i] = GMRFLib_uniform();
 			}

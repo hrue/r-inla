@@ -818,7 +818,7 @@ int GMRFLib_graph_add_lnbs_info(GMRFLib_graph_tp *graph)
 		Assert(graph->snnbs[i] + graph->lnnbs[i] == graph->nnbs[i]); \
 	}
 
-	RUN_CODE_BLOCK(GMRFLib_openmp->max_threads_inner, 0, 0);
+	RUN_CODE_BLOCK_STATIC(GMRFLib_openmp->max_threads_inner, 0, 0);
 #undef CODE_BLOCK
 
 	graph->lnnz = GMRFLib_isum(graph->n, graph->lnnbs);
@@ -850,7 +850,7 @@ int GMRFLib_graph_mk_unique(GMRFLib_graph_tp *graph)
 		}							\
 	}
 
-	RUN_CODE_BLOCK(GMRFLib_openmp->max_threads_inner, 0, 0);
+	RUN_CODE_BLOCK_STATIC(GMRFLib_openmp->max_threads_inner, 0, 0);
 #undef CODE_BLOCK
 
 	return GMRFLib_SUCCESS;
@@ -862,30 +862,25 @@ int GMRFLib_graph_sort(GMRFLib_graph_tp *graph)
 	 * sort the vertices in increasing order 
 	 */
 
-	if (!graph) {
+	if (unlikely(!graph)) {
 		return GMRFLib_SUCCESS;
 	}
-#define CODE_BLOCK							\
-	for (int i = 0; i < graph->n; i++) {				\
-		CODE_BLOCK_INIT();					\
-		if (graph->nnbs[i]) {					\
-			GMRFLib_qsort(graph->nbs[i], (size_t) graph->nnbs[i], sizeof(int), GMRFLib_icmp); \
-		}							\
+#pragma omp parallel for schedule(static) num_threads(GMRFLib_openmp->max_threads_inner) if(GMRFLib_openmp->max_threads_inner > 1)
+	for (int i = 0; i < graph->n; i++) {
+		if (unlikely(graph->nnbs[i])) {
+			GMRFLib_qsort(graph->nbs[i], (size_t) graph->nnbs[i], sizeof(int), GMRFLib_icmp);
+		}
 	}
-
-	RUN_CODE_BLOCK(GMRFLib_openmp->max_threads_inner, 0, 0);
-#undef CODE_BLOCK
 
 	return GMRFLib_SUCCESS;
 }
 
 int GMRFLib_graph_comp_bw(int *bandwidth, GMRFLib_graph_tp *graph, int *remap)
 {
-	int bw = 0, i, j, node;
-
-	for (i = 0; i < graph->n; i++) {
-		node = remap[i];
-		for (j = 0; j < graph->nnbs[i]; j++) {
+	int bw = 0;
+	for (int i = 0; i < graph->n; i++) {
+		int node = remap[i];
+		for (int j = 0; j < graph->nnbs[i]; j++) {
 			bw = IMAX(bw, node - remap[graph->nbs[i][j]]);
 		}
 	}
@@ -1485,7 +1480,6 @@ int GMRFLib_Qx2(int thread_id, double *result, double *x, GMRFLib_graph_tp *grap
 			for (int j = 0; j < num_threads; j++) {
 				if (used[j]) {
 					double *r = local_result[j];
-
 					GMRFLib_daddto(graph->n, r, result);
 				}
 			}

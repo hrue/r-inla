@@ -2240,10 +2240,8 @@ double GMRFLib_sn_d3_to_skew(double d3)
 #define POWER13(x_) ((x_) <  0.0 ? - pow(ABS(x_), 1.0/3.0) : pow(ABS(x_), 1.0/3.0))
 #define iPOWER13(x_) POW3(x_)
 
-	double skew;
-
 	d3 = POWER13(d3);
-	skew = GMRFLib_spline_eval(d3, spline[idx]);
+	double skew = GMRFLib_spline_eval(d3, spline[idx]);
 	skew = iPOWER13(skew);
 	skew = TRUNCATE(skew, -GMRFLib_SN_SKEWMAX, GMRFLib_SN_SKEWMAX);
 
