@@ -5033,7 +5033,7 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
-						 double *RESTRICT(x), double *RESTRICT(acoof), double *RESTRICT(bcoof), double *RESTRICT(ccoof))
+						 double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
@@ -5044,7 +5044,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 		if (!(e->store0)) {
 			double *tmp = Malloc(n, double);
 			for (int i = 0; i < n; i++) {
-				gsl_sf_result res = { 0 };
+				gsl_sf_result res = { 0, 0 };
 				gsl_sf_lnchoose_e((unsigned int) e->nb[i], (unsigned int) e->y[i], &res);
 				tmp[i] = res.val;
 			}
@@ -5056,10 +5056,10 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 	double *exx = Malloc(n, double);
 	double *l1p = Malloc(n, double);
 
-	const double *RESTRICT(offset) = e->offset;
-	const double *RESTRICT(store0) = e->store0;
-	const double *RESTRICT(y) = e->y;
-	const double *RESTRICT(nb) = e->nb;
+	const double *RESTRICT offset = e->offset;
+	const double *RESTRICT store0 = e->store0;
+	const double *RESTRICT y = e->y;
+	const double *RESTRICT nb = e->nb;
 
 	if (e->seq) {
 		int j0 = e->d_idx->idx[0];
@@ -5080,7 +5080,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 			ccoof[j] = -nb[i] * exx[i] * SQR(a);
 		}
 
-		const double *RESTRICT(d) = e->d_idx->val;
+		const double *RESTRICT d = e->d_idx->val;
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
 			int j = j0 + i;
@@ -5113,7 +5113,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 			ccoof[j] = -nb[i] * exx[i] * SQR(a);
 		}
 
-		const double *RESTRICT(d) = e->d_idx->val;
+		const double *RESTRICT d = e->d_idx->val;
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
 			int j = e->d_idx->idx[i];

@@ -4,8 +4,7 @@
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
-						       double *RESTRICT(x), double *RESTRICT(acoof),
-						       double *RESTRICT(bcoof), double *RESTRICT(ccoof))
+						       double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	(void) x;
 	Data_section_tp *ds = (Data_section_tp *) arg;
@@ -25,7 +24,7 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 				GMRFLib_log(n, e->w, logw);
 			}
 
-			const double *RESTRICT(d) = e->d_idx->val;
+			const double *RESTRICT d = e->d_idx->val;
 			for (int i = 0; i < n; i++) {
 				double yi = e->y[i] - e->offset[i];
 				double tau = e->w1 ? 1.0 : e->w[i];
@@ -42,9 +41,9 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 		}
 	}
 
-	const double *RESTRICT(pre_a) = e->store0;
-	const double *RESTRICT(pre_b) = e->store0 + n;
-	const double *RESTRICT(pre_c) = e->store0 + 2 * n;
+	const double *RESTRICT pre_a = e->store0;
+	const double *RESTRICT pre_b = e->store0 + n;
+	const double *RESTRICT pre_c = e->store0 + 2 * n;
 
 	if (likely(e->seq)) {
 		int j0 = e->d_idx->idx[0];
@@ -52,7 +51,7 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 		Memcpy(bcoof + j0, pre_b, n * sizeof(double));
 		Memcpy(ccoof + j0, pre_c, n * sizeof(double));
 	} else {
-		const int *RESTRICT(idx) = e->d_idx->idx;
+		const int *RESTRICT idx = e->d_idx->idx;
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
 			int j = idx[i];
@@ -69,7 +68,7 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_UNUSED(nt), void *arg,
-						    double *RESTRICT(x), double *RESTRICT(acoof), double *RESTRICT(bcoof), double *RESTRICT(ccoof))
+						    double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	(void) x;
 	Data_section_tp *ds = (Data_section_tp *) arg;
@@ -109,18 +108,18 @@ void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_
 		lprec = log(prec);
 	}
 
-	const double *RESTRICT(logw) = e->store0;
-	const double *RESTRICT(y) = e->store0 + n;
-	const double *RESTRICT(half_y2) = e->store0 + 2 * n;
-	const double *RESTRICT(w) = e->w;
-	const double *RESTRICT(d) = e->d_idx->val;
+	const double *RESTRICT logw = e->store0;
+	const double *RESTRICT y = e->store0 + n;
+	const double *RESTRICT half_y2 = e->store0 + 2 * n;
+	const double *RESTRICT w = e->w;
+	const double *RESTRICT d = e->d_idx->val;
 	const double b_base = LOG_NORMC_GAUSSIAN + 0.5 * lprec;
 
 	if (likely(e->seq)) {
 		int j0 = e->d_idx->idx[0];
-		double *RESTRICT(a0) = acoof + j0;
-		double *RESTRICT(b0) = bcoof + j0;
-		double *RESTRICT(c0) = ccoof + j0;
+		double *RESTRICT a0 = acoof + j0;
+		double *RESTRICT b0 = bcoof + j0;
+		double *RESTRICT c0 = ccoof + j0;
 
 		if (likely(e->w1 && e->d1)) {
 #pragma omp simd
@@ -143,7 +142,7 @@ void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_
 			}
 		}
 	} else {
-		const int *RESTRICT(idx) = e->d_idx->idx;
+		const int *RESTRICT idx = e->d_idx->idx;
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
 			int j = idx[i];
@@ -165,7 +164,7 @@ void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
-					      double *RESTRICT(x), double *RESTRICT(acoof), double *RESTRICT(bcoof), double *RESTRICT(ccoof))
+					      double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
@@ -192,10 +191,10 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 		}
 	}
 
-	const double *RESTRICT(logE) = e->store0;
-	const double *RESTRICT(log_yfact) = e->store0 + n;
-	const double *RESTRICT(y) = e->y;
-	const double *RESTRICT(d) = e->d_idx->val;
+	const double *RESTRICT logE = e->store0;
+	const double *RESTRICT log_yfact = e->store0 + n;
+	const double *RESTRICT y = e->y;
+	const double *RESTRICT d = e->d_idx->val;
 
 	double *work = Malloc(2 * n, double);
 	double *xx = work;
@@ -203,10 +202,10 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 
 	if (likely(e->seq)) {
 		int j0 = e->d_idx->idx[0];
-		const double *RESTRICT(x_j0) = x + j0;
-		double *RESTRICT(a0) = acoof + j0;
-		double *RESTRICT(b0) = bcoof + j0;
-		double *RESTRICT(c0) = ccoof + j0;
+		const double *RESTRICT x_j0 = x + j0;
+		double *RESTRICT a0 = acoof + j0;
+		double *RESTRICT b0 = bcoof + j0;
+		double *RESTRICT c0 = ccoof + j0;
 
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
@@ -245,7 +244,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 			}
 		}
 	} else {
-		const int *RESTRICT(idx) = e->d_idx->idx;
+		const int *RESTRICT idx = e->d_idx->idx;
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
 			xx[i] = x[idx[i]] + logE[i];
@@ -280,15 +279,15 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *arg,
-						double *RESTRICT(x), double *RESTRICT(acoof), double *RESTRICT(bcoof), double *RESTRICT(ccoof))
+						double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	const double *RESTRICT(y) = e->y;
-	const double *RESTRICT(E) = e->E;
-	const double *RESTRICT(S) = e->S;
+	const double *RESTRICT y = e->y;
+	const double *RESTRICT E = e->E;
+	const double *RESTRICT S = e->S;
 
 	if (!(e->store0)) {
 #pragma omp critical (Name_4a6ff8f1e880df0284478deb75aefa66c60debcb)
@@ -316,9 +315,9 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *arg
 		}
 	}
 
-	const double *RESTRICT(logE) = e->store0;
-	const double *RESTRICT(log_yfact) = e->store0 + n;
-	const double *RESTRICT(log_ES) = e->store0 + 2 * n;
+	const double *RESTRICT logE = e->store0;
+	const double *RESTRICT log_yfact = e->store0 + n;
+	const double *RESTRICT log_ES = e->store0 + 2 * n;
 
 	double *work = Malloc(6 * n, double);
 	double *nn = work;
@@ -381,14 +380,14 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *arg
 	double *mu = work + 3 * n;
 	double *mu_plus_n = work + 4 * n;
 	double *log_mu_plus_n = work + 5 * n;
-	const double *RESTRICT(d) = e->d_idx->val;
+	const double *RESTRICT d = e->d_idx->val;
 
 	if (likely(e->seq)) {
 		int j0 = e->d_idx->idx[0];
-		double *RESTRICT(a0) = acoof + j0;
-		double *RESTRICT(b0) = bcoof + j0;
-		double *RESTRICT(c0) = ccoof + j0;
-		const double *RESTRICT(x_j0) = x + j0;
+		double *RESTRICT a0 = acoof + j0;
+		double *RESTRICT b0 = bcoof + j0;
+		double *RESTRICT c0 = ccoof + j0;
+		const double *RESTRICT x_j0 = x + j0;
 
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
@@ -422,7 +421,7 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *arg
 			c0[i] = di * c_neg;
 		}
 	} else {
-		const int *RESTRICT(idx) = e->d_idx->idx;
+		const int *RESTRICT idx = e->d_idx->idx;
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
 			eta[i] = x[idx[i]] + logE[i];

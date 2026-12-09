@@ -1,5 +1,5 @@
-GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *arg, double *RESTRICT(x),
-					double *RESTRICT(aa), double *RESTRICT(bb), double *RESTRICT(cc))
+GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *arg, double *RESTRICT x,
+					double *RESTRICT aa, double *RESTRICT bb, double *RESTRICT cc)
 {
 	GMRFLib_ENTER_FUNCTION;
 	inla_tp *a = (inla_tp *) arg;

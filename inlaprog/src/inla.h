@@ -2482,18 +2482,18 @@ double inla_logcdf_normal_fast(double x);
 
 // 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
-GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa), double *RESTRICT(bb),
-					double *RESTRICT(cc));
-void loglikelihood_fast_eval_poisson_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
-					      double *RESTRICT(bb), double *RESTRICT(cc));
-void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
-						    double *RESTRICT(bb), double *RESTRICT(cc));
-void loglikelihood_fast_eval_stdgaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
-						       double *RESTRICT(bb), double *RESTRICT(cc));
-void loglikelihood_fast_eval_binomial_logit_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
-						 double *RESTRICT(bb), double *RESTRICT(cc));
-void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x), double *RESTRICT(aa),
-						double *RESTRICT(bb), double *RESTRICT(cc));
+GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa, double *RESTRICT bb,
+					double *RESTRICT cc);
+void loglikelihood_fast_eval_poisson_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
+					      double *RESTRICT bb, double *RESTRICT cc);
+void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
+						    double *RESTRICT bb, double *RESTRICT cc);
+void loglikelihood_fast_eval_stdgaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
+						       double *RESTRICT bb, double *RESTRICT cc);
+void loglikelihood_fast_eval_binomial_logit_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
+						 double *RESTRICT bb, double *RESTRICT cc);
+void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
+						double *RESTRICT bb, double *RESTRICT cc);
 
 void inla_prepare_for_fast(inla_tp * mb);
 
