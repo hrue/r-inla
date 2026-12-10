@@ -1,3 +1,6 @@
+# INLA 26.12.06
+* New likelihood implementation; fixes for issue 130 and scale_seasonal
+
 # INLA 26.11.21
 * Fix for bym2 and sparse inner products
 
