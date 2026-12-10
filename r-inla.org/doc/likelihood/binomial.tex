@@ -55,11 +55,11 @@ None.
 
 There is also an ``expert'' version were you are supposed to know what
 you are doing. Here, we allow $y$ and $n$ to be non-integers (whatever
-that means), however, the condition $0\le y \le n$ apply. The
-normalizing constant is computed as above using the integer part of
-$y$ and $n$. This is similar to using \verb|floor(y)| and
-\verb|floor(n)| in \verb|R|. The marginal likelihood estimate will in
-this case make less sense.
+that means for the binomial and nbinomial distribution), however, the
+condition $0\le y \le n$ apply. The normalizing constant is computed
+as above using the integer part of $y$ and $n$. This is similar to
+using \verb|floor(y)| and \verb|floor(n)| in \verb|R|. The marginal
+likelihood estimate will in this case make less sense.
 \begin{itemize}
 \item \texttt{family="xbinomial"}
 \item Required arguments: $y$ and $n$ (keyword \texttt{Ntrials})

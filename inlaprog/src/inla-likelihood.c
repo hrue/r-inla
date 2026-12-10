@@ -777,6 +777,7 @@ int inla_read_data_likelihood(inla_tp *mb, dictionary *UNUSED(ini), int UNUSED(s
 	if (ds->data_id == L_GAUSSIAN || ds->data_id == L_STDGAUSSIAN) {
 		n = mb->predictor_ndata;
 		int nnuma = GMRFLib_numa_nodes();
+		Assert(nnuma > 0);
 		inla_llik_data_gaussian_tp **g = Calloc(nnuma, inla_llik_data_gaussian_tp *);
 		for (int knuma = 0; knuma < nnuma; knuma++) {
 			g[knuma] = (inla_llik_data_gaussian_tp *) GMRFLib_numa_alloc_onnode(n * sizeof(inla_llik_data_gaussian_tp), knuma);
@@ -5027,112 +5028,6 @@ int loglikelihood_zeroinflated_negative_binomial2(int thread_id, int *UNUSED(lca
 	LINK_END;
 	return GMRFLib_SUCCESS;
 }
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wattributes"
-__attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
-						 double *RESTRICT(x), double *RESTRICT(acoof), double *RESTRICT(bcoof), double *RESTRICT(ccoof))
-{
-	Data_section_tp *ds = (Data_section_tp *) arg;
-	inla_fast_eval_tp *e = ds->fast_eval;
-	int n = e->d_idx->n;
-
-	if (!(e->store0)) {
-#pragma omp critical (Name_4bad2a30ecfb5a3e19de32413d59602b7535cf5e)
-		if (!(e->store0)) {
-			double *tmp = Malloc(n, double);
-			for (int i = 0; i < n; i++) {
-				gsl_sf_result res = { 0 };
-				gsl_sf_lnchoose_e((unsigned int) e->nb[i], (unsigned int) e->y[i], &res);
-				tmp[i] = res.val;
-			}
-			e->store0 = tmp;		       /* log(n choose y) */
-		}
-	}
-
-	double *xx = Malloc(n, double);
-	double *exx = Malloc(n, double);
-	double *l1p = Malloc(n, double);
-
-	const double *RESTRICT(offset) = e->offset;
-	const double *RESTRICT(store0) = e->store0;
-	const double *RESTRICT(y) = e->y;
-	const double *RESTRICT(nb) = e->nb;
-
-	if (e->seq) {
-		int j0 = e->d_idx->idx[0];
-#pragma omp simd
-		for (int i = 0; i < n; i++) {
-			int j = j0 + i;
-			xx[i] = x[j] + offset[i];
-		}
-		GMRFLib_exp(n, xx, exx);		       /* exx = exp(xx) */
-		GMRFLib_log1p(n, exx, l1p);		       /* l1p = log(1+exp(xx)) */
-
-#pragma omp simd
-		for (int i = 0; i < n; i++) {
-			int j = j0 + i;
-			double a = 1.0 / (1.0 + exx[i]);
-			acoof[j] = store0[i] + y[i] * xx[i] - nb[i] * l1p[i];
-			bcoof[j] = (y[i] - (nb[i] - y[i]) * exx[i]) * a;
-			ccoof[j] = -nb[i] * exx[i] * SQR(a);
-		}
-
-		const double *RESTRICT(d) = e->d_idx->val;
-#pragma omp simd
-		for (int i = 0; i < n; i++) {
-			int j = j0 + i;
-			double x0 = x[j];
-			double aa = acoof[j] + x0 * (-bcoof[j] + 0.5 * x0 * ccoof[j]);
-			double bb = bcoof[j] - x0 * ccoof[j];
-			double cc = ccoof[j];
-
-			acoof[j] = d[i] * aa;
-			bcoof[j] = d[i] * bb;
-			ccoof[j] = -d[i] * cc;
-		}
-
-	} else {
-
-#pragma omp simd
-		for (int i = 0; i < n; i++) {
-			int j = e->d_idx->idx[i];
-			xx[i] = x[j] + offset[i];
-		}
-		GMRFLib_exp(n, xx, exx);		       /* exx = exp(xx) */
-		GMRFLib_log1p(n, exx, l1p);		       /* l1p = log(1+exp(xx)) */
-
-#pragma omp simd
-		for (int i = 0; i < n; i++) {
-			int j = e->d_idx->idx[i];
-			double a = 1.0 / (1.0 + exx[i]);
-			acoof[j] = store0[i] + y[i] * xx[i] - nb[i] * l1p[i];
-			bcoof[j] = (y[i] - (nb[i] - y[i]) * exx[i]) * a;
-			ccoof[j] = -nb[i] * exx[i] * SQR(a);
-		}
-
-		const double *RESTRICT(d) = e->d_idx->val;
-#pragma omp simd
-		for (int i = 0; i < n; i++) {
-			int j = e->d_idx->idx[i];
-			double x0 = x[j];
-			double aa = acoof[j] + x0 * (-bcoof[j] + 0.5 * x0 * ccoof[j]);
-			double bb = bcoof[j] - x0 * ccoof[j];
-			double cc = ccoof[j];
-
-			acoof[j] = d[i] * aa;
-			bcoof[j] = d[i] * bb;
-			ccoof[j] = -d[i] * cc;
-		}
-	}
-
-	Free(xx);
-	Free(exx);
-	Free(l1p);
-}
-
-#pragma GCC diagnostic pop
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"

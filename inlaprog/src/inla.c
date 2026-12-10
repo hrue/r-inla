@@ -178,8 +178,7 @@ int R_load_INLA = 0;
 #include "inla-graph.c"
 #include "inla-Qfunc.c"
 #include "inla-likelihood.c"
-#include "inla-fast-eval-likelihood-opt.c"
-//#include "inla-fast-eval-likelihood.c"
+#include "inla-fast-eval-main.c"
 #include "inla-priors.c"
 #include "inla-output.c"
 #include "inla-modes.c"
@@ -808,26 +807,12 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 		}
 	}
 
-	// not needed really...
-	if (mb->verbose && 0) {
-		printf("inla_fast_eval: \n");
-		printf("\tndata = %1d\n", mb->predictor_ndata);
-		printf("\tnumber of data-sections %1d\n", mb->nds);
-		printf("\tfast_eval in %1d data-sections: ", mb->ds_fast_eval->n);
-		for (j = 0; j < mb->ds_fast_eval->n; j++) {
-			printf("%s%1d", (i ? " " : ""), mb->ds_fast_eval->idx[j]);
-		}
-		printf("\n");
-	}
-
 	/*
 	 * make the final predictor_... from all the data-sections 
 	 */
 	int need_link = 0;
-
 	mb->predictor_invlinkfunc = Calloc(mb->predictor_n + mb->predictor_m, link_func_tp *);
 	mb->predictor_invlinkfunc_arg = Calloc(mb->predictor_n + mb->predictor_m, void *);
-
 	mb->predictor_invlinkfunc_covariates = Calloc(mb->predictor_n + mb->predictor_m, GMRFLib_matrix_tp *);
 	mb->predictor_family = Calloc(mb->predictor_n + mb->predictor_m, double);	/* as we use NAN */
 
@@ -6345,6 +6330,7 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 	G_norm_const = Calloc(preopt->Npred, double);
 	G_norm_const_v = Calloc(preopt->Npred, void *);
 
+#pragma omp simd
 	for (i = 0; i < preopt->Npred; i++) {
 		G_norm_const[i] = NAN;
 		G_norm_const_compute[i] = 1;
@@ -6358,6 +6344,9 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			for (i = 0; i < preopt->Npred; i++) {
 				if (mb->d[i]) {
 					eta_pseudo[i] = inla_compute_initial_value(i, mb->loglikelihood[i], x, (void *) mb->loglikelihood_arg[i]);
+					if (!isfinite(eta_pseudo[i])) {
+						eta_pseudo[i] = mb->offset[i];
+					}
 				}
 			}
 		} else {
@@ -6391,7 +6380,6 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 
 		for (int iter = 0; iter <= iter_max; iter++) {
 			double norm = 0.0, sum1 = 0.0, sum2 = 0.0, gamma;
-
 			GMRFLib_preopt_predictor(eta, x, preopt, GMRFLib_openmp->max_threads_outer);
 			GMRFLib_daxpbyz(preopt->Npred, 1.0, eta_pseudo, -1.0, eta, e);
 			norm = sqrt(GMRFLib_dssqr(preopt->Npred, e) / preopt->Npred);
@@ -6408,12 +6396,13 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 			if (mb->verbose) {
 				if (iter == 0)
 					printf("\nCompute initial values...\n");
-				printf("\tIter[%1d] RMS(err) = %.3f, update with step-size = %.3f\n", iter, norm / norm_initial, gamma);
+				printf("\tIter[%1d] RMS(err) = %.3f, update with step-size = %.3f\n", iter,
+				       norm / DMAX(FLT_EPSILON, norm_initial), gamma);
 			}
 
 			GMRFLib_daxpy(preopt->n, gamma, d, x);
 			if (iter > 0) {
-				if ((norm_initial - norm) / norm_initial < 0.05)
+				if ((norm_initial - norm) / DMAX(FLT_EPSILON, norm_initial) < 0.05)
 					break;
 			}
 			norm_initial = norm;
@@ -8149,7 +8138,8 @@ int main(int argc, char **argv)
 			if (disable_output && mb) {
 				inla_remove_dir(mb->dir);
 			}
-			inla_tp_free(mb);
+			if (k + 1 < nm)
+				inla_tp_free(mb);
 			mb = NULL;
 		}
 	}

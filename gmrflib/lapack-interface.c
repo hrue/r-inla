@@ -953,7 +953,7 @@ int GMRFLib_gsl_ensure_spd_core(gsl_matrix *A, double tol, int method, char **ms
 		}
 		tol = s_min / s_max;
 		if (msg) {
-			GMRFLib_sprintf(msg, "max tol=[%.4g] eigenvalues: negative=[%1d]  small[%1d]", tol, n_neg, n_small);
+			GMRFLib_sprintf(msg, "max.tol[%.4g], eigenvalues: negative[%1d]  small[%1d]", tol, n_neg, n_small);
 		}
 	}
 
@@ -1715,11 +1715,9 @@ void GMRFLib_daxpby(int n, double a, double *x, double b, double *y)
 	// y = a * x + b * y
 #if defined(INLA_WITH_MKL)
 	int inc = 1;
-
 	daxpby_(&n, &a, x, &inc, &b, y, &inc);
 #elif defined(INLA_WITH_ARMPL)
 	int inc = 1;
-
 	daxpby_(&n, &a, x, &inc, &b, y, &inc);
 #else
 	GMRFLib_dscale_INLINE(n, b, y);
@@ -1732,7 +1730,6 @@ void GMRFLib_daxpbyz(int n, double a, double *x, double b, double *y, double *z)
 	// z = a * x + b * y
 #if defined(INLA_WITH_ARMPL)
 	int inc = 1;
-
 	dwaxpby_(&n, &a, x, &inc, &b, y, &inc, z, &inc);
 #else
 	Memcpy(z, y, n * sizeof(double));

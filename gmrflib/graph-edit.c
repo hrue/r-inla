@@ -3,6 +3,25 @@
 #define GED_INIT 64
 #define GED_GROW 1024
 
+// ..._init3() and ..._add3() goes together and is optimized for its use; see pre-opt.c
+int GMRFLib_ged_init3(GMRFLib_ged_tp **ged, int n, int *len, int num_threads)
+{
+	*ged = Calloc(1, GMRFLib_ged_tp);
+	(*ged)->n = n;
+	(*ged)->n_alloc = n;
+	(*ged)->Q = Calloc((*ged)->n_alloc, map_ii);
+#pragma omp parallel for num_threads(num_threads) schedule(static)
+	for (int i = 0; i < n; i++) {
+		map_ii_init_hint(&((*ged)->Q[i]), (size_t) IMAX(1, len[i]));
+	}
+	return GMRFLib_SUCCESS;
+}
+
+void GMRFLib_ged_add3(GMRFLib_ged_tp *ged, int node, int nnode)
+{
+	map_ii_set(&(ged->Q[node]), nnode, 1);
+}
+
 int GMRFLib_ged_init2(GMRFLib_ged_tp **ged, int n)
 {
 	*ged = Calloc(1, GMRFLib_ged_tp);
@@ -36,12 +55,15 @@ int GMRFLib_ged_add(GMRFLib_ged_tp *ged, int node, int nnode)
 	int imin = IMIN(node, nnode);
 
 	if (imax >= ged->n_alloc) {
-		int np = ged->n_alloc;
-
-		ged->n_alloc += (IMAX(1, imax + 1 - ged->n_alloc) / GED_GROW + 1) * GED_GROW;
-		ged->Q = Realloc(ged->Q, ged->n_alloc, map_ii);
-		for (int i = np; i < ged->n_alloc; i++) {
-			map_ii_init_hint(&(ged->Q[i]), (size_t) GED_INIT);
+#pragma omp critical (Name_82983dc0d2fc8fc9144770cad846c391b6cffb8c)
+		{
+			int np = ged->n_alloc;
+			int np_new = ged->n_alloc + (IMAX(1, imax + 1 - np) / GED_GROW + 1) * GED_GROW;
+			ged->Q = Realloc(ged->Q, np_new, map_ii);
+			for (int i = np; i < np_new; i++) {
+				map_ii_init_hint(&(ged->Q[i]), (size_t) GED_INIT);
+			}
+			ged->n_alloc = np_new;
 		}
 	}
 
@@ -71,16 +93,15 @@ int GMRFLib_ged_insert_graph2(GMRFLib_ged_tp *ged, GMRFLib_graph_tp *graph, int 
 		// place this node first, so we get the memory set. otherwise, we cannot do the parallel loop.
 		// note that parallel loop only work in _ged_add(..,i,j) and i <= j
 		GMRFLib_ged_add(ged, graph->n - 1 + at_i_node, graph->n - 1 + at_j_node);
-		int nt = GMRFLib_openmp->max_threads_inner;
 
-#pragma omp parallel for num_threads(nt)
+//              int nt = GMRFLib_openmp->max_threads_inner;
+//#pragma omp parallel for num_threads(nt)
 		for (int i = 0; i < graph->n; i++) {
 			int ii = i + at_i_node;
 			GMRFLib_ged_add(ged, ii, i + at_j_node);
 			for (int jj = 0; jj < graph->nnbs[i]; jj++) {
 				int j = graph->nbs[i][jj];
 				int jjj = j + at_j_node;
-
 				if (jjj > ii) {
 					GMRFLib_ged_add(ged, ii, jjj);
 				}

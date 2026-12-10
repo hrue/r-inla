@@ -941,13 +941,11 @@ int GMRFLib_idxval_to_matrix(GMRFLib_matrix_tp **M, GMRFLib_idxval_tp **idxval, 
 		for (int i = 1; i < nrow; i++) {
 			kk[i] = kk[i - 1] + idxval[i - 1]->n;
 		}
-#pragma omp parallel for num_threads(nt)
+#pragma omp parallel for num_threads(nt) schedule(static)
 		for (int i = 0; i < nrow; i++) {
 			int k = kk[i];
-
 			for (int jj = 0; jj < idxval[i]->n; jj++, k++) {
 				int j = idxval[i]->idx[jj];
-
 				(*M)->i[k] = i;
 				(*M)->j[k] = j;
 				(*M)->values[k] = idxval[i]->val[jj];
