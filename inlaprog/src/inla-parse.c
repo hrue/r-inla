@@ -10370,7 +10370,7 @@ void inla_prepare_for_fast(inla_tp *mb)
 	int numa = 0;
 	GMRFLib_numa_get(NULL, &numa);
 
-	printf("Process data_sections for fast likelihood implementation\n");
+	printf("Process data_sections for alternative fast likelihood implementations\n");
 	for (int k = 0; k < mb->nds; k++) {
 		Data_section_tp *ds = mb->data_sections + k;
 		printf("\tProcess section[%1d] family[%s]: ", k, ds->data_likelihood);
@@ -10434,7 +10434,8 @@ void inla_prepare_for_fast(inla_tp *mb)
 			continue;
 		}
 
-		if ((ds->data_id == L_BINOMIAL) && (ds->predictor_invlinkfunc == link_logit) && !ds->lp_scale_in_use[k]) {
+		if ((ds->data_id == L_BINOMIAL) && (ds->variant == 0) && (ds->predictor_invlinkfunc == link_logit)
+		    && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
 			ds->fast_eval->do_parallel = 0;
 			ds->fast_eval->y = Calloc(nn, double);

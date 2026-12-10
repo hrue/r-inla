@@ -807,26 +807,12 @@ inla_tp *inla_build(const char *dict_filename, int verbose)
 		}
 	}
 
-	// not needed really...
-	if (mb->verbose && 0) {
-		printf("inla_fast_eval: \n");
-		printf("\tndata = %1d\n", mb->predictor_ndata);
-		printf("\tnumber of data-sections %1d\n", mb->nds);
-		printf("\tfast_eval in %1d data-sections: ", mb->ds_fast_eval->n);
-		for (j = 0; j < mb->ds_fast_eval->n; j++) {
-			printf("%s%1d", (i ? " " : ""), mb->ds_fast_eval->idx[j]);
-		}
-		printf("\n");
-	}
-
 	/*
 	 * make the final predictor_... from all the data-sections 
 	 */
 	int need_link = 0;
-
 	mb->predictor_invlinkfunc = Calloc(mb->predictor_n + mb->predictor_m, link_func_tp *);
 	mb->predictor_invlinkfunc_arg = Calloc(mb->predictor_n + mb->predictor_m, void *);
-
 	mb->predictor_invlinkfunc_covariates = Calloc(mb->predictor_n + mb->predictor_m, GMRFLib_matrix_tp *);
 	mb->predictor_family = Calloc(mb->predictor_n + mb->predictor_m, double);	/* as we use NAN */
 
