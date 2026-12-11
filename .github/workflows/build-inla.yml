@@ -894,8 +894,6 @@ jobs:
     name: "Windows runs a model with installed R"
     needs: [linux-x86_64, windows-x86_64]
     runs-on: windows-latest
-    env:
-      STILES_PMETIS: "0"
     defaults:
       run:
         shell: bash
