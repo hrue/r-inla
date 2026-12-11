@@ -441,12 +441,10 @@ int GMRFLib_stiles_set_ctl(int verbose, int block_size, int tile_size, int tile_
 	if (len > 0) {
 		ctl->param_len = len;
 		ctl->param = Malloc(len, int);
-
 		Memcpy(ctl->param, param, len * sizeof(int));
 	} else {
 		ctl->param_len = 64;
 		ctl->param = Malloc(ctl->param_len, int);
-
 		GMRFLib_ifill(ctl->param_len, -1, ctl->param);
 	}
 
@@ -459,7 +457,10 @@ int GMRFLib_stiles_set_ctl(int verbose, int block_size, int tile_size, int tile_
 							(tile_type == 3 ? STILES_TILE_AUTO_SELECT : STILES_TILE_AUTO_SELECT))));
 	}
 	for (int i = 0; i < ctl->param_len; i++) {
-		sTiles_set_control_param(i, ctl->param[i]);
+		// reserved slots
+		if (i != 4 && i != 5 && i != 6 && i != 17 && i != 18 && i != 19 && i != 23 && i != 24) {
+			sTiles_set_control_param(i, ctl->param[i]);
+		}
 	}
 	for (int i = 0; i < ctl->param_len; i++) {
 		ctl->param[i] = sTiles_get_control_param(i);

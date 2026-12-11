@@ -21,6 +21,7 @@ __BEGIN_DECLS
 #              define GMRFLib_TRUE  (1)
 #       endif
 typedef double GMRFLib_uniform_tp(void);
+typedef int GMRFLib_iuniform_tp(void);
 typedef int GMRFLib_uniform_init_tp(unsigned long int seed);
 typedef void *GMRFLib_uniform_getstate_tp(size_t *siz);
 typedef int GMRFLib_uniform_setstate_tp(void *state);
@@ -42,6 +43,7 @@ extern gsl_rng *GMRFLib_rng_ptr;
 #              pragma omp threadprivate(GMRFLib_rng_ptr)
 
 extern GMRFLib_uniform_tp *GMRFLib_uniform;
+extern GMRFLib_iuniform_tp *GMRFLib_iuniform;
 extern GMRFLib_uniform_init_tp *GMRFLib_uniform_init;
 extern GMRFLib_uniform_getstate_tp *GMRFLib_uniform_getstate;
 extern GMRFLib_uniform_setstate_tp *GMRFLib_uniform_setstate;

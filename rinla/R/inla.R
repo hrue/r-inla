@@ -2172,6 +2172,7 @@
         length(grep("inla.keep$", inla.binary.path(check = FALSE))) == 0) {
         try_catch_result <- tryCatch({
             if (inla.os("linux") || inla.os("mac") || inla.os("mac.arm64")) {
+                tref <- Sys.time()
                 if (verbose) {
                     echoc <- system(paste(shQuote(inla.call), all.args, shQuote(file.ini)), timeout = timeout)
                 } else {
@@ -2180,6 +2181,8 @@
                         inla.ifelse(silent == 2L, " 2>/dev/null", "")
                     ), timeout = timeout)
                 }
+                tref <- Sys.time() - tref;
+                cat(tref, "\n")
                 timeout.used <- Sys.time() - timeout.used
                 inla.inlaprogram.timeout(timeout.used, timeout)
             } else if (inla.os("windows")) {

@@ -56,6 +56,7 @@ gsl_rng *GMRFLib_rng_ptr = NULL;			       /* this holds the RNG and its state an
 #pragma omp threadprivate(GMRFLib_rng_ptr)
 
 GMRFLib_uniform_tp *GMRFLib_uniform = GMRFLib_rng_uniform;
+GMRFLib_iuniform_tp *GMRFLib_iuniform = GMRFLib_rng_uniform_int;
 GMRFLib_uniform_init_tp *GMRFLib_uniform_init = GMRFLib_rng_init;
 GMRFLib_uniform_getstate_tp *GMRFLib_uniform_getstate = GMRFLib_rng_getstate;
 GMRFLib_uniform_setstate_tp *GMRFLib_uniform_setstate = GMRFLib_rng_setstate;

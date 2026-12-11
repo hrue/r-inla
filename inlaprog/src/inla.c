@@ -7219,8 +7219,225 @@ double inla_sn_intercept(double intern_quantile, double skew)
 	return (map_invsn(intern_quantile, MAP_FORWARD, (void *) a3));
 }
 
-int main(int argc, char **argv)
+int inla_tp_free(inla_tp *mb)
 {
+	// this is incomplete
+
+	Free(mb->offset);
+	Free(mb->link_fitted_values);
+	iniparser_freedict(mb->ini);
+	Free(mb->x_file);
+	Free(mb->loglikelihood);
+	Free(mb->loglikelihood_arg);
+	Free(mb->d);
+	Free(mb->family_idx);
+	if (mb->transform_funcs && mb->preopt) {
+		for (int i = 0; i < mb->preopt->mnpred; i++) {
+			Free(mb->transform_funcs[i]);
+		}
+		Free(mb->transform_funcs);
+	}
+	Free(mb->predictor_invlinkfunc);
+	Free(mb->predictor_invlinkfunc_arg);
+	Free(mb->predictor_invlinkfunc_covariates);
+	Free(mb->predictor_family);
+	Free(mb->fl);
+
+	GMRFLib_preopt_free(mb->preopt);
+	// when used in a loop, then (currently) the graphs are the same, so we can keep it. no need to reset.
+	// in case its used in a loop, we need to initialize it before use
+	// GMRFLib_remap_reset(); GMRFLib_remap_init_store();
+
+	for (int i = 0; i < mb->nds; i++) {
+		Data_section_tp ds = mb->data_sections[i];
+		Data_tp *d = &(ds.data_observations);
+
+		Free(ds.predictor_invlinkfunc_arg);
+
+		if (i == 0) {
+			Free(ds.lp_scale_in_use);
+			Free(ds.lp_scale_beta);
+			Free(ds.lp_scale_nfixed);
+			Free(ds.lp_scale_nprior);
+		}
+
+		if (ds.fast_eval) {
+			Free(ds.fast_eval->E);
+			Free(ds.fast_eval->S);
+			Free(ds.fast_eval->y);
+			Free(ds.fast_eval->offset);
+			Free(ds.fast_eval->w);
+			Free(ds.fast_eval->nb);
+		}
+
+		Free(d->d);
+		Free(d->y);
+		Free(d->E);
+		Free(d->cen_low);
+		Free(d->cen_high);
+		Free(d->nb);
+		Free(d->p_scale);
+		Free(d->S);
+		Free(d->cbinomial_k);
+		Free(d->cbinomial_n);
+		Free(d->strata);
+		Free(d->weight_gaussian);
+		Free(d->bc_scale);
+		Free(d->bc_mean);
+		Free(d->beta_weight);
+		Free(d->weight_simplex);
+		Free(d->weight_t);
+		Free(d->weight_tstrata);
+		Free(d->strata_tstrata);
+		Free(d->truncation);
+		Free(d->cure_cov);
+		Free(d->event);
+		Free(d->lower);
+		Free(d->upper);
+		Free(d->tp_E);
+		Free(d->tp_event);
+		Free(d->tp_offset);
+		Free(d->betabinomialnb_scale);
+		Free(d->sn_scale);
+		Free(d->weight_gev);
+		Free(d->bgev_tail_interval);
+		Free(d->bgev_qmix);
+		Free(d->bgev_scale);
+		if (d->bgev_x) {
+			for (int j = 0; j < d->bgev_nbetas[0] + d->bgev_nbetas[1]; j++) {
+				Free(d->bgev_x[j]);
+			}
+			Free(d->bgev_x);
+		}
+	}
+	Free(mb->data_sections);
+	Free(mb);
+
+	GMRFLib_dfill(GMRFLib_MAX_THREADS(), 0.0, GMRFLib_likelihood_time);
+	GMRFLib_ifill(GMRFLib_MAX_THREADS(), 0, GMRFLib_likelihood_count);
+
+	return 0;
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wattributes"
+__attribute__((target_clones(INLA_CLONE_TARGETS "default")))
+GMRFLib_stiles_setup_tp *inla_stiles_get_setup(void *mbv)
+{
+	// easier to have this function here, although its more natural to call it as GMRFLib_stiles_get_graphs(mb)
+	inla_tp *mb = (inla_tp *) mbv;
+	GMRFLib_ptr_tp *ptrs = NULL;
+	GMRFLib_idx_tp *iptrs = NULL;
+
+	GMRFLib_ptr_add(&ptrs, mb->preopt->preopt_graph);
+	GMRFLib_idx_add(&iptrs, 1);
+	if (mb->preopt->latent_constr && mb->preopt->latent_constr->nc) {
+		GMRFLib_idx_add(&iptrs, mb->preopt->latent_constr->nc);
+	}
+
+	if (mb->ai_par->vb_nodes_mean) {
+		// this is for vb correction for the mean. variance correction is different
+		int k = 0;
+		for (int i = 0; i < mb->preopt->latent_graph->n; i++) {
+			if (mb->ai_par->vb_nodes_mean[i]) {
+				k++;
+			}
+		}
+		GMRFLib_idx_add(&iptrs, k);
+	}
+
+	GMRFLib_stiles_setup_tp *setup = Calloc(1, GMRFLib_stiles_setup_tp);
+
+	setup->graphs = ptrs;
+	setup->nrhss = iptrs;
+	(void) extra(0, NULL, mb->ntheta, mb, setup);
+	return setup;
+}
+
+#pragma GCC diagnostic pop
+
+int inla_helper_host_max_threads(void)
+{
+	static int mt = 0;
+	if (mt > 0) {
+		return mt;
+	}
+	mt = IMAX(omp_get_max_threads(), omp_get_num_procs());
+	return mt;
+}
+
+void inla_helper_init_cache(void)
+{
+	int done = 0;
+	if (done) {
+		return;
+	}
+
+	int host_max_threads = inla_helper_host_max_threads();
+	int num_p_cores = inla_num_p_cores();
+
+	if (!GMRFLib_openmp) {
+		GMRFLib_openmp = Calloc(1, GMRFLib_openmp_tp);
+		GMRFLib_openmp->max_threads = host_max_threads;	// might be revised lated
+		GMRFLib_openmp->max_threads2 = host_max_threads * (host_max_threads + 1);	// for cache-indexing
+		GMRFLib_openmp->blas_num_threads_force = 0;
+		GMRFLib_openmp->max_threads_nested = Calloc(3, int);
+
+		GMRFLib_openmp->max_threads_nested[0] = num_p_cores;	// GMRFLib_openmp->max_threads;
+		GMRFLib_openmp->max_threads_nested[1] = 1;
+		GMRFLib_openmp->max_threads_nested[2] = (num_p_cores > 1 ? 2 : 1);
+		GMRFLib_openmp->adaptive = (GMRFLib_openmp->max_threads_nested[2] > 1 ? 1 : 0);
+		GMRFLib_openmp->schedule = omp_sched_guided;
+		GMRFLib_openmp->chunk_size = 0;		       /* guided schedule only */
+		GMRFLib_openmp->likelihood_nt = 0;
+		GMRFLib_openmp->strategy = GMRFLib_OPENMP_STRATEGY_DEFAULT;
+		GMRFLib_openmp_implement_strategy(GMRFLib_OPENMP_PLACES_DEFAULT, NULL, NULL);
+	}
+
+	GMRFLib_numa_init();				       /* must init */
+	GMRFLib_init_constr_store();
+	GMRFLib_init_constr_store_logdet();		       /* no need to reset this with preopt */
+	GMRFLib_graph_init_store();			       /* no need to reset this with pretop */
+	GMRFLib_remap_init_store();
+	GMRFLib_csr_init_store();
+	GMRFLib_trace_functions(NULL);
+	GMRFLib_debug_functions(NULL);
+	GMRFLib_reorder = G.reorder;
+	GMRFLib_inla_mode = GMRFLib_MODE_COMPACT;
+	GMRFLib_cachelinesize = GMRFLib_get_cachelinesize();
+	GMRFLib_likelihood_time = Calloc(GMRFLib_MAX_THREADS(), double);
+	GMRFLib_likelihood_count = Calloc(GMRFLib_MAX_THREADS(), int);
+	my_sort2_id_test_cutoff(0);
+	my_sort2_dd_test_cutoff(0);
+	inla_ncpu();
+	done = 1;
+}
+
+int main_inla(int argc, char **argv)
+{
+#if defined(INLA_WITH_DAEMON)
+	if (argc >= 2 && strcmp(argv[1], "--daemon") == 0) {
+		// remove argument "--daemon", which is always in argv[1], if any
+		for (int i = 1; i < argc - 1; i++) {
+			argv[i] = argv[i + 1];
+		}
+		argc--;
+	}
+#endif
+	/*
+	 * special option: if one of the arguments is `--ping', then just return INLA[<VERSION>] IS ALIVE 
+	 */
+	for (int i = 1; i < argc; i++) {
+		if (!strcasecmp(argv[i], "-ping") || !strcasecmp(argv[i], "--ping")) {
+			printf("INLA[%s] IS ALIVE\n", __GMRFLib_symbol_to_string(GITCOMMIT));
+			exit(EXIT_SUCCESS);
+		}
+	}
+
+	if (argc == 1) {
+		exit(0);
+	}
+
 #define _USAGE_intern(fp)  fprintf(fp, "\nUsage: %s [-v] [-V] [-h] [-f] [-eVAR=VALUE] [-tA:B] [-mMODE] FILE.INI\n", program)
 #define _USAGE _USAGE_intern(stderr)
 #define _HELP _USAGE_intern(stdout);					\
@@ -7228,7 +7445,7 @@ int main(int argc, char **argv)
 	printf("\t\t-V\t: Print version and exit.\n");			\
 	printf("\t\t-b\t: Use binary output-files.\n");			\
 	printf("\t\t-s\t: Be silent.\n");				\
-	printf("\t\t-c\t: Create core-file if needed (and allowed). (Linux/MacOSX only.)\n"); \
+	printf("\t\t-W\t: Do not write result files\n");				\
 	printf("\t\t-R\t: Restart using previous mode.\n");		\
 	printf("\t\t-e VAR=VALUE\t: Set variable VAR to VALUE.\n");	\
 	printf("\t\t-t A:B\t: the number of threads (A=outer,B=inner), 0 means auto\n"); \
@@ -7239,9 +7456,6 @@ int main(int argc, char **argv)
 #define _BUGS_intern(fp) fprintf(fp, "Report issues/bugs to <help@r-inla.org>\n")
 #define _BUGS _BUGS_intern(stdout)
 	int i, verbose = 0, silent = 0, opt, arg, ntt[3] = { 0 }, err;
-#if !defined(_WIN32)
-	int enable_core_file = 0;			       /* allow for core files */
-#endif
 	char *program = argv[0];
 	double time_used[4] = { -1, -1, -1, -1 };
 #if !defined(_WIN32)
@@ -7250,11 +7464,11 @@ int main(int argc, char **argv)
 	clock_t atime_used[4] = { 0 };
 	inla_tp *mb = NULL;
 
-	int host_max_threads = IMAX(omp_get_max_threads(), omp_get_num_procs());
 	int model_n_is_set = 0;
 	int disable_output = 0;
+	// these two variables are also used in the helper_init_cache()-function
+	int host_max_threads = inla_helper_host_max_threads();
 	int num_p_cores = inla_num_p_cores();
-
 	atexit(inla_at_exit);
 
 #if defined(_WIN32)
@@ -7272,23 +7486,6 @@ int main(int argc, char **argv)
 	sigaction(SIGUSR2, &sa, NULL);
 #endif
 
-	GMRFLib_numa_init();				       /* must init */
-	GMRFLib_openmp = Calloc(1, GMRFLib_openmp_tp);
-	GMRFLib_openmp->max_threads = host_max_threads;	       // might be revised lated
-	GMRFLib_openmp->max_threads2 = host_max_threads * (host_max_threads + 1);	// for cache-indexing
-	GMRFLib_openmp->blas_num_threads_force = 0;
-	GMRFLib_openmp->max_threads_nested = Calloc(3, int);
-
-	GMRFLib_openmp->max_threads_nested[0] = num_p_cores;   // GMRFLib_openmp->max_threads;
-	GMRFLib_openmp->max_threads_nested[1] = 1;
-	GMRFLib_openmp->max_threads_nested[2] = (num_p_cores > 1 ? 2 : 1);
-	GMRFLib_openmp->adaptive = (GMRFLib_openmp->max_threads_nested[2] > 1 ? 1 : 0);
-	GMRFLib_openmp->schedule = omp_sched_guided;
-	GMRFLib_openmp->chunk_size = 0;			       /* guided schedule only */
-	GMRFLib_openmp->likelihood_nt = 0;
-	GMRFLib_openmp->strategy = GMRFLib_OPENMP_STRATEGY_DEFAULT;
-	GMRFLib_openmp_implement_strategy(GMRFLib_OPENMP_PLACES_DEFAULT, NULL, NULL);
-
 	GMRFLib_bitmap_max_dimension = 512;
 	GMRFLib_bitmap_swap = GMRFLib_TRUE;
 	GMRFLib_aqat_m_diag_add = GSL_SQRT_DBL_EPSILON;
@@ -7298,35 +7495,9 @@ int main(int argc, char **argv)
 
 	GMRFLib_set_error_handler(NULL);
 	gsl_set_error_handler_off();
+	inla_helper_init_cache();
 
-	GMRFLib_init_constr_store();
-	GMRFLib_init_constr_store_logdet();		       /* no need to reset this with preopt */
-	GMRFLib_graph_init_store();			       /* no need to reset this with pretop */
-	GMRFLib_remap_init_store();
-	GMRFLib_csr_init_store();
-	GMRFLib_trace_functions(NULL);
-	GMRFLib_debug_functions(NULL);
-	GMRFLib_reorder = G.reorder;
-	GMRFLib_inla_mode = GMRFLib_MODE_COMPACT;
-	my_sort2_id_test_cutoff(0);
-	my_sort2_dd_test_cutoff(0);
-
-	GMRFLib_cachelinesize = GMRFLib_get_cachelinesize();
-
-	GMRFLib_likelihood_time = Calloc(GMRFLib_MAX_THREADS(), double);
-	GMRFLib_likelihood_count = Calloc(GMRFLib_MAX_THREADS(), int);
-
-	/*
-	 * special option: if one of the arguments is `--ping', then just return INLA[<VERSION>] IS ALIVE 
-	 */
-	for (i = 1; i < argc; i++) {
-		if (!strcasecmp(argv[i], "-ping") || !strcasecmp(argv[i], "--ping")) {
-			printf("INLA[%s] IS ALIVE\n", __GMRFLib_symbol_to_string(GITCOMMIT));
-			exit(EXIT_SUCCESS);
-		}
-	}
-
-	while ((opt = getopt(argc, argv, "Ed:vVe:t:B:m:S:z:hsr:cpLP:WC")) != -1) {
+	while ((opt = getopt(argc, argv, "Ed:vVe:t:B:m:S:z:hsr:pLP:WC")) != -1) {
 		switch (opt) {
 		case 'C':
 		{
@@ -7600,25 +7771,8 @@ int main(int argc, char **argv)
 		}
 			break;
 
-		case 'c':
-		{
-#if !defined(_WIN32)
-			enable_core_file = 1;		       /* allow for core files */
-#endif
-		}
-			break;
-
 		case 'p':
 		{
-#if !defined(_WIN32)
-			long int pid = (long int) getpid();
-			FILE *fp_pid = fopen(".inla.pid", "w");
-
-			if (fp_pid) {
-				fprintf(fp_pid, "%ld\n", pid);
-				fclose(fp_pid);
-			}
-#endif
 		}
 			break;
 
@@ -7640,21 +7794,6 @@ int main(int argc, char **argv)
 	for (i = 0; i < GMRFLib_CACHE_LEN(); i++) {
 		GMRFLib_dot_product_optim_report[i] = Calloc(7, double);
 	}
-
-#if !defined(_WIN32)
-	/*
-	 * disable the creation of core-file, unless explicite asked for by the argument '-c'.
-	 */
-	struct rlimit rlim;
-
-	getrlimit(RLIMIT_CORE, &rlim);
-	rlim.rlim_cur = (enable_core_file ? rlim.rlim_max : (rlim_t) 0L);
-	setrlimit(RLIMIT_CORE, (const struct rlimit *) &rlim);
-	if (0) {
-		getrlimit(RLIMIT_CORE, &rlim);
-		printf("NEW cur %lld max %lld\n", (long long) rlim.rlim_cur, (long long) rlim.rlim_max);
-	}
-#endif
 
 	/*
 	 * these options does not belong here in this program, but it makes all easier... and its undocumented.
@@ -8018,7 +8157,7 @@ int main(int argc, char **argv)
 			if (verbose) {
 				GMRFLib_remap_print(stdout);
 				GMRFLib_adapt_nt_print(stdout);
-				printf("\nWall-clock time used on [%s]\n", model_ini);
+				printf("\nWall time used on [%s]\n", model_ini);
 				printf("\tPreparations             : %7.3f seconds\n", time_used[0]);
 				if (GMRFLib_inla_mode == GMRFLib_MODE_CLASSIC) {
 					printf("\tApprox inference         : %7.3f seconds\n", time_used[1]);
@@ -8159,140 +8298,19 @@ int main(int argc, char **argv)
 #undef _BUGS
 }
 
-int inla_tp_free(inla_tp *mb)
+#if defined(INLA_WITH_DAEMON)
+#       include "daemon.c"
+int main(int argc, char **argv)
 {
-	// this is incomplete
-
-	Free(mb->offset);
-	Free(mb->link_fitted_values);
-	iniparser_freedict(mb->ini);
-	Free(mb->x_file);
-	Free(mb->loglikelihood);
-	Free(mb->loglikelihood_arg);
-	Free(mb->d);
-	Free(mb->family_idx);
-	if (mb->transform_funcs && mb->preopt) {
-		for (int i = 0; i < mb->preopt->mnpred; i++) {
-			Free(mb->transform_funcs[i]);
-		}
-		Free(mb->transform_funcs);
+	if (argc == 2 && strcmp(argv[1], "--daemon") == 0) {
+		return run_inla_daemon_server();
+	} else {
+		return main_inla(argc, argv);
 	}
-	Free(mb->predictor_invlinkfunc);
-	Free(mb->predictor_invlinkfunc_arg);
-	Free(mb->predictor_invlinkfunc_covariates);
-	Free(mb->predictor_family);
-	Free(mb->fl);
-
-	GMRFLib_preopt_free(mb->preopt);
-	// when used in a loop, then (currently) the graphs are the same, so we can keep it. no need to reset.
-	// in case its used in a loop, we need to initialize it before use
-	// GMRFLib_remap_reset(); GMRFLib_remap_init_store();
-
-	for (int i = 0; i < mb->nds; i++) {
-		Data_section_tp ds = mb->data_sections[i];
-		Data_tp *d = &(ds.data_observations);
-
-		Free(ds.predictor_invlinkfunc_arg);
-
-		if (i == 0) {
-			Free(ds.lp_scale_in_use);
-			Free(ds.lp_scale_beta);
-			Free(ds.lp_scale_nfixed);
-			Free(ds.lp_scale_nprior);
-		}
-
-		if (ds.fast_eval) {
-			Free(ds.fast_eval->E);
-			Free(ds.fast_eval->S);
-			Free(ds.fast_eval->y);
-			Free(ds.fast_eval->offset);
-			Free(ds.fast_eval->w);
-			Free(ds.fast_eval->nb);
-		}
-
-		Free(d->d);
-		Free(d->y);
-		Free(d->E);
-		Free(d->cen_low);
-		Free(d->cen_high);
-		Free(d->nb);
-		Free(d->p_scale);
-		Free(d->S);
-		Free(d->cbinomial_k);
-		Free(d->cbinomial_n);
-		Free(d->strata);
-		Free(d->weight_gaussian);
-		Free(d->bc_scale);
-		Free(d->bc_mean);
-		Free(d->beta_weight);
-		Free(d->weight_simplex);
-		Free(d->weight_t);
-		Free(d->weight_tstrata);
-		Free(d->strata_tstrata);
-		Free(d->truncation);
-		Free(d->cure_cov);
-		Free(d->event);
-		Free(d->lower);
-		Free(d->upper);
-		Free(d->tp_E);
-		Free(d->tp_event);
-		Free(d->tp_offset);
-		Free(d->betabinomialnb_scale);
-		Free(d->sn_scale);
-		Free(d->weight_gev);
-		Free(d->bgev_tail_interval);
-		Free(d->bgev_qmix);
-		Free(d->bgev_scale);
-		if (d->bgev_x) {
-			for (int j = 0; j < d->bgev_nbetas[0] + d->bgev_nbetas[1]; j++) {
-				Free(d->bgev_x[j]);
-			}
-			Free(d->bgev_x);
-		}
-	}
-	Free(mb->data_sections);
-	Free(mb);
-
-	GMRFLib_dfill(GMRFLib_MAX_THREADS(), 0.0, GMRFLib_likelihood_time);
-	GMRFLib_ifill(GMRFLib_MAX_THREADS(), 0, GMRFLib_likelihood_count);
-
-	return 0;
 }
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wattributes"
-__attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-GMRFLib_stiles_setup_tp *inla_stiles_get_setup(void *mbv)
+#else
+int main(int argc, char **argv)
 {
-	// easier to have this function here, although its more natural to call it as GMRFLib_stiles_get_graphs(mb)
-	inla_tp *mb = (inla_tp *) mbv;
-	GMRFLib_ptr_tp *ptrs = NULL;
-	GMRFLib_idx_tp *iptrs = NULL;
-
-	GMRFLib_ptr_add(&ptrs, mb->preopt->preopt_graph);
-	GMRFLib_idx_add(&iptrs, 1);
-	if (mb->preopt->latent_constr && mb->preopt->latent_constr->nc) {
-		GMRFLib_idx_add(&iptrs, mb->preopt->latent_constr->nc);
-	}
-
-	if (mb->ai_par->vb_nodes_mean) {
-		// this is for vb correction for the mean. variance correction is different
-		int k = 0;
-		for (int i = 0; i < mb->preopt->latent_graph->n; i++) {
-			if (mb->ai_par->vb_nodes_mean[i]) {
-				k++;
-			}
-		}
-		GMRFLib_idx_add(&iptrs, k);
-	}
-
-	GMRFLib_stiles_setup_tp *setup = Calloc(1, GMRFLib_stiles_setup_tp);
-
-	setup->graphs = ptrs;
-	setup->nrhss = iptrs;
-	(void) extra(0, NULL, mb->ntheta, mb, setup);
-
-	return setup;
+	return main_inla(argc, argv);
 }
-
-#pragma GCC diagnostic pop
+#endif

@@ -5,7 +5,6 @@
 #endif
 
 static unsigned long int GMRFLib_rng_seed;
-
 #pragma omp threadprivate(GMRFLib_rng_seed)
 
 int GMRFLib_rng_set_default_seed(void)
@@ -72,6 +71,11 @@ gsl_rng *GMRFLib_rng_init_default(void)
 {
 	GMRFLib_rng_set_default_seed();
 	return GMRFLib_rng_ptr;
+}
+
+int GMRFLib_rng_uniform_int(void)
+{
+	return (int) (GMRFLib_rng_uniform() * INT_MAX);
 }
 
 double GMRFLib_rng_uniform(void)

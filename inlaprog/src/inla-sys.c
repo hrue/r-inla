@@ -11,22 +11,25 @@
 
 int inla_ncpu(void)
 {
+	static int res = 0;
+	if (res > 0) {
+		return res;
+	}
 #if defined(_SC_NPROCESSORS_ONLN)			       /* Linux, Solaris, AIX */
-	return (int) sysconf(_SC_NPROCESSORS_ONLN);
+	res = (int) sysconf(_SC_NPROCESSORS_ONLN);
 #elif defined(__APPLE__)				       /* MacOSX */
 	int count = -1;
 	size_t size = sizeof(count);
-
 	sysctlbyname("hw.ncpu", &count, &size, NULL, 0);
-	return count;
+	res = count;
 #elif defined(_WIN32)
 	SYSTEM_INFO SystemInfo;
-
 	GetSystemInfo(&SystemInfo);
-	return SystemInfo.dwNumberOfProcessors;
+	res = SystemInfo.dwNumberOfProcessors;
 #else
-	return -1;
+	res = 0;
 #endif
+	return res;
 }
 
 #if defined(__linux__)
@@ -65,7 +68,6 @@ int inla_mkdir(const char *dirname)
 unsigned long long getTotalSystemMemory()
 {
 	MEMORYSTATUSEX status;
-
 	status.dwLength = sizeof(status);
 	GlobalMemoryStatusEx(&status);
 	return ((status.ullTotalPhys / 1024L / 1024L));
@@ -75,7 +77,6 @@ unsigned long long getTotalSystemMemory()
 {
 	long pages = sysconf(_SC_PHYS_PAGES);
 	long page_size = sysconf(_SC_PAGE_SIZE);
-
 	return ((pages * page_size) / 1024L / 1024L);
 }
 #endif
@@ -204,7 +205,6 @@ int inla_reset(void)
 
 	GMRFLib_opt_exit();
 	R_rgeneric_cputime = 0.0;
-
 	return GMRFLib_SUCCESS;
 }
 
@@ -216,7 +216,6 @@ void inla_at_exit(void)
 int inla_endian(void)
 {
 	int x = 1;
-
 	return ((*(char *) &x) ? INLA_LITTLE_ENDIAN : INLA_BIG_ENDIAN);
 }
 
@@ -266,17 +265,15 @@ int inla_parse_libR(inla_tp *mb, dictionary *ini, int sec)
 int inla_tolower(char *string)
 {
 	if (string) {
-		int i;
-
-		for (i = 0; i < (int) strlen(string); i++) {
+		for (int i = 0; i < (int) strlen(string); i++) {
 			string[i] = (char) tolower((int) string[i]);
 		}
 	}
 	return GMRFLib_SUCCESS;
 }
 
-#define NUM_P_CORES_DEFAULT() IMAX(omp_get_max_threads(), omp_get_num_procs())
-static int p_cores_verbose = 0;
+#define NUM_P_CORES_DEFAULT() inla_helper_host_max_threads()
+static int p_cores_verbose = 1;
 
 #if defined(__linux__)
 #       include <stdio.h>
@@ -307,12 +304,15 @@ static int g_p_core_count = 0;
 
 int inla_num_p_cores(void)
 {
+	static int res = 0;
+	if (res) {
+		return res;
+	}
+
 	g_p_core_count = 0;
 	Free(g_p_core_pu_ids);
 	g_p_core_pu_ids = Calloc(MAX_CORES, int);
-
 	hwloc_topology_t topology;
-
 	if (hwloc_topology_init(&topology) < 0)
 		return NUM_P_CORES_DEFAULT();
 
@@ -330,21 +330,17 @@ int inla_num_p_cores(void)
 	// STEP 1: SCAN FOR PHYSICAL CACHE ASYMMETRY (Perfect for ARM/DGX Spark)
 	// --------------------------------------------------------------------
 	size_t max_l2_size = 0;
-
 	for (int i = 0; i < num_l2_caches; i++) {
 		hwloc_obj_t l2_obj = hwloc_get_obj_by_type(topology, HWLOC_OBJ_L2CACHE, i);
-
 		if (l2_obj && l2_obj->attr && l2_obj->attr->cache.size > max_l2_size) {
 			max_l2_size = l2_obj->attr->cache.size;
 		}
 	}
 
 	int is_heterogeneous_cache = 0;
-
 	if (max_l2_size > 0) {
 		for (int i = 0; i < num_l2_caches; i++) {
 			hwloc_obj_t l2_obj = hwloc_get_obj_by_type(topology, HWLOC_OBJ_L2CACHE, i);
-
 			if (l2_obj && l2_obj->attr && l2_obj->attr->cache.size < max_l2_size) {
 				is_heterogeneous_cache = 1;    // Found lower-tier efficiency caches!
 				break;
@@ -356,20 +352,16 @@ int inla_num_p_cores(void)
 		// Isolate all physical cores linked to the highest cache size tier
 		for (int i = 0; i < total_cores && g_p_core_count < MAX_CORES; i++) {
 			hwloc_obj_t core_obj = hwloc_get_obj_by_type(topology, HWLOC_OBJ_CORE, i);
-
 			if (core_obj) {
 				int matches_p_core = 0;
-
 				for (int j = 0; j < num_l2_caches; j++) {
 					hwloc_obj_t l2_obj = hwloc_get_obj_by_type(topology, HWLOC_OBJ_L2CACHE, j);
-
 					if (l2_obj && l2_obj->attr && l2_obj->attr->cache.size == max_l2_size) {
 						if (hwloc_bitmap_intersects(core_obj->cpuset, l2_obj->cpuset)) {
 							matches_p_core = 1;
 							break;
 						}
 					}
-
 				}
 				if (matches_p_core) {
 					g_p_core_pu_ids[g_p_core_count] = hwloc_bitmap_first(core_obj->cpuset);
@@ -378,7 +370,7 @@ int inla_num_p_cores(void)
 			}
 		}
 		if (p_cores_verbose) {
-			printf("[Linux Detected] Hybrid layout found via Cache inspection. Using %d performance cores.\n", g_p_core_count);
+			printf("[Linux Detected] Hybrid layout found via Cache inspection: %d perf.cores\n", g_p_core_count);
 		}
 	}
 	// --------------------------------------------------------------------
@@ -393,12 +385,9 @@ int inla_num_p_cores(void)
 	else if (num_kinds > 1) {
 		hwloc_bitmap_t p_core_cpuset = hwloc_bitmap_alloc();
 		int best_kind_index = num_kinds - 1;
-
 		hwloc_cpukinds_get_info(topology, best_kind_index, p_core_cpuset, NULL, NULL, NULL, 0);
-
 		for (int i = 0; i < total_cores && g_p_core_count < MAX_CORES; i++) {
 			hwloc_obj_t core_obj = hwloc_get_obj_by_type(topology, HWLOC_OBJ_CORE, i);
-
 			if (core_obj && hwloc_bitmap_intersects(core_obj->cpuset, p_core_cpuset)) {
 				g_p_core_pu_ids[g_p_core_count] = hwloc_bitmap_first(core_obj->cpuset);
 				g_p_core_count++;
@@ -406,7 +395,7 @@ int inla_num_p_cores(void)
 		}
 		hwloc_bitmap_free(p_core_cpuset);
 		if (p_cores_verbose) {
-			printf("[Linux Detected] Hybrid layout found via OS kinds. Using %d performance cores.\n", g_p_core_count);
+			printf("[Linux Detected] Hybrid layout found from OS scheduler: %d perf.cores\n", g_p_core_count);
 		}
 	}
 #       endif
@@ -416,7 +405,6 @@ int inla_num_p_cores(void)
 	else {
 		for (int i = 0; i < total_cores && g_p_core_count < MAX_CORES; i++) {
 			hwloc_obj_t core_obj = hwloc_get_obj_by_type(topology, HWLOC_OBJ_CORE, i);
-
 			if (core_obj) {
 				g_p_core_pu_ids[g_p_core_count] = hwloc_bitmap_first(core_obj->cpuset);
 				g_p_core_count++;
@@ -428,14 +416,14 @@ int inla_num_p_cores(void)
 	}
 
 	hwloc_topology_destroy(topology);
-
 	if (p_cores_verbose) {
 		printf("Target Logical OS PU IDs for pinning: ");
 		for (int i = 0; i < g_p_core_count; i++)
-			printf("%d ", g_p_core_pu_ids[i]);
-		printf("\n\n");
+			printf("%1d ", g_p_core_pu_ids[i]);
+		printf("\n");
 	}
 
+	res = g_p_core_count;
 	return g_p_core_count;
 }
 
@@ -451,13 +439,11 @@ int inla_lock_thread_to_p_core(int tid)
 	if (LEGAL(tid, g_p_core_count)) {
 		int target_pu = g_p_core_pu_ids[tid];
 		cpu_set_t mask;
-
 		CPU_ZERO(&mask);
 		CPU_SET(target_pu, &mask);
 		if (pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &mask) == 0) {
 			if (p_cores_verbose) {
 				int actual_pu = sched_getcpu();
-
 				printf("[Thread %d] Fixed to P-Core (PU %d). OS Verification: Active on PU %d\n", tid, target_pu, actual_pu);
 			}
 			return 0;
@@ -478,6 +464,11 @@ int inla_lock_thread_to_p_core(int tid)
 
 int inla_num_p_cores(void)
 {
+	static int res = 0;
+	if (res > 0) {
+		return res;
+	}
+
 	// query macOS kernel attributes directly via sysctl
 	int64_t p_cores = 0;
 	size_t size = sizeof(p_cores);
@@ -486,11 +477,11 @@ int inla_num_p_cores(void)
 		// Fallback to total physical cores if the metric is missing
 		int64_t total_cores = 0;
 		size_t total_size = sizeof(total_cores);
-
 		sysctlbyname("hw.physicalcpu", &total_cores, &total_size, NULL, 0);
 		p_cores = total_cores;
 	}
-	return (p_cores > 0 ? p_cores : NUM_P_CORES_DEFAULT());
+	res = (p_cores > 0 ? p_cores : NUM_P_CORES_DEFAULT());
+	return res;
 }
 
 int inla_lock_to_p_cores(void)
@@ -499,7 +490,6 @@ int inla_lock_to_p_cores(void)
 	// Elevate the current thread to the absolute highest performance tier.
 	// This strictly forces macOS to run your code on the P-Cores.
 	int result = pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
-
 	if (result != 0) {
 		perror("Failed to set Mac QoS class");
 		return 1;
@@ -530,7 +520,6 @@ int inla_num_p_cores(void)
 {
 	int p_cores_default = NUM_P_CORES_DEFAULT();
 	DWORD bufferSize = 0;
-
 	// First call to determine the required buffer size
 	if (!GetLogicalProcessorInformationEx(RelationProcessorCore, NULL, &bufferSize)) {
 		if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
@@ -543,7 +532,6 @@ int inla_num_p_cores(void)
 
 	PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX buffer = (PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX) malloc(bufferSize);
 	Assert(buffer);
-
 	// Second call to actually populate the buffer
 	if (!GetLogicalProcessorInformationEx(RelationProcessorCore, buffer, &bufferSize)) {
 		LOG_ERROR("Error retrieving processor information. Code: %lu", GetLastError());
@@ -553,7 +541,6 @@ int inla_num_p_cores(void)
 
 	int totalPhysicalCores = 0;
 	BYTE maxEfficiency = 0;
-
 	// Step 1: Find the maximum EfficiencyClass value across all cores
 	unsigned char *ptr = (unsigned char *) buffer;
 	unsigned char *end = ptr + bufferSize;
@@ -569,15 +556,12 @@ int inla_num_p_cores(void)
 		}
 		ptr += info->Size;
 	}
-
 	// Step 2: Count how many cores belong to that maximum efficiency class
 	int pCoreCount = 0;
 	int POSSIBLY_UNUSED(eCoreCount) = 0;
-
 	ptr = (unsigned char *) buffer;
 	while (ptr < end) {
 		PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX info = (PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX) ptr;
-
 		if (info->Relationship == RelationProcessorCore) {
 			// If the max efficiency is 0, the system is symmetric (all cores are the same)
 			if (maxEfficiency == 0) {
