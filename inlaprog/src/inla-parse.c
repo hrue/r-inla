@@ -112,7 +112,8 @@ int inla_parse_lincomb(inla_tp *mb, dictionary *ini, int sec)
 				LOG_ERROR_WRAPPER(fprintf(stderr, "\n\n");
 						  fprintf(stderr, "*** ERROR ***\tLincomb error for section[%s]\n", secname);
 						  fprintf(stderr, "*** ERROR ***\t[%s] has length %1d, but idx=%1d (R-style index) is given\n", ptr,
-							  n, idx[i]););
+							  n, idx[i]);
+				    );
 				abort();
 			}
 		}
@@ -142,7 +143,8 @@ int inla_parse_lincomb(inla_tp *mb, dictionary *ini, int sec)
 	if (all_weights_are_zero) {
 		LOG_ERROR_WRAPPER(fprintf(stderr, "\n\n");
 				  fprintf(stderr, "*** ERROR ***\tLincomb error for section[%s]\n", secname);
-				  fprintf(stderr, "*** ERROR ***\tAll weights are zero.\n"););
+				  fprintf(stderr, "*** ERROR ***\tAll weights are zero.\n");
+		    );
 		abort();
 	}
 
@@ -566,7 +568,8 @@ int inla_parse_problem(inla_tp *mb, dictionary *ini, int sec)
 			if (!accept_argument) {
 				LOG_ERROR_WRAPPER(fprintf(stderr, "\n\t\tFail to create directory [%s]: %s\n", tmp, strerror(errno));
 						  fprintf(stderr, "\t\tmb->dir=[%s] does not accept integer arguments. Cannot proceed.\n\n",
-							  mb->dir););
+							  mb->dir);
+				    );
 				exit(EXIT_FAILURE);
 			}
 		} else {
@@ -10365,16 +10368,22 @@ void inla_prepare_for_fast(inla_tp *mb)
 		}							\
 	}								\
 	ds->fast_eval->d1 = d1;						\
-	printf("Fast implementation found with seq[%1d] d1[%1d] ", seq, d1)
+	if (mb->verbose) {						\
+		printf("Fast implementation found with seq[%1d] d1[%1d] ", seq, d1); \
+	}								\
+
 
 	int numa = 0;
 	GMRFLib_numa_get(NULL, &numa);
 
-	printf("Process data_sections for alternative fast likelihood implementations\n");
+	if (mb->verbose) {
+		printf("Process data_sections for alternative fast likelihood implementations\n");
+	}
 	for (int k = 0; k < mb->nds; k++) {
 		Data_section_tp *ds = mb->data_sections + k;
-		printf("\tProcess section[%1d] family[%s]: ", k, ds->data_likelihood);
-
+		if (mb->verbose) {
+			printf("\tProcess section[%1d] family[%s]: ", k, ds->data_likelihood);
+		}
 		if ((ds->data_id == L_POISSON) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
 			ds->fast_eval->do_parallel = 0;
@@ -10388,7 +10397,9 @@ void inla_prepare_for_fast(inla_tp *mb)
 				ds->fast_eval->offset[j] = mb->offset[i];
 			}
 			ds->fast_eval->func = loglikelihood_fast_eval_poisson_log_link;
-			printf("\n");
+			if (mb->verbose) {
+				printf("\n");
+			}
 			continue;
 		}
 
@@ -10409,7 +10420,9 @@ void inla_prepare_for_fast(inla_tp *mb)
 			}
 			ds->fast_eval->w1 = w1;
 			ds->fast_eval->func = loglikelihood_fast_eval_gaussian_identity_link;
-			printf("w1[%1d]\n", w1);
+			if (mb->verbose) {
+				printf("w1[%1d]\n", w1);
+			}
 			continue;
 		}
 
@@ -10430,7 +10443,9 @@ void inla_prepare_for_fast(inla_tp *mb)
 			}
 			ds->fast_eval->w1 = w1;
 			ds->fast_eval->func = loglikelihood_fast_eval_stdgaussian_identity_link;
-			printf("w1[%1d]\n", w1);
+			if (mb->verbose) {
+				printf("w1[%1d]\n", w1);
+			}
 			continue;
 		}
 
@@ -10449,7 +10464,9 @@ void inla_prepare_for_fast(inla_tp *mb)
 				ds->fast_eval->offset[j] = mb->offset[i];
 			}
 			ds->fast_eval->func = loglikelihood_fast_eval_binomial_logit_link;
-			printf("\n");
+			if (mb->verbose) {
+				printf("\n");
+			}
 			continue;
 		}
 
@@ -10469,11 +10486,15 @@ void inla_prepare_for_fast(inla_tp *mb)
 				ds->fast_eval->offset[j] = mb->offset[i];
 			}
 			ds->fast_eval->func = loglikelihood_fast_eval_nbinomial_log_link;
-			printf("\n");
+			if (mb->verbose) {
+				printf("\n");
+			}
 			continue;
 		}
 
-		printf("No fast implementation found\n");
+		if (mb->verbose) {
+			printf("No fast implementation found\n");
+		}
 	}
 #undef PREPARE_INIT
 }
@@ -18523,7 +18544,8 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 							     model, secname);
 							    fprintf(stderr,
 								    "*** Warning ***\tCylic = TRUE is not implemented for non-equal spaced values.\n");
-							    fprintf(stderr, "*** Warning ***\tAssume values are equal spaced.\n\n"););
+							    fprintf(stderr, "*** Warning ***\tAssume values are equal spaced.\n\n");
+					    );
 				}
 			}
 
@@ -19770,7 +19792,8 @@ int inla_parse_INLA(inla_tp *mb, dictionary *ini, int sec)
 	if (tmp != -1) {
 		LOG_WARNING_WRAPPER(fprintf(stderr, "\n\n*** Warning *** option control.inla(huge=TRUE) is disabled and obsolete.\n");
 				    fprintf(stderr,
-					    "*** Warning *** use control.compute = list(strategy = \"SMALL|MEDIUM|LARGE|HUGE|DEFAULT\") instead.\n\n"););
+					    "*** Warning *** use control.compute = list(strategy = \"SMALL|MEDIUM|LARGE|HUGE|DEFAULT\") instead.\n\n");
+		    );
 	}
 
 	GMRFLib_global_node.factor = iniparser_getdouble(ini, inla_string_join(secname, "GLOBAL.NODE.FACTOR"), GMRFLib_global_node.factor);
