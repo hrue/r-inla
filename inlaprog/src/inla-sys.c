@@ -1,5 +1,12 @@
 #include "GMRFLib/GMRFLib.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <pwd.h>
+#include <unistd.h>
+#endif
+
 #if defined(__linux__)
 #       if !defined(_GNU_SOURCE)
 #              define _GNU_SOURCE			       // Required for CPU affinity macros
@@ -273,7 +280,6 @@ int inla_tolower(char *string)
 }
 
 #define NUM_P_CORES_DEFAULT() inla_helper_host_max_threads()
-static int p_cores_verbose = 1;
 
 #if defined(__linux__)
 #       include <stdio.h>
@@ -302,7 +308,7 @@ static int p_cores_verbose = 1;
 static int *g_p_core_pu_ids = NULL;
 static int g_p_core_count = 0;
 
-int inla_num_p_cores(void)
+int inla_num_p_cores(int verbose)
 {
 	static int res = 0;
 	if (res) {
@@ -369,7 +375,7 @@ int inla_num_p_cores(void)
 				}
 			}
 		}
-		if (p_cores_verbose) {
+		if (verbose) {
 			printf("[Linux Detected] Hybrid layout found via Cache inspection: %d perf.cores\n", g_p_core_count);
 		}
 	}
@@ -394,7 +400,7 @@ int inla_num_p_cores(void)
 			}
 		}
 		hwloc_bitmap_free(p_core_cpuset);
-		if (p_cores_verbose) {
+		if (verbose) {
 			printf("[Linux Detected] Hybrid layout found from OS scheduler: %d perf.cores\n", g_p_core_count);
 		}
 	}
@@ -410,13 +416,13 @@ int inla_num_p_cores(void)
 				g_p_core_count++;
 			}
 		}
-		if (p_cores_verbose) {
+		if (verbose) {
 			printf("[Linux Detected] Symmetric architecture found. Using all %d physical cores.\n", g_p_core_count);
 		}
 	}
 
 	hwloc_topology_destroy(topology);
-	if (p_cores_verbose) {
+	if (verbose) {
 		printf("Target Logical OS PU IDs for pinning: ");
 		for (int i = 0; i < g_p_core_count; i++)
 			printf("%1d ", g_p_core_pu_ids[i]);
@@ -432,7 +438,7 @@ int inla_lock_to_p_cores(void)
 	return 0;
 }
 
-int inla_lock_thread_to_p_core(int tid)
+int inla_lock_thread_to_p_core(int tid, int verbose)
 {
 	if (g_p_core_count == 0)
 		return 0;
@@ -442,7 +448,7 @@ int inla_lock_thread_to_p_core(int tid)
 		CPU_ZERO(&mask);
 		CPU_SET(target_pu, &mask);
 		if (pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &mask) == 0) {
-			if (p_cores_verbose) {
+			if (verbose) {
 				int actual_pu = sched_getcpu();
 				printf("[Thread %d] Fixed to P-Core (PU %d). OS Verification: Active on PU %d\n", tid, target_pu, actual_pu);
 			}
@@ -516,7 +522,7 @@ int inla_lock_thread_to_p_core(int POSSIBLY_UNUSED(tid))
 	return 0;
 }
 
-int inla_num_p_cores(void)
+int inla_num_p_cores(int verbose)
 {
 	int p_cores_default = NUM_P_CORES_DEFAULT();
 	DWORD bufferSize = 0;
@@ -579,7 +585,7 @@ int inla_num_p_cores(void)
 	}
 	free(buffer);
 
-	if (p_cores_verbose) {
+	if (verbose) {
 		if (maxEfficiency > 0) {
 			printf("Performance Cores (P-Cores): %d\n", pCoreCount);
 			printf("Efficiency Cores (E-Cores):  %d\n", eCoreCount);
@@ -603,3 +609,4 @@ int inla_num_p_cores(void)
 	return 0;
 }
 #endif
+

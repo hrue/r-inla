@@ -1,8 +1,4 @@
-// Link this into the main INLA binary.
-// Compile with: gcc -O3 -D_GNU_SOURCE ... inla_daemon.c
-//
-// In INLA's main():
-//   if (argc == 2 && strcmp(argv[1], "--daemon") == 0) return run_inla_daemon_server();
+// linux and mac only
 
 #if !defined(_GNU_SOURCE)
 #       define _GNU_SOURCE 1
@@ -12,7 +8,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
-#include <sys/stat.h>
+#include <sys/stat.h> 
 #include <poll.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -53,7 +49,7 @@ static void heavy_init(void)
 	int two = 2, info = 0;
 	dpotrf_("U", &two, spd, &two, &info, F_ONE);
 
-	inla_helper_init_cache();
+	inla_helper_init_cache(0);
 }
 
 // Custom stdio write hook: frames stdout/stderr writes onto client_fd
@@ -192,11 +188,9 @@ int run_inla_daemon_server(void)
 		memset(&addr, 0, sizeof(addr));
 		addr.sun_family = AF_UNIX;
 		strncpy(addr.sun_path, sock_path, sizeof(addr.sun_path) - 1);
-
 		mode_t old_umask = umask(0077);
 		int bound = bind(server_fd, (struct sockaddr *) &addr, sizeof(addr));
 		umask(old_umask);
-
 		if (bound < 0 || listen(server_fd, 64) < 0) {
 			perror("Failed to bind daemon socket");
 			return 1;

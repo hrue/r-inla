@@ -2441,6 +2441,7 @@ int loglikelihood_zeroinflated_poisson1(int thread_id, int *lcache_idx, double *
 int loglikelihood_zeroinflated_poisson2(int thread_id, int *lcache_idx, double *logll, double *x, int m, int idx, double *x_vec, double *y_cdf,
 					void *arg);
 
+const char *inla_get_home_dir(void);
 const char *inla_signal_name(int signum);
 double dgompertz_helper(double y, double a);
 double inla_cdf_normal(double x);
@@ -2456,9 +2457,9 @@ int UTIL_countPhysicalCores(void);
 int bfgs4_robust_minimize(double *xmin, double *ymin, int nn, double *x, double *y, int mm, double *xd, double *yd, int order);
 int gsl_bfgs4_test1(size_t);
 int inla_helper_host_max_threads(void);
-int inla_lock_thread_to_p_core(int tid);
+int inla_lock_thread_to_p_core(int tid, int verbose);
 int inla_lock_to_p_cores(void);
-int inla_num_p_cores(void);
+int inla_num_p_cores(int verbose);
 int inla_reset(void);
 int inla_testit_timer(void);
 int inla_theta_all_get_n(void);
@@ -2469,11 +2470,12 @@ int my_setenv(char *str, int prefix);
 int testit(int argc, char **argv);
 map_table_tp *mapfunc_find(const char *name);
 unsigned long long getTotalSystemMemory();
-void inla_helper_init_cache(void);
+void inla_helper_init_cache(int verbose);
 void inla_signal(int sig);
 void inla_theta_all_get_tags(char **tags);
 void inla_theta_all_get_values(int thread_id, double *values);
 void inla_theta_all_init(inla_tp * mb);
+
 
 // 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);

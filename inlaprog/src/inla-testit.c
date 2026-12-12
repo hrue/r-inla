@@ -7130,24 +7130,16 @@ int testit(int argc, char **argv)
 		for (int j = 0; j < m; j++) {
 			tref[0] -= GMRFLib_timer();
 			volatile int r0 = GMRFLib_is_sorted_iinc(n, ix);
-
 			tref[0] += GMRFLib_timer();
-
 			tref[1] -= GMRFLib_timer();
 			volatile int r1 = GMRFLib_is_sorted_iinc_plain(n, ix);
-
 			tref[1] += GMRFLib_timer();
-
 			tref[2] -= GMRFLib_timer();
 			volatile int r2 = GMRFLib_is_sorted_dinc(n, x);
-
 			tref[2] += GMRFLib_timer();
-
 			tref[3] -= GMRFLib_timer();
 			volatile int r3 = GMRFLib_is_sorted_dinc_plain(n, x);
-
 			tref[3] += GMRFLib_timer();
-
 			Assert(r1 == r0);
 			Assert(r2 == r0);
 			Assert(r3 == r0);
@@ -7162,24 +7154,20 @@ int testit(int argc, char **argv)
 	case 216:
 	{
 		printf("Number of   cores %d\n", GMRFLib_MAX_THREADS());
-		int p_cores = inla_num_p_cores();
-
+		int p_cores = inla_num_p_cores(1);
 		printf("Number of P-cores %d\n", p_cores);
-
 		omp_set_num_threads(p_cores);
 		double *xx = Calloc(p_cores, double);
 
 #       pragma omp parallel for schedule(static)
 		for (int i = 0; i < p_cores; i++) {
 			int tid = omp_get_thread_num();
-
-			inla_lock_thread_to_p_core(tid);
+			inla_lock_thread_to_p_core(tid, 1);
 			for (int j = 0; j < 10000; j++) {
 				xx[tid] += i + j;
 			}
 		}
 		double sum = GMRFLib_dsum(p_cores, xx);
-
 		P(sum);
 	}
 		break;
@@ -7368,6 +7356,17 @@ int testit(int argc, char **argv)
 		GMRFLib_block_test();
 	}
 		break;
+
+	case 223: 
+	{
+		const char *home = inla_get_home_dir();
+		if (home) {
+			printf("Home directory: %s\n", home);
+		} else {
+			fprintf(stderr, "Could not determine home directory.\n");
+		}
+	}
+	break;
 
 	default:
 	{

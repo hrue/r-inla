@@ -7366,7 +7366,7 @@ int inla_helper_host_max_threads(void)
 	return mt;
 }
 
-void inla_helper_init_cache(void)
+void inla_helper_init_cache(int verbose)
 {
 	int done = 0;
 	if (done) {
@@ -7374,7 +7374,7 @@ void inla_helper_init_cache(void)
 	}
 
 	int host_max_threads = inla_helper_host_max_threads();
-	int num_p_cores = inla_num_p_cores();
+	int num_p_cores = inla_num_p_cores(verbose);
 
 	if (!GMRFLib_openmp) {
 		GMRFLib_openmp = Calloc(1, GMRFLib_openmp_tp);
@@ -7438,6 +7438,17 @@ int main_inla(int argc, char **argv)
 		exit(0);
 	}
 
+	int verbose = 0, opt = 0;
+	opterr = 0;
+	optind = 1;
+	while ((opt = getopt(argc, argv, "v")) != -1) {
+		switch(opt){
+		case 'v': verbose = 1;
+			break;
+		default:
+		}
+	}
+
 #define _USAGE_intern(fp)  fprintf(fp, "\nUsage: %s [-v] [-V] [-h] [-f] [-eVAR=VALUE] [-tA:B] [-mMODE] FILE.INI\n", program)
 #define _USAGE _USAGE_intern(stderr)
 #define _HELP _USAGE_intern(stdout);					\
@@ -7455,7 +7466,7 @@ int main_inla(int argc, char **argv)
 
 #define _BUGS_intern(fp) fprintf(fp, "Report issues/bugs to <help@r-inla.org>\n")
 #define _BUGS _BUGS_intern(stdout)
-	int i, verbose = 0, silent = 0, opt, arg, ntt[3] = { 0 }, err;
+	int i, silent = 0, arg, ntt[3] = { 0 }, err;
 	char *program = argv[0];
 	double time_used[4] = { -1, -1, -1, -1 };
 #if !defined(_WIN32)
@@ -7468,7 +7479,7 @@ int main_inla(int argc, char **argv)
 	int disable_output = 0;
 	// these two variables are also used in the helper_init_cache()-function
 	int host_max_threads = inla_helper_host_max_threads();
-	int num_p_cores = inla_num_p_cores();
+	int num_p_cores = inla_num_p_cores(verbose);
 	atexit(inla_at_exit);
 
 #if defined(_WIN32)
@@ -7495,8 +7506,10 @@ int main_inla(int argc, char **argv)
 
 	GMRFLib_set_error_handler(NULL);
 	gsl_set_error_handler_off();
-	inla_helper_init_cache();
+	inla_helper_init_cache(verbose);
 
+	opterr = 1;
+	optind = 1;
 	while ((opt = getopt(argc, argv, "Ed:vVe:t:B:m:S:z:hsr:pLP:WC")) != -1) {
 		switch (opt) {
 		case 'C':
@@ -8298,7 +8311,7 @@ int main_inla(int argc, char **argv)
 #undef _BUGS
 }
 
-#if defined(INLA_WITH_DAEMON)
+#if defined(INLA_WITH_DAEMON) && !defined(_WIN32)
 #       include "daemon.c"
 int main(int argc, char **argv)
 {

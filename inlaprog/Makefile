@@ -52,7 +52,7 @@ OBJ = src/inla.o src/dictionary.o  src/iniparser.o  src/strlib.o src/my-fix.o sr
 	src/spde2.o src/spde3.o src/eval.o src/ar.o src/bessel.o src/pc-priors.o \
 	src/R-interface.o src/fgn.o src/quantile-regression.o src/my.o src/stochvol.o src/xerbla.o \
 	src/tweedie.o src/tweedie2.o src/pc-powerlink.o src/link-gevit.o src/cgeneric.o src/prw2.o \
-	src/cgeneric-mapper.o
+	src/cgeneric-mapper.o src/get-home.o
 OBJFM = src/fast-math/special-functions.o
 
 HEADERS = src/ar.h src/egp-c012.h src/fgn-prior-tables.h src/iniparser.h src/my.h  \
@@ -61,7 +61,7 @@ HEADERS = src/ar.h src/egp-c012.h src/fgn-prior-tables.h src/iniparser.h src/my.
 	src/cgeneric.h src/fgn-code.h src/fgn-tables-4.h src/link-gevit.h src/pc-powerlink.h \
 	src/R-interface.h src/spde.h src/dictionary.h src/fgn.h src/fgn-tables.h src/my-fix.h \
 	src/pc-priors.h src/rmath.h src/stochvol.h src/fast-math/special-functions.h \
-	src/tweedie2.h src/cgeneric-mapper.h
+	src/tweedie2.h src/cgeneric-mapper.h src/get-home.h
 
 ## -iquote for the same reason as gmrflib/Makefile: ../gmrflib holds an io.h
 ## that would shadow the system <io.h> on mingw.

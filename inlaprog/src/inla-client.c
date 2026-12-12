@@ -1,4 +1,3 @@
-#include "daemon.h"
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/stat.h>
@@ -7,6 +6,9 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "get-home.c"					       /* easier this way */
+#include "daemon.h"
 
 extern char **environ;
 
@@ -50,7 +52,6 @@ int main(int argc, char *argv[])
 
 	char sock_path[104];
 	get_socket_path(sock_path, sizeof(sock_path));
-
 	int sock = try_connect(sock_path);
 
 	// If daemon is not running, boot the heavy binary once in the background
