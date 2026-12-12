@@ -943,7 +943,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		if (optpar && optpar->fp)
 			fprintf(optpar->fp, "[%1d] iteration %d error %.4g\n", thread_id, iter, err);
 
-		if (GMRFLib_gaussian_data || 1) {
+		if (GMRFLib_gaussian_data || 0) {
 			// change Dec 9 2026: let us do this for all likelihood to make sure the mode and likelihood calculations
 			// are aligned.
 
