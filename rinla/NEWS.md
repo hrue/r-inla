@@ -1,3 +1,8 @@
+# INLA 26.12.13-1
+* NEWS 26.12.13
+* approx-inference: recompute at the mode for gaussian data only
+* ci: vignette watcher
+
 # INLA 26.12.13
 * Revised fast likelihood evaluation and some improvements
 
