@@ -36,6 +36,9 @@ on:
       - 'rinla/DESCRIPTION'
       - 'package/**'
       - '.github/workflows/r-package.yml'
+      ## the vignette watcher reuses a finished run's binary
+      - '.github/workflows/vignette-watch.yml'
+      - 'ci/vignette-watch.sh'
   workflow_dispatch:
 
 ## A newer push supersedes any run still in flight on the same branch.

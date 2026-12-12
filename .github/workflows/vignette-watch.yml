@@ -1,0 +1,87 @@
+## Find a vignette that hangs: render each one on its own with the binary a
+## build-inla run produced, and on a hang keep the inla backtraces and the
+## model directory (ci/vignette-watch.sh). Runs on a push that touches its
+## two files, or from the Actions tab once on the default branch.
+name: vignette-watch
+
+on:
+  push:
+    branches: [feature/ci]
+    paths:
+      - '.github/workflows/vignette-watch.yml'
+      - 'ci/vignette-watch.sh'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'build-inla run holding inla-linux-x86_64-portable'
+        required: false
+        default: '48977595650'
+      ref:
+        description: 'tag or branch whose R package and vignettes to use'
+        required: false
+        default: 'Version_26.12.12'
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUN_ID: ${{ inputs.run_id || '48977595650' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'Version_26.12.12' }}
+      - uses: actions/checkout@v4
+        with:
+          path: watch
+          sparse-checkout: ci/vignette-watch.sh
+          sparse-checkout-cone-mode: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: inla-linux-x86_64-portable
+          path: artifacts
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: System libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+              libgdal-dev libgeos-dev libproj-dev libudunits2-dev libssl-dev gdb
+      - uses: r-lib/actions/setup-pandoc@v2
+      ## same packages and binary placement as the release job
+      - name: R packages and the inla binary
+        run: |
+          set -e
+          Rscript -e 'install.packages(c(
+            "knitr","rmarkdown","formatR","tinytex",
+            "Matrix","fmesher","lifecycle","rlang","withr","MatrixModels","sTiles","sp","sn","numDeriv",
+            "ggplot2","gridExtra","ggpubr","lattice","scales","dplyr","tidyr","DOYPAColors",
+            "sf","s2","terra","tidyterra","deldir","fields","maps","spatstat","splancs",
+            "rnaturalearth","ggOceanMaps","mvtnorm","evd","fastGHQuad","pracma","mgcv",
+            "mlogit","Ecdat","pixmap","compositions","inlabru","INLAspacetime"))'
+          Rscript -e 'if (!tinytex::is_tinytex()) tinytex::install_tinytex()'
+          R CMD INSTALL --no-docs --no-help --no-byte-compile rinla
+          CACHE=$(Rscript -e 'cat(tools::R_user_dir("INLA", "cache"))')
+          VER=$(Rscript -e 'cat(INLA::inla.version("version"))')
+          rm -rf "$CACHE/Version_$VER"
+          mkdir -p "$CACHE/Version_$VER"
+          tar xzf artifacts/*.tar.gz -C "$CACHE/Version_$VER"
+          "$CACHE/Version_$VER/bin/inla" -V
+          Rscript -e 'cat("binary:", INLA::inla.binary.path(check = TRUE), "\n")'
+      - name: Render each vignette, 300 s limit
+        run: bash watch/ci/vignette-watch.sh rinla/vignettes out 300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vignette-watch
+          path: out
