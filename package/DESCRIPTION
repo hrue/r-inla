@@ -74,8 +74,8 @@ VignetteBuilder: knitr
 BuildVignettes: true
 LazyData: true
 License: MIT + file LICENSE
-Version: 26.12.06
-Config/INLA/BinaryVersion: 26.12.06
+Version: 26.12.12
+Config/INLA/BinaryVersion: 26.12.12
 Encoding: UTF-8
 StagedInstall: no
 Collate: 

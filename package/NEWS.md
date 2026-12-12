@@ -1,3 +1,6 @@
+# INLA 26.12.12
+* Revised fast likelihood evaluation; pre-opt improvements; sTiles 2026.12.11
+
 # INLA 26.12.06
 * New likelihood implementation; fixes for issue 130 and scale_seasonal
 
