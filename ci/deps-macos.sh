@@ -8,6 +8,23 @@ set -e
 . "$(dirname "$0")/net-retry.sh"
 [ -f "$(dirname "$0")/toolchain.env" ] && . "$(dirname "$0")/toolchain.env"
 
+## Intel: no current gcc bottle, and building it takes hours, so pour the last
+## Intel bottle (pinned in toolchain.env) from Homebrew's registry. Its
+## libraries (gmp, mpfr, isl, ...) come from Homebrew as usual. If this
+## fails, the brew line below builds gcc from source.
+if [ "$(uname -m)" = x86_64 ] && [ -n "$MACOS_INTEL_GCC_SHA256" ] && ! brew list gcc >/dev/null 2>&1; then
+    B=/tmp/$MACOS_INTEL_GCC_BOTTLE
+    TOK=$(curl -fsSL "https://ghcr.io/token?scope=repository:homebrew/core/gcc:pull" \
+          | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+    curl -fsSL -H "Authorization: Bearer $TOK" -o "$B" \
+        "https://ghcr.io/v2/homebrew/core/gcc/blobs/sha256:$MACOS_INTEL_GCC_SHA256" || true
+    if [ -f "$B" ] && echo "$MACOS_INTEL_GCC_SHA256  $B" | shasum -a 256 -c -; then
+        HOMEBREW_NO_INSTALL_UPGRADE=1 brew install "$B" || echo "WARNING: gcc bottle did not install"
+    else
+        echo "WARNING: gcc bottle download failed"
+    fi
+fi
+
 ## gnu-sed: gmrflib's dependency-file rule uses GNU sed syntax, which BSD
 ## sed silently mangles into an unparsable .d file.
 ## dylibbundler makes the built binary self-contained (ci/package-macos.sh).
