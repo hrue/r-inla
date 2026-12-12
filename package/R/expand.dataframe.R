@@ -94,9 +94,9 @@
                                                     rep(i, (end[i] - start[i] - 1L)),
                                                     c((start[i] + 2L):(end[i]) - 1L)))
                               }
-                              dc <- rbind(dc, cbind(time[i] - (cutpoints[end[i]]), event[i], i, end[i]))
+                              dc <- rbind(dc, cbind(time[i] - cutpoints[end[i]], event[i], i, end[i]))
                           } else if (start[i] == end[i]) {
-                              dc <- cbind(time[i] - (cutpoints[end[i]]), event[i], i, end[i])
+                              dc <- cbind(time[i] - truncation[i], event[i], i, end[i])
                           } else {
                               stop("Truncation cannot be greater than time")
                           }
