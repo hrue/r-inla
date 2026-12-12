@@ -7416,7 +7416,7 @@ void inla_helper_init_cache(int verbose)
 int main_inla(int argc, char **argv)
 {
 #if defined(INLA_WITH_DAEMON)
-	if (argc >= 2 && strcmp(argv[1], "--daemon") == 0) {
+	if (argc >= 2 && strcasecmp(argv[1], "--daemon") == 0) {
 		// remove argument "--daemon", which is always in argv[1], if any
 		for (int i = 1; i < argc - 1; i++) {
 			argv[i] = argv[i + 1];
@@ -7438,15 +7438,11 @@ int main_inla(int argc, char **argv)
 		exit(0);
 	}
 
-	int verbose = 0, opt = 0;
-	opterr = 0;
-	optind = 1;
-	while ((opt = getopt(argc, argv, "v")) != -1) {
-		switch (opt) {
-		case 'v':
+	int verbose = 0;
+	for(int i = 1; i < argc; i++) {
+		if (strcasecmp(argv[i], "-v") == 0) {
 			verbose = 1;
 			break;
-		default:
 		}
 	}
 
@@ -7509,8 +7505,7 @@ int main_inla(int argc, char **argv)
 	gsl_set_error_handler_off();
 	inla_helper_init_cache(verbose);
 
-	opterr = 1;
-	optind = 1;
+	int opt;
 	while ((opt = getopt(argc, argv, "Ed:vVe:t:B:m:S:z:hsr:pLP:WC")) != -1) {
 		switch (opt) {
 		case 'C':
@@ -7598,6 +7593,7 @@ int main_inla(int argc, char **argv)
 
 		case 'm':
 		{
+			printf("%s\n", optarg);
 			if (!strncasecmp(optarg, "HYPER", 5)) {
 				G.mode = INLA_MODE_HYPER;
 			} else if (!strncasecmp(optarg, "QINV", 4)) {

@@ -680,7 +680,6 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		FIXME("AtA");
 		for (int i = 0; i < N; i++) {
 			double sum = 0.0;
-
 			printf("term %d %d\n", i, i);
 			for (int kk = 0; kk < AtA_idxval[i][0]->n; kk++) {
 				printf("\tkk idx val %d %d %f\n", kk, AtA_idxval[i][0]->idx[kk], AtA_idxval[i][0]->val[kk]);

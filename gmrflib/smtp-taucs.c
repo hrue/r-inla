@@ -1012,13 +1012,6 @@ int GMRFLib_factorise_sparse_matrix_TAUCS(taucs_ccs_matrix **L, supernodal_facto
 	k = (*L)->colptr[(*L)->n] - (*L)->n;
 	finfo->nfillin = k - (finfo->nnzero - finfo->n) / 2;
 
-	if (0) {
-		double ldet = 0.0;
-
-		GMRFLib_log_determinant_TAUCS(&ldet, *L);
-		P(ldet);
-	}
-
 	return GMRFLib_SUCCESS;
 }
 
