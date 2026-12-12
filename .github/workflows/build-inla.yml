@@ -708,8 +708,9 @@ jobs:
           git config --global \
             url."https://x-access-token:${{ github.token }}@github.com/".insteadOf "https://github.com/"
       - name: System dependencies
-        ## a wedged package manager should fail fast, not hang for hours
-        timeout-minutes: 25
+        ## gcc, cmake, openssl etc. now build from source on this image
+        ## (no bottles), so the limit only catches a wedged run
+        timeout-minutes: 150
         run: bash ci/deps-macos.sh
       - name: Fetch libstiles
         run: bash ci/fetch-stiles.sh
