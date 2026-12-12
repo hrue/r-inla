@@ -845,6 +845,8 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		} else {
 			RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
 		}
+#undef CODE_BLOCK_WORK_TP_FREE
+#undef CODE_BLOCK
 
 		tref += GMRFLib_timer();
 		GMRFLib_adapt_nt_update(tag, tnum, level, tref);
@@ -852,11 +854,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		GMRFLib_likelihood_time[tnum] += tref;
 		GMRFLib_likelihood_count[tnum]++;
 
-#undef CODE_BLOCK_WORK_TP_FREE
-#undef CODE_BLOCK
-
 		double *bb_use = NULL, *cc_use = NULL;
-
 		if (preopt) {
 			GMRFLib_preopt_update(thread_id, preopt, bb, cc, num_threads);
 			bb_use = preopt->total_b[thread_id];
@@ -943,12 +941,12 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		if (optpar && optpar->fp)
 			fprintf(optpar->fp, "[%1d] iteration %d error %.4g\n", thread_id, iter, err);
 
-		if (GMRFLib_gaussian_data || 0) {
-			// change Dec 9 2026: let us do this for all likelihood to make sure the mode and likelihood calculations
-			// are aligned.
+		if (ISNAN(err)) {
+			break;
+		}
 
+		if (GMRFLib_gaussian_data) {
 			// I need to update 'aa' as this is not evaluated in the mode! The sum of the a's are/might-be used later
-
 			if (GMRFLib_inla_mode == GMRFLib_MODE_COMPACT) {
 				GMRFLib_preopt_predictor(linear_predictor, mode, preopt, num_threads);
 			} else {
@@ -959,40 +957,45 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			nt_opt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
 			tref = -GMRFLib_timer();
 
+#define CODE_BLOCK_WORK_TP_FREE(x_) Free(x_)
 #define CODE_BLOCK							\
 			for (int i = 0; i < d_idx_ptr->n; i++) {	\
-				CODE_BLOCK_INIT();			\
+				CODE_BLOCK_INIT_X(int, 1);		\
+				int cache_idx = *(CODE_BLOCK_WORK_TP_PTR()); \
+				cache_idx--;				\
 				int idx = d_idx_ptr->idx[i];		\
-				GMRFLib_2order_approx(thread_id, 0,	\
+				GMRFLib_2order_approx(thread_id, &cache_idx, \
 						      &(aa[idx]), &(bb[idx]), &(cc[idx]), NULL, d[idx], linear_predictor[idx], idx, mode, loglFunc, \
 						      loglFunc_arg, &optpar->step_len, &optpar->stencil, NULL); \
+				*(CODE_BLOCK_WORK_TP_PTR()) = 1 + cache_idx; \
 			}
-
+			
 			// reuse and further update 'nt_opt' with the same 'tag' as above (instead of creating a new one)
+
+			double *aa_ref = Calloc(Npred, double);
+			Memcpy(aa_ref, aa, Npred * sizeof(double));
+			
 			if (GMRFLib_opt_loglike) {
 				// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
 				// traditional one-by-one approach
 				GMRFLib_idx_tp *d_idx_regular =
-				    loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
+					loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
 				if (d_idx_regular && d_idx_regular->n > 0) {
 					d_idx_ptr = d_idx_regular;
-					RUN_CODE_BLOCK(nt_opt, 0, 0);
+					RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
 					d_idx_ptr = d_idx;
 				}
 			} else {
-				RUN_CODE_BLOCK(nt_opt, 0, 0);
-#undef CODE_BLOCK
+				RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
 			}
+#undef CODE_BLOCK_WORK_TP_FREE
+#undef CODE_BLOCK
 
 			tref += GMRFLib_timer();
 			GMRFLib_adapt_nt_update(tag, tnum, level, tref);
 
 			GMRFLib_likelihood_time[tnum] += tref;
 			GMRFLib_likelihood_count[tnum]++;
-		}
-
-		if (ISNAN(err)) {
-			break;
 		}
 
 		if (GMRFLib_gaussian_data || err < optpar->abserr_step || flag_cycle_behaviour) {
