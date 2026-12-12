@@ -7442,8 +7442,9 @@ int main_inla(int argc, char **argv)
 	opterr = 0;
 	optind = 1;
 	while ((opt = getopt(argc, argv, "v")) != -1) {
-		switch(opt){
-		case 'v': verbose = 1;
+		switch (opt) {
+		case 'v':
+			verbose = 1;
 			break;
 		default:
 		}

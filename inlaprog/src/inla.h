@@ -2476,7 +2476,6 @@ void inla_theta_all_get_tags(char **tags);
 void inla_theta_all_get_values(int thread_id, double *values);
 void inla_theta_all_init(inla_tp * mb);
 
-
 // 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
 GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa, double *RESTRICT bb,

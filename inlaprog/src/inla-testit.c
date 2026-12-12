@@ -7357,7 +7357,7 @@ int testit(int argc, char **argv)
 	}
 		break;
 
-	case 223: 
+	case 223:
 	{
 		const char *home = inla_get_home_dir();
 		if (home) {
@@ -7366,7 +7366,7 @@ int testit(int argc, char **argv)
 			fprintf(stderr, "Could not determine home directory.\n");
 		}
 	}
-	break;
+		break;
 
 	default:
 	{

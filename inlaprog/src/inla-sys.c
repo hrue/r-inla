@@ -1,10 +1,10 @@
 #include "GMRFLib/GMRFLib.h"
 
 #ifdef _WIN32
-#include <windows.h>
+#       include <windows.h>
 #else
-#include <pwd.h>
-#include <unistd.h>
+#       include <pwd.h>
+#       include <unistd.h>
 #endif
 
 #if defined(__linux__)
@@ -609,4 +609,3 @@ int inla_num_p_cores(void)
 	return 0;
 }
 #endif
-

@@ -8,7 +8,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/wait.h>
-#include <sys/stat.h> 
+#include <sys/stat.h>
 #include <poll.h>
 #include <fcntl.h>
 #include <signal.h>

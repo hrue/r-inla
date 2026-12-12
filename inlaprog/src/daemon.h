@@ -13,7 +13,7 @@
 #       define MAX_ITEMS        4096			       // Max combined env vars + CLI args
 #       define IO_BUF_SIZE      8192
 
-#include "get-home.h"
+#       include "get-home.h"
 
 static inline void get_socket_path(char *buf, size_t len)
 {

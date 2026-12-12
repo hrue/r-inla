@@ -3,15 +3,16 @@
 #include <string.h>
 
 #ifdef _WIN32
-#include <windows.h>
+#       include <windows.h>
 #else
-#include <pwd.h>
-#include <unistd.h>
+#       include <pwd.h>
+#       include <unistd.h>
 #endif
 
 #include "get-home.h"
 
-const char *inla_get_home_dir(void) {
+const char *inla_get_home_dir(void)
+{
 #ifdef _WIN32
 	const char *home = getenv("USERPROFILE");
 	if (home && home[0] != '\0') {
@@ -38,4 +39,3 @@ const char *inla_get_home_dir(void) {
 	return NULL;
 #endif
 }
-
