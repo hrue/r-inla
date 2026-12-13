@@ -6,7 +6,7 @@
 \usage{
 \method{autoplot}{inla}(
   object,
-  which = c("fixed", "lincomb", "random", "hyper", "predictor"),
+  which = c("fixed", "lincomb", "random", "hyper", "predictor", "pit", "pit_qq", "cpo"),
   prior = FALSE,
   ...
 )
@@ -18,7 +18,9 @@
 fixed effects), \code{"lincomb"} (marginals of the linear combinations),
 \code{"random"} (one plot for each random effect), \code{"hyper"} (marginals of the
 hyperparameters), \code{"hyper_intern"} (the same on the internal scale),
-\code{"predictor"} (linear predictor and fitted values), \code{"intervals"}
+\code{"predictor"} (linear predictor and fitted values), \code{"pit"} (PIT
+histogram), \code{"pit_qq"} (PIT against uniform quantiles), \code{"cpo"} (CPO
+values), \code{"opt_trace"} (trace of the mode search), \code{"intervals"}
 (posterior intervals of the fixed effects and linear combinations) and
 \code{"caterpillar"} (random effects ranked by posterior mean). Plots with
 nothing to show are dropped.}

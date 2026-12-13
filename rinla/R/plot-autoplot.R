@@ -9,7 +9,9 @@
 #'   fixed effects), `"lincomb"` (marginals of the linear combinations),
 #'   `"random"` (one plot for each random effect), `"hyper"` (marginals of the
 #'   hyperparameters), `"hyper_intern"` (the same on the internal scale),
-#'   `"predictor"` (linear predictor and fitted values), `"intervals"`
+#'   `"predictor"` (linear predictor and fitted values), `"pit"` (PIT
+#'   histogram), `"pit_qq"` (PIT against uniform quantiles), `"cpo"` (CPO
+#'   values), `"opt_trace"` (trace of the mode search), `"intervals"`
 #'   (posterior intervals of the fixed effects and linear combinations) and
 #'   `"caterpillar"` (random effects ranked by posterior mean). Plots with
 #'   nothing to show are dropped.
@@ -33,7 +35,16 @@
 #' @exportS3Method ggplot2::autoplot
 autoplot.inla <- function(
   object,
-  which = c("fixed", "lincomb", "random", "hyper", "predictor"),
+  which = c(
+    "fixed",
+    "lincomb",
+    "random",
+    "hyper",
+    "predictor",
+    "pit",
+    "pit_qq",
+    "cpo"
+  ),
   prior = FALSE,
   ...
 ) {
@@ -45,6 +56,10 @@ autoplot.inla <- function(
     "hyper",
     "hyper_intern",
     "predictor",
+    "pit",
+    "pit_qq",
+    "cpo",
+    "opt_trace",
     "intervals",
     "caterpillar"
   )
@@ -56,6 +71,8 @@ autoplot.inla <- function(
     plot.random.effects = "random" %in% which,
     plot.hyperparameters = any(c("hyper", "hyper_intern") %in% which),
     plot.predictor = "predictor" %in% which,
+    plot.cpo = any(c("pit", "pit_qq", "cpo") %in% which),
+    plot.opt.trace = "opt_trace" %in% which,
     plot.prior = prior,
     plot.intervals = "intervals" %in% which,
     plot.caterpillar = "caterpillar" %in% which,

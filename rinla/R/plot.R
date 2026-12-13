@@ -95,6 +95,8 @@
                 plot.random.effects = plot.random.effects,
                 plot.hyperparameters = plot.hyperparameters,
                 plot.predictor = plot.predictor,
+                plot.cpo = plot.cpo,
+                plot.opt.trace = plot.opt.trace,
                 plot.prior = plot.prior,
                 plot.intervals = plot.intervals,
                 plot.caterpillar = plot.caterpillar,
