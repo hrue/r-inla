@@ -442,3 +442,21 @@ inla_tidy_precision <- function(x) {
   out$panel <- factor(out$panel, levels = names(images))
   out
 }
+
+# The non-zero pattern of a graph or sparse matrix, as `inla.spy()` draws it.
+inla_tidy_spy <- function(graph, ..., reordering = NULL) {
+  m <- try(inla.as.sparse(graph), silent = TRUE)
+  if (inherits(m, "try-error")) {
+    m <- inla.graph2matrix(graph, ...)
+  }
+  if (!is.null(reordering)) {
+    r <- if ("reordering" %in% names(reordering)) {
+      reordering$reordering
+    } else {
+      reordering
+    }
+    m@i <- as.integer(r[1L + m@i]) - 1L
+    m@j <- as.integer(r[1L + m@j]) - 1L
+  }
+  data.frame(row = m@i + 1L, col = m@j + 1L, value = 1)
+}
