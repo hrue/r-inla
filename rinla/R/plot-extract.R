@@ -9,6 +9,7 @@ inla_tidy_marginals <- function(
   type = c("fixed", "lincomb", "hyper"),
   prior = FALSE,
   intern = FALSE,
+  trim = 0.001,
   len = 1001L
 ) {
   type <- match.arg(type)
@@ -30,7 +31,7 @@ inla_tidy_marginals <- function(
     if (is.null(marg) || all(is.na(marg))) {
       next
     }
-    post <- inla.smarginal(marg)
+    post <- inla_marginal_xy(marg, trim = trim, len = len)
     piece <- inla_curve_df(labels[i], "posterior", post$x, post$y)
     if (prior) {
       xy <- inla_prior_xy(
@@ -82,6 +83,19 @@ inla_marginals_of <- function(x, type, intern = FALSE) {
       c(derived, x$marginals.lincomb)
     }
   )
+}
+
+# Posterior density on a regular grid between the `trim` and `1 - trim`
+# quantiles. Trimming keeps a long tail (common for precisions) from squashing
+# the plot. With `trim = 0` the grid spans the whole marginal.
+inla_marginal_xy <- function(marginal, trim = 0.001, len = 1001L) {
+  if (trim > 0) {
+    lim <- inla.qmarginal(c(trim, 1 - trim), marginal)
+  } else {
+    lim <- range(inla.smarginal(marginal)$x)
+  }
+  x <- seq(lim[1], lim[2], length.out = len)
+  list(x = x, y = inla.dmarginal(x, marginal))
 }
 
 inla_curve_df <- function(parameter, curve, x, density) {
