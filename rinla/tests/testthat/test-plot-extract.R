@@ -35,3 +35,29 @@ test_that("Prior curves match the closed-form prior densities", {
     tolerance = 1e-6
   )
 })
+
+test_that("Random effects map to the right replicate and group", {
+  set.seed(1)
+  n_id <- 4
+  n_rep <- 2
+  n_group <- 3
+  u <- array(rnorm(n_id * n_rep * n_group), c(n_id, n_rep, n_group))
+  dat <- expand.grid(id = 1:n_id, r = 1:n_rep, g = 1:n_group, k = 1:5)
+  dat$y <- u[cbind(dat$id, dat$r, dat$g)] + rnorm(nrow(dat), sd = 0.05)
+  r <- inla(
+    y ~ -1 + f(id, model = "iid", replicate = r, group = g),
+    data = dat
+  )
+
+  re <- inla_tidy_random(r, "id")
+  expect_equal(nrow(re), n_id * n_rep * n_group)
+  expect_equal(
+    sort(unique(paste(re$ID, re$replicate, re$group))),
+    sort(unique(paste(dat$id, dat$r, dat$g)))
+  )
+
+  # A wrong mapping pairs each estimate with an unrelated effect
+  truth <- u[cbind(re$ID, re$replicate, re$group)]
+  expect_true(cor(truth, re$mean) > 0.99)
+  expect_true(all(re$lower < re$mean & re$mean < re$upper))
+})

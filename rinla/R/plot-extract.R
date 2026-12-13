@@ -154,3 +154,67 @@ inla_prior_xy <- function(
   }
   list(x = xy$x[ok], y = xy$y[ok])
 }
+
+## ----- Random effects --------------------------------------------------------
+
+# Posterior summaries of one random-effect term, one row for each element, with
+# its replicate, group and part. Rows of `summary.random` run replicate by
+# replicate, then group by group, then part by part (models such as `bym` have
+# two parts).
+inla_tidy_random <- function(x, term) {
+  i <- match(term, names(x$summary.random))
+  if (is.na(i)) {
+    stop("No random effect called '", term, "'.", call. = FALSE)
+  }
+  rr <- x$summary.random[[i]]
+  size <- x$size.random[[i]]
+  n_rep <- size$nrep
+  n_group <- size$ngroup
+  n_orig <- size$n %/% n_group
+  big_n_orig <- size$N %/% n_group
+  n_part <- if (size$N > size$n) size$N %/% size$n else 1L
+  q <- inla_quantile_cols(rr)
+
+  cells <- expand.grid(
+    part = seq_len(n_part),
+    group = seq_len(n_group),
+    replicate = seq_len(n_rep)
+  )
+  pieces <- vector("list", nrow(cells))
+  for (k in seq_len(nrow(cells))) {
+    cell <- cells[k, ]
+    idx <- (cell$replicate - 1) *
+      size$N +
+      (cell$group - 1) * big_n_orig +
+      (cell$part - 1) * n_orig +
+      seq_len(n_orig)
+    pieces[[k]] <- data.frame(
+      term = term,
+      ID = rr$ID[idx],
+      replicate = cell$replicate,
+      group = cell$group,
+      part = cell$part,
+      mean = rr$mean[idx],
+      lower = if (is.null(q)) NA_real_ else rr[[q[["lower"]]]][idx],
+      upper = if (is.null(q)) NA_real_ else rr[[q[["upper"]]]][idx],
+      stringsAsFactors = FALSE
+    )
+  }
+  out <- do.call(rbind, pieces)
+  rownames(out) <- NULL
+  attr(out, "level") <- attr(q, "level")
+  out
+}
+
+# Names of the outermost quantile columns of a summary table, with their
+# probabilities as the attribute "level". `NULL` if there are fewer than two.
+inla_quantile_cols <- function(df) {
+  cols <- grep("quant$", names(df), value = TRUE)
+  if (length(cols) < 2L) {
+    return(NULL)
+  }
+  p <- as.numeric(sub("quant$", "", cols))
+  out <- c(lower = cols[which.min(p)], upper = cols[which.max(p)])
+  attr(out, "level") <- range(p)
+  out
+}
