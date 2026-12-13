@@ -67,13 +67,193 @@ gg_marginals <- function(data, title = NULL) {
   p
 }
 
+## ----- Random effects --------------------------------------------------------
+
+# One plot for one random-effect term, faceted by replicate, group and part
+# when there is more than one. Models with a natural order (`ordered = TRUE`,
+# such as `rw1` or `ar1`) are drawn as a line with a band, other models as
+# points with intervals, since a line would join unrelated elements. `sort = TRUE` gives a caterpillar plot,
+# with the elements ranked by their posterior mean. `step = TRUE` draws step
+# functions, for a baseline hazard.
+gg_random <- function(
+  data,
+  title = NULL,
+  sort = FALSE,
+  ordered = FALSE,
+  step = FALSE
+) {
+  data$panel <- inla_panel_labels(data)
+  has_band <- !all(is.na(data$lower))
+  x_lab <- if (step) "Time" else "ID"
+  if (sort) {
+    key <- if (is.null(data$panel)) rep(1L, nrow(data)) else data$panel
+    ord <- order(key, data$mean)
+    data <- data[ord, ]
+    data$rank <- stats::ave(data$mean, key[ord], FUN = seq_along)
+    p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$rank, y = .data$mean))
+    p <- p + inla_gg_points(has_band)
+    x_lab <- "Rank"
+  } else if (
+    (ordered || step) && is.numeric(data$ID) && length(unique(data$ID)) > 1L
+  ) {
+    p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$ID, y = .data$mean))
+    if (step) {
+      p <- p + ggplot2::geom_step()
+      if (has_band) {
+        p <- p +
+          ggplot2::geom_step(
+            ggplot2::aes(y = .data$lower),
+            linetype = "dashed"
+          ) +
+          ggplot2::geom_step(ggplot2::aes(y = .data$upper), linetype = "dashed")
+      }
+    } else {
+      if (has_band) {
+        p <- p +
+          ggplot2::geom_ribbon(
+            ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+            alpha = 0.25
+          )
+      }
+      p <- p + ggplot2::geom_line()
+    }
+  } else {
+    data$ID <- factor(data$ID, levels = unique(data$ID))
+    p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$ID, y = .data$mean))
+    p <- p + inla_gg_points(has_band)
+  }
+  if (!is.null(data$panel)) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$panel))
+  }
+  p + ggplot2::labs(x = x_lab, y = NULL, title = title)
+}
+
+# Latent models whose elements have a natural order, by the model labels
+# in `model.random`. Unknown labels count as unordered.
+inla_is_ordered_model <- function(label) {
+  ordered <- c(
+    "rw1",
+    "rw2",
+    "crw2",
+    "prw2",
+    "seasonal",
+    "ar1",
+    "ar1c",
+    "ar(p)",
+    "ornstein-uhlenbeck",
+    "fgn",
+    "fgn2"
+  )
+  tolower(sub(" model$", "", label)) %in% ordered
+}
+
+inla_gg_points <- function(has_band) {
+  if (has_band) {
+    ggplot2::geom_pointrange(
+      ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+      size = 0.2
+    )
+  } else {
+    ggplot2::geom_point()
+  }
+}
+
+# Facet labels such as "replicate 2, group 1", using only the dimensions that
+# have more than one level. `NULL` if there is a single panel.
+inla_panel_labels <- function(data) {
+  dims <- c("replicate", "group", "part")
+  dims <- dims[vapply(
+    dims,
+    function(d) length(unique(data[[d]])) > 1L,
+    logical(1)
+  )]
+  if (length(dims) == 0L) {
+    return(NULL)
+  }
+  labels <- lapply(dims, function(d) paste(d, data[[d]]))
+  labels <- do.call(paste, c(labels, sep = ", "))
+  factor(labels, levels = unique(labels))
+}
+
+## ----- Linear predictor ------------------------------------------------------
+
+gg_predictor <- function(data, title = NULL) {
+  p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$index, y = .data$mean))
+  if (!all(is.na(data$lower))) {
+    p <- p +
+      ggplot2::geom_ribbon(
+        ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+        alpha = 0.25
+      )
+  }
+  p <- p + ggplot2::geom_line()
+  if (nlevels(data$block) > 1L) {
+    p <- p +
+      ggplot2::facet_grid(
+        rows = ggplot2::vars(.data$scale),
+        cols = ggplot2::vars(.data$block),
+        scales = "free"
+      )
+  } else {
+    p <- p +
+      ggplot2::facet_wrap(
+        ggplot2::vars(.data$scale),
+        ncol = 1,
+        scales = "free_y"
+      )
+  }
+  p + ggplot2::labs(x = "Index", y = NULL, title = title)
+}
+
+## ----- Intervals -------------------------------------------------------------
+
+gg_intervals <- function(data, title = NULL) {
+  p <- ggplot2::ggplot(
+    data,
+    ggplot2::aes(x = .data$mean, y = .data$parameter)
+  ) +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50")
+  if (!all(is.na(data$lower))) {
+    p <- p +
+      ggplot2::geom_pointrange(
+        ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+        size = 0.2
+      )
+  } else {
+    p <- p + ggplot2::geom_point()
+  }
+  if (nlevels(data$type) > 1L) {
+    p <- p +
+      ggplot2::facet_wrap(ggplot2::vars(.data$type), ncol = 1, scales = "free")
+  }
+  if (is.null(title)) {
+    level <- attr(data, "level")
+    title <- if (is.null(level)) {
+      "Posterior means"
+    } else {
+      paste0(
+        "Posterior means with ",
+        format(100 * diff(level)),
+        "% credible intervals"
+      )
+    }
+  }
+  p + ggplot2::labs(x = NULL, y = NULL, title = title)
+}
+
 ## ----- Lists of plots --------------------------------------------------------
 
 # A named list of ggplot objects, one for each panel set that base
 # `plot.inla()` would draw on its own pages.
-new_inla_ggplots <- function(plots) {
-  plots <- plots[!vapply(plots, is.null, logical(1))]
-  structure(plots, class = c("inla_ggplots", "list"))
+# The attribute "kind" says which view each plot is (`"fixed"`, `"random"`,
+# ...), so that `autoplot()` can select views.
+new_inla_ggplots <- function(plots, kind = names(plots)) {
+  keep <- !vapply(plots, is.null, logical(1))
+  structure(
+    plots[keep],
+    kind = unname(kind[keep]),
+    class = c("inla_ggplots", "list")
+  )
 }
 
 #' @exportS3Method print inla_ggplots
@@ -107,8 +287,12 @@ inla_plot_ggplot2 <- function(
   x,
   plot.fixed.effects = TRUE,
   plot.lincomb = TRUE,
+  plot.random.effects = TRUE,
   plot.hyperparameters = TRUE,
+  plot.predictor = TRUE,
   plot.prior = FALSE,
+  plot.intervals = FALSE,
+  plot.caterpillar = FALSE,
   intern = FALSE,
   postscript = FALSE,
   pdf = FALSE,
@@ -119,32 +303,68 @@ inla_plot_ggplot2 <- function(
     stop("Only one of 'postscript' and 'pdf' can be generated at the time.")
   }
 
+  plots <- list()
+  kind <- character()
+  add <- function(name, view, plot) {
+    if (!is.null(plot)) {
+      plots[[name]] <<- plot
+      kind[[name]] <<- view
+    }
+  }
   marginal_plot <- function(type, title, intern = FALSE) {
     data <- inla_tidy_marginals(x, type, prior = plot.prior, intern = intern)
-    if (is.null(data)) {
-      return(NULL)
+    if (is.null(data)) NULL else gg_marginals(data, title)
+  }
+  random_plots <- function(view, sort) {
+    terms <- names(x$summary.random)
+    for (i in seq_along(terms)) {
+      term <- terms[i]
+      plot <- gg_random(
+        inla_tidy_random(x, term),
+        inla.nameunfix(term),
+        sort = sort,
+        ordered = inla_is_ordered_model(x$model.random[i]),
+        step = grepl("^baseline.*hazard$", term)
+      )
+      add(paste0(view, "_", term), view, plot)
     }
-    gg_marginals(data, title)
   }
 
-  plots <- list()
   if (plot.fixed.effects) {
-    plots$fixed <- marginal_plot("fixed", "Fixed effects")
+    add("fixed", "fixed", marginal_plot("fixed", "Fixed effects"))
   }
   if (plot.lincomb) {
-    plots$lincomb <- marginal_plot("lincomb", "Linear combinations")
+    add("lincomb", "lincomb", marginal_plot("lincomb", "Linear combinations"))
+  }
+  if (plot.random.effects) {
+    random_plots("random", sort = FALSE)
   }
   if (plot.hyperparameters) {
-    plots$hyper <- marginal_plot("hyper", "Hyperparameters")
+    add("hyper", "hyper", marginal_plot("hyper", "Hyperparameters"))
     if (intern) {
-      plots$hyper_intern <- marginal_plot(
-        "hyper",
-        "Hyperparameters (internal scale)",
-        intern = TRUE
+      add(
+        "hyper_intern",
+        "hyper_intern",
+        marginal_plot(
+          "hyper",
+          "Hyperparameters (internal scale)",
+          intern = TRUE
+        )
       )
     }
   }
-  plots <- new_inla_ggplots(plots)
+  if (plot.predictor) {
+    data <- inla_tidy_predictor(x)
+    add("predictor", "predictor", if (!is.null(data)) gg_predictor(data))
+  }
+  if (plot.intervals) {
+    data <- inla_tidy_intervals(x)
+    add("intervals", "intervals", if (!is.null(data)) gg_intervals(data))
+  }
+  if (plot.caterpillar) {
+    random_plots("caterpillar", sort = TRUE)
+  }
+  plots <- new_inla_ggplots(plots, kind)
 
   if (postscript || pdf) {
     files <- inla_ggplots_save(
