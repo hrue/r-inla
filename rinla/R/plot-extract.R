@@ -515,7 +515,6 @@ inla_tidy_surv_intervals <- function(object) {
 }
 
 # `inla.surv()` stores the time of a non-detection in `lower` and 0 in `time`.
-# Base `plot.inla.surv()` reads `time` only, and so draws non-detections at 0.
 inla_tidy_surv_subjects <- function(object) {
   subject <- object$subject
   time <- ifelse(object$event == 0, object$lower, object$time)

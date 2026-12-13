@@ -442,6 +442,11 @@
     time <- object$time
     event <- object$event
     subject <- object$subject
+    ############################################################################
+    ## HJ: fix bug. inla.surv() stores the time of a non-detection in 'lower'
+    ## and 0 in 'time', so non-detections were drawn at time 0.
+    time[event == 0] <- object$lower[event == 0]
+    ############################################################################
 
     nn <- max(subject)
 
