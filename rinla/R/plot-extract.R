@@ -360,3 +360,30 @@ inla_tidy_cpo <- function(x) {
   rownames(out) <- NULL
   out
 }
+
+## ----- Optimiser trace -------------------------------------------------------
+
+# The objective and each hyperparameter at every iteration of the mode search,
+# in long form. The objective is shown as log10(f - min(f) + 1), the scale base
+# `plot.inla()` uses.
+inla_tidy_opt_trace <- function(x) {
+  trace <- x$misc$opt.trace
+  if (is.null(trace) || length(trace$f) == 0L) {
+    return(NULL)
+  }
+  theta <- as.matrix(trace$theta)
+  theta_names <- names(x$mode$theta)
+  if (length(theta_names) != ncol(theta)) {
+    theta_names <- paste0("theta", seq_len(ncol(theta)))
+  }
+  objective <- "log10(f - min(f) + 1)"
+  series <- c(objective, theta_names)
+  out <- data.frame(
+    series = rep(series, each = length(trace$f)),
+    nfunc = rep(as.numeric(trace$nfunc), times = length(series)),
+    value = c(log10(trace$f - min(trace$f) + 1), as.vector(theta)),
+    stringsAsFactors = FALSE
+  )
+  out$series <- factor(out$series, levels = series)
+  out
+}
