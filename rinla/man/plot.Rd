@@ -16,6 +16,8 @@
   plot.cpo = TRUE,
   plot.prior = FALSE,
   plot.opt.trace = FALSE,
+  plot.intervals = FALSE,
+  plot.caterpillar = FALSE,
   single = FALSE,
   postscript = FALSE,
   pdf = FALSE,
@@ -52,6 +54,13 @@ the linear predictor in the model should be plotted}
 \item{plot.prior}{Plot also the prior density for the hyperparameters}
 
 \item{plot.opt.trace}{Plot optimization trace}
+
+\item{plot.intervals}{Plot the posterior means and credible intervals of
+the fixed effects and linear combinations in one panel. Only with
+\code{engine = "ggplot2"}.}
+
+\item{plot.caterpillar}{Plot each random effect as a caterpillar plot, with
+its elements ranked by posterior mean. Only with \code{engine = "ggplot2"}.}
 
 \item{single}{Boolean indicating if there should be more than one plot per
 page (FALSE) or just one (TRUE)}

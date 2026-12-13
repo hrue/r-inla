@@ -7,8 +7,12 @@
 #' @param object A fitted `inla` object.
 #' @param which The plots to draw. One or more of `"fixed"` (marginals of the
 #'   fixed effects), `"lincomb"` (marginals of the linear combinations),
-#'   `"hyper"` (marginals of the hyperparameters) and `"hyper_intern"` (the
-#'   same on the internal scale). Plots with nothing to show are dropped.
+#'   `"random"` (one plot for each random effect), `"hyper"` (marginals of the
+#'   hyperparameters), `"hyper_intern"` (the same on the internal scale),
+#'   `"predictor"` (linear predictor and fitted values), `"intervals"`
+#'   (posterior intervals of the fixed effects and linear combinations) and
+#'   `"caterpillar"` (random effects ranked by posterior mean). Plots with
+#'   nothing to show are dropped.
 #' @param prior Logical. Draw the prior density over the posterior marginals of
 #'   the fixed effects and the hyperparameters.
 #' @param ... Not used.
@@ -29,25 +33,36 @@
 #' @exportS3Method ggplot2::autoplot
 autoplot.inla <- function(
   object,
-  which = c("fixed", "lincomb", "hyper"),
+  which = c("fixed", "lincomb", "random", "hyper", "predictor"),
   prior = FALSE,
   ...
 ) {
   inla_check_engine("ggplot2")
-  which <- match.arg(
-    which,
-    c("fixed", "lincomb", "hyper", "hyper_intern"),
-    several.ok = TRUE
+  views <- c(
+    "fixed",
+    "lincomb",
+    "random",
+    "hyper",
+    "hyper_intern",
+    "predictor",
+    "intervals",
+    "caterpillar"
   )
+  which <- match.arg(which, views, several.ok = TRUE)
   plots <- inla_plot_ggplot2(
     object,
     plot.fixed.effects = "fixed" %in% which,
     plot.lincomb = "lincomb" %in% which,
+    plot.random.effects = "random" %in% which,
     plot.hyperparameters = any(c("hyper", "hyper_intern") %in% which),
+    plot.predictor = "predictor" %in% which,
     plot.prior = prior,
+    plot.intervals = "intervals" %in% which,
+    plot.caterpillar = "caterpillar" %in% which,
     intern = "hyper_intern" %in% which
   )
-  plots <- new_inla_ggplots(plots[intersect(which, names(plots))])
+  keep <- attr(plots, "kind") %in% which
+  plots <- new_inla_ggplots(plots[keep], attr(plots, "kind")[keep])
   if (length(which) == 1L && length(plots) == 1L) {
     return(plots[[1L]])
   }

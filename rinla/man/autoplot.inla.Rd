@@ -4,15 +4,24 @@
 \alias{autoplot.inla}
 \title{ggplot2 plots of an INLA fit}
 \usage{
-\method{autoplot}{inla}(object, which = c("fixed", "lincomb", "hyper"), prior = FALSE, ...)
+\method{autoplot}{inla}(
+  object,
+  which = c("fixed", "lincomb", "random", "hyper", "predictor"),
+  prior = FALSE,
+  ...
+)
 }
 \arguments{
 \item{object}{A fitted \code{inla} object.}
 
 \item{which}{The plots to draw. One or more of \code{"fixed"} (marginals of the
 fixed effects), \code{"lincomb"} (marginals of the linear combinations),
-\code{"hyper"} (marginals of the hyperparameters) and \code{"hyper_intern"} (the
-same on the internal scale). Plots with nothing to show are dropped.}
+\code{"random"} (one plot for each random effect), \code{"hyper"} (marginals of the
+hyperparameters), \code{"hyper_intern"} (the same on the internal scale),
+\code{"predictor"} (linear predictor and fitted values), \code{"intervals"}
+(posterior intervals of the fixed effects and linear combinations) and
+\code{"caterpillar"} (random effects ranked by posterior mean). Plots with
+nothing to show are dropped.}
 
 \item{prior}{Logical. Draw the prior density over the posterior marginals of
 the fixed effects and the hyperparameters.}

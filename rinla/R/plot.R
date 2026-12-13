@@ -19,6 +19,11 @@
 #' @param plot.cpo Boolean indicating if CPO/PIT values should be plotted
 #' @param plot.prior Plot also the prior density for the hyperparameters
 #' @param plot.opt.trace Plot optimization trace
+#' @param plot.intervals Plot the posterior means and credible intervals of
+#' the fixed effects and linear combinations in one panel. Only with
+#' `engine = "ggplot2"`.
+#' @param plot.caterpillar Plot each random effect as a caterpillar plot, with
+#' its elements ranked by posterior mean. Only with `engine = "ggplot2"`.
 #' @param single Boolean indicating if there should be more than one plot per
 #' page (FALSE) or just one (TRUE)
 #' @param postscript Boolean indicating if postscript files should be produced
@@ -66,6 +71,8 @@
              plot.cpo = TRUE,
              plot.prior = FALSE,
              plot.opt.trace = FALSE,
+             plot.intervals = FALSE,
+             plot.caterpillar = FALSE,
              single = FALSE,
              postscript = FALSE,
              pdf = FALSE,
@@ -85,14 +92,21 @@
             return(inla_plot_ggplot2(x,
                 plot.fixed.effects = plot.fixed.effects,
                 plot.lincomb = plot.lincomb,
+                plot.random.effects = plot.random.effects,
                 plot.hyperparameters = plot.hyperparameters,
+                plot.predictor = plot.predictor,
                 plot.prior = plot.prior,
+                plot.intervals = plot.intervals,
+                plot.caterpillar = plot.caterpillar,
                 intern = intern,
                 postscript = postscript,
                 pdf = pdf,
                 prefix = prefix,
                 ...
             ))
+        }
+        if (plot.intervals || plot.caterpillar) {
+            warning("'plot.intervals' and 'plot.caterpillar' need engine = \"ggplot2\", and are ignored.")
         }
 
         ## if cex is ok, then use that one, otherwise, fall-back to plain defaults
