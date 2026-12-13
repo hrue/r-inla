@@ -272,3 +272,50 @@ inla_tidy_predictor <- function(x) {
   rownames(out) <- NULL
   out
 }
+
+## ----- Intervals -------------------------------------------------------------
+
+# Posterior means and outermost quantiles of the fixed effects and the linear
+# combinations, one row for each parameter. Hyperparameters are left out: they
+# sit on unrelated scales, so one interval plot does not compare them.
+inla_tidy_intervals <- function(x) {
+  tables <- list(
+    "Fixed effects" = x$summary.fixed,
+    "Linear combinations" = rbind(
+      inla_rename_rows(x$summary.lincomb.derived, "(derived)"),
+      x$summary.lincomb
+    )
+  )
+  tables <- tables[vapply(tables, NROW, integer(1)) > 0L]
+  if (length(tables) == 0L) {
+    return(NULL)
+  }
+
+  pieces <- list()
+  for (type in names(tables)) {
+    tab <- tables[[type]]
+    q <- inla_quantile_cols(tab)
+    pieces[[type]] <- data.frame(
+      type = type,
+      parameter = inla.nameunfix(rownames(tab)),
+      mean = tab$mean,
+      lower = if (is.null(q)) NA_real_ else tab[[q[["lower"]]]],
+      upper = if (is.null(q)) NA_real_ else tab[[q[["upper"]]]],
+      stringsAsFactors = FALSE
+    )
+    level <- attr(q, "level")
+  }
+  out <- do.call(rbind, pieces)
+  out$type <- factor(out$type, levels = names(tables))
+  out$parameter <- factor(out$parameter, levels = rev(unique(out$parameter)))
+  rownames(out) <- NULL
+  attr(out, "level") <- level
+  out
+}
+
+inla_rename_rows <- function(tab, suffix) {
+  if (NROW(tab) > 0L) {
+    rownames(tab) <- paste(rownames(tab), suffix)
+  }
+  tab
+}
