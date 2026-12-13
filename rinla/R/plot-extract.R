@@ -218,3 +218,57 @@ inla_quantile_cols <- function(df) {
   attr(out, "level") <- range(p)
   out
 }
+
+## ----- Linear predictor ------------------------------------------------------
+
+# Posterior summaries of the linear predictor and the fitted values against
+# their index. With an `A` matrix the predictor has two blocks, `A` times the
+# predictor and the original predictor, as in base `plot.inla()`.
+inla_tidy_predictor <- function(x) {
+  n <- x$size.linear.predictor$n
+  if (is.null(n)) {
+    return(NULL)
+  }
+  tables <- list(
+    "Linear predictor" = x$summary.linear.predictor,
+    "Fitted values" = x$summary.fitted.values
+  )
+  tables <- tables[!vapply(tables, is.null, logical(1))]
+  if (length(tables) == 0L) {
+    return(NULL)
+  }
+
+  n_total <- nrow(tables[[1L]])
+  if (identical(as.integer(x$size.linear.predictor$nrep), 2L)) {
+    n_a <- n_total - n
+    blocks <- list(
+      "A x predictor" = seq_len(n_a),
+      "Original predictor" = n_a + seq_len(n)
+    )
+  } else {
+    blocks <- list("All" = seq_len(n))
+  }
+
+  pieces <- list()
+  for (scale in names(tables)) {
+    tab <- tables[[scale]]
+    q <- inla_quantile_cols(tab)
+    for (block in names(blocks)) {
+      idx <- blocks[[block]]
+      pieces[[length(pieces) + 1L]] <- data.frame(
+        scale = scale,
+        block = block,
+        index = seq_along(idx),
+        mean = tab$mean[idx],
+        lower = if (is.null(q)) NA_real_ else tab[[q[["lower"]]]][idx],
+        upper = if (is.null(q)) NA_real_ else tab[[q[["upper"]]]][idx],
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+  out <- do.call(rbind, pieces)
+  out$scale <- factor(out$scale, levels = names(tables))
+  out$block <- factor(out$block, levels = names(blocks))
+  rownames(out) <- NULL
+  out
+}
