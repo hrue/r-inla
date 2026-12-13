@@ -319,3 +319,44 @@ inla_rename_rows <- function(tab, suffix) {
   }
   tab
 }
+
+## ----- CPO and PIT -----------------------------------------------------------
+
+# CPO and PIT values, one row for each observation with both, labelled by
+# likelihood. For a discrete likelihood the PIT is modified to
+# Prob(y < y_obs) + 0.5 Prob(y = y_obs), which is `pit - 0.5 * cpo`, as in
+# base `plot.inla()`.
+inla_tidy_cpo <- function(x) {
+  cpo <- x$cpo
+  if (is.null(cpo) || length(cpo$cpo) == 0L || length(cpo$pit) == 0L) {
+    return(NULL)
+  }
+  n <- length(cpo$cpo)
+  family_id <- x$misc$family
+  if (length(family_id) != n) {
+    family_id <- rep(1L, n)
+  }
+  family_names <- x$.args$family
+  family <- paste0(family_names[family_id], "[", family_id, "]")
+  discrete <- vapply(
+    family_names,
+    function(f) {
+      isTRUE(inla.model.properties(f, section = "likelihood")$discrete)
+    },
+    logical(1)
+  )[family_id]
+
+  out <- data.frame(
+    index = seq_len(n),
+    family = factor(family, levels = unique(family[order(family_id)])),
+    discrete = unname(discrete),
+    cpo = cpo$cpo,
+    pit = ifelse(discrete, cpo$pit - 0.5 * cpo$cpo, cpo$pit),
+    failure = cpo$failure > 0,
+    stringsAsFactors = FALSE
+  )
+  ok <- !is.na(out$cpo) & !is.na(out$pit) & !is.na(out$failure)
+  out <- out[ok, ]
+  rownames(out) <- NULL
+  out
+}

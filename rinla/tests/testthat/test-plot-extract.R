@@ -61,3 +61,32 @@ test_that("Random effects map to the right replicate and group", {
   expect_true(cor(truth, re$mean) > 0.99)
   expect_true(all(re$lower < re$mean & re$mean < re$upper))
 })
+
+test_that("PIT is modified for discrete likelihoods only", {
+  set.seed(4)
+  n <- 60
+  x <- rnorm(n)
+  y <- cbind(
+    c(rpois(n, exp(1 + 0.5 * x)), rep(NA, n)),
+    c(rep(NA, n), 2 + x + rnorm(n))
+  )
+  dat <- list(y = y, xx = c(x, x), mu = rep(1:2, each = n))
+  r <- inla(
+    y ~ 0 + factor(mu) + xx,
+    data = dat,
+    family = c("poisson", "gaussian"),
+    control.compute = list(cpo = TRUE)
+  )
+
+  cp <- inla_tidy_cpo(r)
+  pois <- cp$index[cp$family == "poisson[1]"]
+  gaus <- cp$index[cp$family == "gaussian[2]"]
+  expect_equal(sort(pois), 1:n)
+  expect_equal(sort(gaus), n + 1:n)
+  expect_equal(
+    cp$pit[match(pois, cp$index)],
+    r$cpo$pit[pois] - 0.5 * r$cpo$cpo[pois]
+  )
+  expect_equal(cp$pit[match(gaus, cp$index)], r$cpo$pit[gaus])
+  expect_equal(cp$failure, r$cpo$failure[cp$index] > 0)
+})
