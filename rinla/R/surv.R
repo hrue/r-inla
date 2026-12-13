@@ -21,9 +21,12 @@
 #' @param object Any `R`-object
 #' @param x Object to plot or print
 #' @param y Object to plot (not in use)
+#' @param engine For `plot`, the graphics engine, `"base"` or `"ggplot2"`.
+#' The default is taken from `inla.getOption("plot.engine")`.
 #' @param ... Additional argument
 #' @return An object of class `inla.surv`.  There are methods for
-#' `print`, `plot` for `inla.surv` objects.
+#' `print`, `plot` for `inla.surv` objects. With `engine = "ggplot2"`, `plot`
+#' returns a `ggplot2` object.
 #' 
 #' `is.inla.surv` returns `TRUE` if `object` inherits from class
 #' `inla.surv`, otherwise `FALSE`.
@@ -80,9 +83,13 @@
 #' @rdname surv
 #' @method plot inla.surv
 #' @export
-`plot.inla.surv` <- function(x, y, ...)
+`plot.inla.surv` <- function(x, y, ..., engine = inla.getOption("plot.engine"))
 {
     ## argument y is not used
+    engine <- inla_check_engine(engine)
+    if (engine == "ggplot2") {
+        return(gg_surv(inla_tidy_surv(x)))
+    }
     if (is.null(x$subject)) {
         inla.plot.inla.surv.1(x, ...)
     } else {
