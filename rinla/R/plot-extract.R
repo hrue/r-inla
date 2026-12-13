@@ -460,3 +460,75 @@ inla_tidy_spy <- function(graph, ..., reordering = NULL) {
   }
   data.frame(row = m@i + 1L, col = m@j + 1L, value = 1)
 }
+
+## ----- Survival data ---------------------------------------------------------
+
+# Segments and event markers of an `inla.surv` object, one segment for each
+# observation (or each subject, for data with a `subject`), as
+# `plot.inla.surv()` draws them.
+inla_tidy_surv <- function(object) {
+  if (is.null(object$subject)) {
+    inla_tidy_surv_intervals(object)
+  } else {
+    inla_tidy_surv_subjects(object)
+  }
+}
+
+inla_tidy_surv_intervals <- function(object) {
+  n <- length(object$time)
+  truncation <- object$truncation
+  if (is.null(truncation)) {
+    truncation <- rep(0, n)
+  }
+  event <- object$event
+  start <- ifelse(event %in% c(3, 4), object$lower, truncation)
+  end <- ifelse(
+    event == 1,
+    object$time,
+    ifelse(event == 0, object$lower, object$upper)
+  )
+  labels <- c(
+    "0" = "right censored",
+    "1" = "event",
+    "2" = "left censored",
+    "3" = "interval censored",
+    "4" = "event in interval"
+  )
+  type <- factor(labels[as.character(event)], levels = labels)
+  segments <- data.frame(id = seq_len(n), start = start, end = end, type = type)
+
+  marker_x <- ifelse(
+    event %in% c(1, 4),
+    object$time,
+    ifelse(event == 0, object$lower, object$upper)
+  )
+  markers <- data.frame(id = seq_len(n), x = marker_x, type = type)
+  # Interval censoring marks both ends
+  ic <- which(event == 3)
+  if (length(ic) > 0L) {
+    markers <- rbind(
+      markers,
+      data.frame(id = ic, x = object$lower[ic], type = type[ic])
+    )
+  }
+  list(segments = segments, markers = markers)
+}
+
+# `inla.surv()` stores the time of a non-detection in `lower` and 0 in `time`.
+# Base `plot.inla.surv()` reads `time` only, and so draws non-detections at 0.
+inla_tidy_surv_subjects <- function(object) {
+  subject <- object$subject
+  time <- ifelse(object$event == 0, object$lower, object$time)
+  ids <- sort(unique(subject))
+  segments <- data.frame(
+    id = ids,
+    start = vapply(ids, function(i) min(time[subject == i]), numeric(1)),
+    end = vapply(ids, function(i) max(time[subject == i]), numeric(1))
+  )
+  type <- factor(
+    ifelse(object$event == 1, "detected", "not detected"),
+    levels = c("detected", "not detected")
+  )
+  markers <- data.frame(id = subject, x = time, type = type)
+  list(segments = segments, markers = markers)
+}
