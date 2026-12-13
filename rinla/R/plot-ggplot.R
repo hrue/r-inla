@@ -241,6 +241,136 @@ gg_intervals <- function(data, title = NULL) {
   p + ggplot2::labs(x = NULL, y = NULL, title = title)
 }
 
+## ----- CPO and PIT -----------------------------------------------------------
+
+# Facet by likelihood when there is more than one.
+inla_gg_family_facets <- function(data, scales = "fixed") {
+  if (nlevels(droplevels(data$family)) > 1L) {
+    ggplot2::facet_wrap(ggplot2::vars(.data$family), scales = scales)
+  }
+}
+
+gg_pit <- function(data, title = "PIT histogram") {
+  bins <- max(20L, min(round(nrow(data) / 10L), 100L))
+  ggplot2::ggplot(data, ggplot2::aes(x = .data$pit)) +
+    ggplot2::geom_histogram(
+      ggplot2::aes(y = ggplot2::after_stat(density)),
+      bins = bins,
+      boundary = 0,
+      fill = "grey60",
+      colour = "white"
+    ) +
+    ggplot2::geom_hline(yintercept = 1, linetype = "dashed") +
+    inla_gg_family_facets(data) +
+    ggplot2::scale_x_continuous(limits = c(0, 1)) +
+    ggplot2::labs(x = "PIT", y = "Density", title = title)
+}
+
+# Sorted PIT values against uniform quantiles, with a band of +/- 2 standard
+# deviations of the uniform order statistics.
+gg_pit_qq <- function(data, title = "PIT against the uniform distribution") {
+  pieces <- lapply(split(data, droplevels(data$family)), function(d) {
+    n <- nrow(d)
+    p <- (seq_len(n) - 0.5) / n
+    data.frame(
+      family = d$family[1L],
+      expected = p,
+      observed = sort(d$pit),
+      lower = p - 2 * sqrt(p * (1 - p) / n),
+      upper = p + 2 * sqrt(p * (1 - p) / n)
+    )
+  })
+  qq <- do.call(rbind, pieces)
+  ggplot2::ggplot(qq, ggplot2::aes(x = .data$expected, y = .data$observed)) +
+    ggplot2::geom_ribbon(
+      ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+      alpha = 0.25
+    ) +
+    ggplot2::geom_abline(linetype = "dashed") +
+    ggplot2::geom_point(size = 0.8) +
+    inla_gg_family_facets(qq) +
+    ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+    ggplot2::labs(x = "Uniform quantile", y = "PIT", title = title)
+}
+
+gg_cpo <- function(data, title = "CPO values") {
+  p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$index, y = .data$cpo))
+  if (any(data$failure)) {
+    p <- p +
+      ggplot2::geom_point(ggplot2::aes(colour = .data$failure), size = 0.8) +
+      ggplot2::scale_colour_manual(
+        values = c("FALSE" = "black", "TRUE" = "#B2182B"),
+        labels = c("FALSE" = "ok", "TRUE" = "failed"),
+        name = NULL
+      )
+  } else {
+    p <- p + ggplot2::geom_point(size = 0.8)
+  }
+  p +
+    inla_gg_family_facets(data, scales = "free") +
+    ggplot2::labs(x = "Index", y = "CPO", title = title)
+}
+
+## ----- Kolmogorov-Smirnov ----------------------------------------------------
+
+# With `diff = TRUE` the scaled deviation (Fn - F) sqrt(n), otherwise Fn
+# against F, as in `inla.ks.plot()`. The band is +/- 2 standard deviations
+# under the null hypothesis and the dotted lines mark the K-S statistic.
+gg_ks <- function(data, diff = TRUE) {
+  stat <- attr(data, "statistic")
+  n <- attr(data, "n")
+  test <- attr(data, "test")
+  if (diff) {
+    p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$f)) +
+      ggplot2::geom_ribbon(
+        ggplot2::aes(x = .data$fn, ymin = -.data$band, ymax = .data$band),
+        alpha = 0.25
+      ) +
+      ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
+      ggplot2::geom_hline(yintercept = c(-stat, stat), linetype = "dotted") +
+      ggplot2::geom_line(ggplot2::aes(y = .data$deviation)) +
+      ggplot2::labs(y = "(Fn - F) sqrt(n)")
+  } else {
+    p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$f)) +
+      ggplot2::geom_ribbon(
+        ggplot2::aes(
+          x = .data$fn,
+          ymin = .data$fn - .data$band / sqrt(n),
+          ymax = .data$fn + .data$band / sqrt(n)
+        ),
+        alpha = 0.25
+      ) +
+      ggplot2::geom_abline(linetype = "dashed") +
+      ggplot2::geom_abline(
+        intercept = c(-stat, stat) / sqrt(n),
+        linetype = "dotted"
+      ) +
+      ggplot2::geom_line(ggplot2::aes(y = .data$fn)) +
+      ggplot2::coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+      ggplot2::labs(y = "Fn and F")
+  }
+  p +
+    ggplot2::labs(
+      x = "Quantile",
+      title = "Kolmogorov-Smirnov test",
+      subtitle = paste0("p-value = ", format.pval(test$p.value, digits = 3))
+    )
+}
+
+## ----- Optimiser trace -------------------------------------------------------
+
+gg_opt_trace <- function(data, title = "Optimiser trace") {
+  ggplot2::ggplot(data, ggplot2::aes(x = .data$nfunc, y = .data$value)) +
+    ggplot2::geom_line() +
+    ggplot2::geom_point(size = 0.8) +
+    ggplot2::facet_wrap(
+      ggplot2::vars(.data$series),
+      ncol = 1,
+      scales = "free_y"
+    ) +
+    ggplot2::labs(x = "Function evaluations", y = NULL, title = title)
+}
+
 ## ----- Lists of plots --------------------------------------------------------
 
 # A named list of ggplot objects, one for each panel set that base
@@ -290,6 +420,8 @@ inla_plot_ggplot2 <- function(
   plot.random.effects = TRUE,
   plot.hyperparameters = TRUE,
   plot.predictor = TRUE,
+  plot.cpo = TRUE,
+  plot.opt.trace = FALSE,
   plot.prior = FALSE,
   plot.intervals = FALSE,
   plot.caterpillar = FALSE,
@@ -356,6 +488,18 @@ inla_plot_ggplot2 <- function(
   if (plot.predictor) {
     data <- inla_tidy_predictor(x)
     add("predictor", "predictor", if (!is.null(data)) gg_predictor(data))
+  }
+  if (plot.cpo) {
+    data <- inla_tidy_cpo(x)
+    if (!is.null(data)) {
+      add("pit", "pit", gg_pit(data))
+      add("pit_qq", "pit_qq", gg_pit_qq(data))
+      add("cpo", "cpo", gg_cpo(data))
+    }
+  }
+  if (plot.opt.trace) {
+    data <- inla_tidy_opt_trace(x)
+    add("opt_trace", "opt_trace", if (!is.null(data)) gg_opt_trace(data))
   }
   if (plot.intervals) {
     data <- inla_tidy_intervals(x)
