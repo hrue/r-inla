@@ -387,3 +387,26 @@ inla_tidy_opt_trace <- function(x) {
   out$series <- factor(out$series, levels = series)
   out
 }
+
+## ----- Kolmogorov-Smirnov ----------------------------------------------------
+
+# The curves of `inla.ks.plot()`: the scaled deviation (Fn - F) sqrt(n) of the
+# empirical distribution from `cdf`, with +/- 2 standard deviations under the
+# null hypothesis. The K-S statistic and test are attributes.
+inla_tidy_ks <- function(x, cdf, ...) {
+  x <- x[!is.na(x)]
+  test <- stats::ks.test(x, cdf, ...)
+  n <- length(x)
+  fn <- (seq_len(n) - 0.5) / n
+  f <- cdf(sort(x))
+  out <- data.frame(
+    f = f,
+    fn = fn,
+    deviation = (fn - f) * sqrt(n),
+    band = 2 * sqrt(fn * (1 - fn))
+  )
+  attr(out, "statistic") <- max(abs(out$deviation))
+  attr(out, "n") <- n
+  attr(out, "test") <- test
+  out
+}
