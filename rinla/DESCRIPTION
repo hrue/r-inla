@@ -164,6 +164,7 @@ Collate:
     'pc-vm0.R'
     'pc-vminf.R'
     'pin.R'
+    'plot-autoplot.R'
     'plot-extract.R'
     'plot-ggplot.R'
     'plot.R'
