@@ -20,7 +20,8 @@ fixed effects), \code{"lincomb"} (marginals of the linear combinations),
 hyperparameters), \code{"hyper_intern"} (the same on the internal scale),
 \code{"predictor"} (linear predictor and fitted values), \code{"pit"} (PIT
 histogram), \code{"pit_qq"} (PIT against uniform quantiles), \code{"cpo"} (CPO
-values), \code{"opt_trace"} (trace of the mode search), \code{"intervals"}
+values), \code{"opt_trace"} (trace of the mode search), \code{"precision"} (non-zero
+pattern of the precision matrix, if the fit has one), \code{"intervals"}
 (posterior intervals of the fixed effects and linear combinations) and
 \code{"caterpillar"} (random effects ranked by posterior mean). Plots with
 nothing to show are dropped.}
