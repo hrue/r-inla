@@ -164,6 +164,7 @@ Collate:
     'pc-vm0.R'
     'pc-vminf.R'
     'pin.R'
+    'plot-extract.R'
     'plot.R'
     'posterior.sample.R'
     'print.R'
