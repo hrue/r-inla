@@ -1,3 +1,6 @@
+# INLA 26.12.13-1
+* Revised fast likelihood evaluation and some improvements
+
 # INLA 26.12.06
 * New likelihood implementation; fixes for issue 130 and scale_seasonal
 
