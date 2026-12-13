@@ -90,3 +90,24 @@ test_that("PIT is modified for discrete likelihoods only", {
   expect_equal(cp$pit[match(gaus, cp$index)], r$cpo$pit[gaus])
   expect_equal(cp$failure, r$cpo$failure[cp$index] > 0)
 })
+
+test_that("Observed responses are on the scale of the fitted values", {
+  set.seed(5)
+  n <- 100
+  x <- rnorm(n)
+  e <- runif(n, 1, 10)
+  y <- rpois(n, e * exp(0.5 + 0.3 * x))
+  y[1:5] <- NA
+  r <- inla(
+    y ~ x,
+    family = "poisson",
+    E = e,
+    data = data.frame(y = y, x = x, e = e),
+    control.predictor = list(compute = TRUE)
+  )
+
+  ob <- inla_tidy_observed(r)
+  expect_equal(ob$index, 6:n)
+  expect_equal(ob$observed, y[6:n] / e[6:n])
+  expect_equal(ob$mean, r$summary.fitted.values$mean[6:n])
+})

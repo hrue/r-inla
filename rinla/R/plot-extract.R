@@ -531,3 +531,73 @@ inla_tidy_surv_subjects <- function(object) {
   markers <- data.frame(id = subject, x = time, type = type)
   list(segments = segments, markers = markers)
 }
+
+## ----- Observed and fitted ---------------------------------------------------
+
+# Observed responses against their fitted values. The response is the left-hand
+# side of the formula, evaluated in the data of the fit. The observations are
+# the first `length(y)` rows of `summary.fitted.values`, with or without an `A`
+# matrix. Fitted values are means on the scale of y / Ntrials for binomial-type
+# likelihoods and y / E for the others, so the response is scaled to match.
+# Returns `NULL` for a response that is not numeric, such as `inla.surv`.
+inla_tidy_observed <- function(x) {
+  fv <- x$summary.fitted.values
+  if (is.null(fv) || is.null(x$.args$formula)) {
+    return(NULL)
+  }
+  y <- tryCatch(
+    eval(
+      x$.args$formula[[2L]],
+      x$.args$data,
+      environment(x$.args$formula)
+    ),
+    error = function(e) NULL
+  )
+  if (is.data.frame(y)) {
+    y <- as.matrix(y)
+  }
+  if (is.null(y) || !is.numeric(y) || !is.null(oldClass(y))) {
+    return(NULL)
+  }
+
+  # Several likelihoods: one column for each, one value in each row
+  if (is.matrix(y)) {
+    family_id <- apply(!is.na(y), 1L, function(r) {
+      if (any(r)) which(r)[1L] else 1L
+    })
+    observed <- y[cbind(seq_len(nrow(y)), family_id)]
+  } else {
+    family_id <- rep(1L, length(y))
+    observed <- y
+  }
+  n <- length(observed)
+  if (nrow(fv) < n) {
+    return(NULL)
+  }
+
+  family <- x$.args$family[family_id]
+  binomial <- grepl("binomial", family) & !grepl("nbinomial", family)
+  scale <- rep(1, n)
+  if (length(x$.args$Ntrials) > 0L) {
+    scale[binomial] <- rep_len(x$.args$Ntrials, n)[binomial]
+  }
+  if (length(x$.args$E) > 0L) {
+    scale[!binomial] <- rep_len(x$.args$E, n)[!binomial]
+  }
+
+  q <- inla_quantile_cols(fv)
+  idx <- seq_len(n)
+  label <- paste0(family, "[", family_id, "]")
+  out <- data.frame(
+    index = idx,
+    family = factor(label, levels = unique(label[order(family_id)])),
+    observed = observed / scale,
+    mean = fv$mean[idx],
+    lower = if (is.null(q)) NA_real_ else fv[[q[["lower"]]]][idx],
+    upper = if (is.null(q)) NA_real_ else fv[[q[["upper"]]]][idx],
+    stringsAsFactors = FALSE
+  )
+  out <- out[!is.na(out$observed), ]
+  rownames(out) <- NULL
+  out
+}
