@@ -410,3 +410,35 @@ inla_tidy_ks <- function(x, cdf, ...) {
   attr(out, "test") <- test
   out
 }
+
+## ----- Sparsity patterns -----------------------------------------------------
+
+# The non-zero pattern of the precision matrix, the reordered precision matrix
+# and its Cholesky factor, from the images that `control.compute = list(q =
+# TRUE)` stores. The images are at most 512 x 512, so a cell can stand for a
+# block of the matrix. `value` is the share of non-zero entries in the cell.
+inla_tidy_precision <- function(x) {
+  images <- list(
+    "Precision matrix" = x$Q$Q,
+    "Reordered precision matrix" = x$Q$Q.reorder,
+    "Cholesky factor" = x$Q$L
+  )
+  images <- images[!vapply(images, is.null, logical(1))]
+  if (length(images) == 0L) {
+    return(NULL)
+  }
+  pieces <- lapply(names(images), function(panel) {
+    grey <- attr(images[[panel]], "grey")
+    nz <- which(grey < 1, arr.ind = TRUE)
+    data.frame(
+      panel = panel,
+      row = nz[, 1L],
+      col = nz[, 2L],
+      value = 1 - grey[nz],
+      stringsAsFactors = FALSE
+    )
+  })
+  out <- do.call(rbind, pieces)
+  out$panel <- factor(out$panel, levels = names(images))
+  out
+}
