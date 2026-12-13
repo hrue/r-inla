@@ -371,6 +371,82 @@ gg_opt_trace <- function(data, title = "Optimiser trace") {
     ggplot2::labs(x = "Function evaluations", y = NULL, title = title)
 }
 
+## ----- Sparsity patterns -----------------------------------------------------
+
+# Non-zero entries as tiles, row 1 at the top, as a matrix is printed.
+gg_pattern <- function(data, title = NULL) {
+  p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$col, y = .data$row))
+  if (length(unique(data$value)) > 1L) {
+    p <- p +
+      ggplot2::geom_tile(ggplot2::aes(fill = .data$value)) +
+      ggplot2::scale_fill_gradient(
+        low = "grey80",
+        high = "black",
+        limits = c(0, 1),
+        guide = "none"
+      )
+  } else {
+    p <- p + ggplot2::geom_tile(fill = "black")
+  }
+  if (!is.null(data$panel) && nlevels(data$panel) > 1L) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$panel), scales = "free")
+  }
+  p +
+    ggplot2::scale_y_reverse() +
+    ggplot2::coord_equal() +
+    ggplot2::labs(x = NULL, y = NULL, title = title)
+}
+
+## ----- Survival data ---------------------------------------------------------
+
+gg_surv <- function(data, title = NULL) {
+  ggplot2::ggplot() +
+    ggplot2::geom_segment(
+      data = data$segments,
+      ggplot2::aes(
+        x = .data$start,
+        xend = .data$end,
+        y = .data$id,
+        yend = .data$id
+      ),
+      colour = "grey40"
+    ) +
+    ggplot2::geom_point(
+      data = data$markers,
+      ggplot2::aes(
+        x = .data$x,
+        y = .data$id,
+        shape = .data$type,
+        colour = .data$type
+      )
+    ) +
+    ggplot2::labs(
+      x = "Time",
+      y = NULL,
+      shape = NULL,
+      colour = NULL,
+      title = title
+    ) +
+    ggplot2::theme(
+      axis.text.y = ggplot2::element_blank(),
+      axis.ticks.y = ggplot2::element_blank()
+    )
+}
+
+## ----- One marginal ----------------------------------------------------------
+
+# One posterior marginal, with its central credible interval shaded.
+gg_marginal <- function(marginal, level = 0.95, trim = 0.001, len = 1001L) {
+  xy <- inla_marginal_xy(marginal, trim = trim, len = len)
+  data <- data.frame(x = xy$x, density = xy$y)
+  lim <- inla.qmarginal(c(1 - level, 1 + level) / 2, marginal)
+  band <- data[data$x >= lim[1] & data$x <= lim[2], ]
+  ggplot2::ggplot(data, ggplot2::aes(x = .data$x, y = .data$density)) +
+    ggplot2::geom_area(data = band, alpha = 0.25) +
+    ggplot2::geom_line() +
+    ggplot2::labs(x = NULL, y = "Density")
+}
+
 ## ----- Lists of plots --------------------------------------------------------
 
 # A named list of ggplot objects, one for each panel set that base
@@ -420,6 +496,7 @@ inla_plot_ggplot2 <- function(
   plot.random.effects = TRUE,
   plot.hyperparameters = TRUE,
   plot.predictor = TRUE,
+  plot.q = TRUE,
   plot.cpo = TRUE,
   plot.opt.trace = FALSE,
   plot.prior = FALSE,
@@ -500,6 +577,10 @@ inla_plot_ggplot2 <- function(
   if (plot.opt.trace) {
     data <- inla_tidy_opt_trace(x)
     add("opt_trace", "opt_trace", if (!is.null(data)) gg_opt_trace(data))
+  }
+  if (plot.q && !is.null(x$Q)) {
+    data <- inla_tidy_precision(x)
+    add("precision", "precision", if (!is.null(data)) gg_pattern(data))
   }
   if (plot.intervals) {
     data <- inla_tidy_intervals(x)
