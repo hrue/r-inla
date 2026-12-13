@@ -972,9 +972,6 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 			
 			// reuse and further update 'nt_opt' with the same 'tag' as above (instead of creating a new one)
 
-			double *aa_ref = Calloc(Npred, double);
-			Memcpy(aa_ref, aa, Npred * sizeof(double));
-			
 			if (GMRFLib_opt_loglike) {
 				// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
 				// traditional one-by-one approach
