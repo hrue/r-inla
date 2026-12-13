@@ -10,12 +10,16 @@
 #' @param reordering A possible reordering. Typical the one obtained from a
 #' `inla`-call, `result$misc$reordering`, or the result of
 #' `inla.qreordering`.
-#' @param add Add to existing plot instead of creating a new one
+#' @param add Add to existing plot instead of creating a new one. Only with
+#' `engine = "base"`.
+#' @param engine The graphics engine, `"base"` or `"ggplot2"`. The default is
+#' taken from `inla.getOption("plot.engine")`.
 #' @param ... Additional arguments to `inla.read.graph()`
 #' @return `inla.graph2matrix` returns a sparse symmetric matrix where the
 #' non-zero pattern is defined by the `graph`.  The `inla.spy`
 #' function, plots the associated sparse matrix defined by the `graph`. The `reordering`
-#' argument is typically the reordering found by `inla.qreordering()`.
+#' argument is typically the reordering found by `inla.qreordering()`. With
+#' `engine = "ggplot2"`, `inla.spy` returns the plot as a `ggplot2` object.
 #' @author Havard Rue \email{hrue@@r-inla.org}
 #' @seealso [inla.read.graph()], [inla.qreordering()]
 #' @examples
@@ -71,7 +75,15 @@
 
 #' @rdname graph.matrix
 #' @export
-`inla.spy` <- function(graph, ..., reordering = NULL, add = FALSE) {
+`inla.spy` <- function(graph, ..., reordering = NULL, add = FALSE,
+                       engine = inla.getOption("plot.engine")) {
+    engine <- inla_check_engine(engine)
+    if (engine == "ggplot2") {
+        if (add) {
+            stop("'add = TRUE' is only available with engine = \"base\".")
+        }
+        return(gg_pattern(inla_tidy_spy(graph, ..., reordering = reordering)))
+    }
     ## add this test here, as otherwise, this can be very inefficient
     ## for large matrices. this is because we convert it into a graph
     ## and then back to a matrix.
