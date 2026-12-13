@@ -447,6 +447,24 @@ gg_marginal <- function(marginal, level = 0.95, trim = 0.001, len = 1001L) {
     ggplot2::labs(x = NULL, y = "Density")
 }
 
+## ----- Observed and fitted ---------------------------------------------------
+
+gg_observed <- function(data, title = "Observed against fitted values") {
+  p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$observed, y = .data$mean))
+  if (!all(is.na(data$lower))) {
+    p <- p +
+      ggplot2::geom_linerange(
+        ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
+        alpha = 0.3
+      )
+  }
+  p +
+    ggplot2::geom_abline(linetype = "dashed") +
+    ggplot2::geom_point(size = 0.8) +
+    inla_gg_family_facets(data, scales = "free") +
+    ggplot2::labs(x = "Observed", y = "Fitted", title = title)
+}
+
 ## ----- Lists of plots --------------------------------------------------------
 
 # A named list of ggplot objects, one for each panel set that base
@@ -502,6 +520,7 @@ inla_plot_ggplot2 <- function(
   plot.prior = FALSE,
   plot.intervals = FALSE,
   plot.caterpillar = FALSE,
+  plot.fitted.observed = FALSE,
   intern = FALSE,
   postscript = FALSE,
   pdf = FALSE,
@@ -588,6 +607,10 @@ inla_plot_ggplot2 <- function(
   }
   if (plot.caterpillar) {
     random_plots("caterpillar", sort = TRUE)
+  }
+  if (plot.fitted.observed) {
+    data <- inla_tidy_observed(x)
+    add("observed", "observed", if (!is.null(data)) gg_observed(data))
   }
   plots <- new_inla_ggplots(plots, kind)
 
