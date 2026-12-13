@@ -97,6 +97,10 @@ minimum warning level used when \code{fmesher.evolution.warn} is \code{TRUE}.}
 \item{numa}{logical Enable NUMA features (Linux only)}
 
 \item{disable.values.warning}{logical Disable warning about missing 'values'}
+
+\item{plot.engine}{character; the graphics engine used by \code{plot.inla()} and
+the other plot methods. \code{"base"} (default) uses base graphics, and
+\code{"ggplot2"} returns \code{ggplot2} objects (requires the \code{ggplot2} package).}
 }}
 
 \item{list.out}{logical; If \code{TRUE}, then \code{inla.getOption} will return a named
