@@ -23,6 +23,7 @@
   intern = FALSE,
   debug = FALSE,
   cex = 1.75,
+  engine = inla.getOption("plot.engine"),
   ...
 )
 }
@@ -70,11 +71,19 @@ suffix is added.}
 \item{cex}{The \code{cex} parameter in \code{par()}. If set to \code{NULL}
 or \code{0}, then default values will be used for graphics parameters}
 
+\item{engine}{The graphics engine. \code{"base"} (default) draws with base
+graphics. \code{"ggplot2"} returns the plots as a list of \code{ggplot2} objects (class
+\code{inla_ggplots}), which print one after another. The default is taken from
+\code{inla.getOption("plot.engine")}.}
+
 \item{...}{Additional arguments to \code{postscript()}, \code{pdf()} or
-\code{dev.new()}.}
+\code{dev.new()}. With \code{engine = "ggplot2"}, additional arguments to
+\code{ggplot2::ggsave()} when \code{pdf} or \code{postscript} is \code{TRUE}.}
 }
 \value{
-The return value is a list of the files created (if any).
+With \code{engine = "base"}, a list of the files created (if any). With
+\code{engine = "ggplot2"}, a named list of \code{ggplot2} objects, or the files created
+if \code{pdf} or \code{postscript} is \code{TRUE}.
 }
 \description{
 Takes an \code{inla} object produced by \code{inla} and plot the results

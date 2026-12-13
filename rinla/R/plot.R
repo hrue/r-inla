@@ -30,9 +30,16 @@
 #' @param debug Write some debug information
 #' @param cex The `cex` parameter in `par()`. If set to `NULL`
 #' or `0`, then default values will be used for graphics parameters
+#' @param engine The graphics engine. `"base"` (default) draws with base
+#' graphics. `"ggplot2"` returns the plots as a list of `ggplot2` objects (class
+#' `inla_ggplots`), which print one after another. The default is taken from
+#' `inla.getOption("plot.engine")`.
 #' @param ... Additional arguments to `postscript()`, `pdf()` or
-#' `dev.new()`.
-#' @return The return value is a list of the files created (if any).
+#' `dev.new()`. With `engine = "ggplot2"`, additional arguments to
+#' `ggplot2::ggsave()` when `pdf` or `postscript` is `TRUE`.
+#' @return With `engine = "base"`, a list of the files created (if any). With
+#' `engine = "ggplot2"`, a named list of `ggplot2` objects, or the files created
+#' if `pdf` or `postscript` is `TRUE`.
 #' @author Havard Rue \email{hrue@@r-inla.org}
 #' @seealso [inla()]
 #' @keywords plot
@@ -66,10 +73,26 @@
              intern = FALSE,
              debug = FALSE,
              cex = 1.75,
+             engine = inla.getOption("plot.engine"),
              ...) {
         ## for G & J
         if (!is.null(x$joint.model)) {
             return(plot(x$joint.model, ...))
+        }
+
+        engine <- inla_check_engine(engine)
+        if (engine == "ggplot2") {
+            return(inla_plot_ggplot2(x,
+                plot.fixed.effects = plot.fixed.effects,
+                plot.lincomb = plot.lincomb,
+                plot.hyperparameters = plot.hyperparameters,
+                plot.prior = plot.prior,
+                intern = intern,
+                postscript = postscript,
+                pdf = pdf,
+                prefix = prefix,
+                ...
+            ))
         }
 
         ## if cex is ok, then use that one, otherwise, fall-back to plain defaults

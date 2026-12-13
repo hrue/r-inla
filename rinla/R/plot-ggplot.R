@@ -7,7 +7,17 @@
 inla_plot_engines <- c("base", "ggplot2")
 
 inla_check_engine <- function(engine) {
-  engine <- match.arg(engine, inla_plot_engines)
+  if (
+    !is.character(engine) ||
+      length(engine) != 1L ||
+      !engine %in% inla_plot_engines
+  ) {
+    stop(
+      "'engine' must be one of: ",
+      paste0("\"", inla_plot_engines, "\"", collapse = ", "),
+      call. = FALSE
+    )
+  }
   if (engine == "ggplot2" && !requireNamespace("ggplot2", quietly = TRUE)) {
     stop(
       "engine = \"ggplot2\" needs the 'ggplot2' package. ",
@@ -87,4 +97,63 @@ inla_ggplots_save <- function(plots, prefix, device = c("pdf", "eps"), ...) {
     ggplot2::ggsave(files[i], plots[[i]], device = device, ...)
   }
   files
+}
+
+## ----- plot.inla() -----------------------------------------------------------
+
+# The ggplot2 branch of `plot.inla()`. It takes the same switches and returns
+# one ggplot for each panel set that base graphics draws on its own pages.
+inla_plot_ggplot2 <- function(
+  x,
+  plot.fixed.effects = TRUE,
+  plot.lincomb = TRUE,
+  plot.hyperparameters = TRUE,
+  plot.prior = FALSE,
+  intern = FALSE,
+  postscript = FALSE,
+  pdf = FALSE,
+  prefix = "inla.plots/figure-",
+  ...
+) {
+  if (postscript && pdf) {
+    stop("Only one of 'postscript' and 'pdf' can be generated at the time.")
+  }
+
+  marginal_plot <- function(type, title, intern = FALSE) {
+    data <- inla_tidy_marginals(x, type, prior = plot.prior, intern = intern)
+    if (is.null(data)) {
+      return(NULL)
+    }
+    gg_marginals(data, title)
+  }
+
+  plots <- list()
+  if (plot.fixed.effects) {
+    plots$fixed <- marginal_plot("fixed", "Fixed effects")
+  }
+  if (plot.lincomb) {
+    plots$lincomb <- marginal_plot("lincomb", "Linear combinations")
+  }
+  if (plot.hyperparameters) {
+    plots$hyper <- marginal_plot("hyper", "Hyperparameters")
+    if (intern) {
+      plots$hyper_intern <- marginal_plot(
+        "hyper",
+        "Hyperparameters (internal scale)",
+        intern = TRUE
+      )
+    }
+  }
+  plots <- new_inla_ggplots(plots)
+
+  if (postscript || pdf) {
+    files <- inla_ggplots_save(
+      plots,
+      prefix,
+      device = if (pdf) "pdf" else "eps",
+      ...
+    )
+    return(invisible(files))
+  }
+  plots
 }
