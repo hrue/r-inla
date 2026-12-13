@@ -18,6 +18,7 @@
   plot.opt.trace = FALSE,
   plot.intervals = FALSE,
   plot.caterpillar = FALSE,
+  plot.fitted.observed = FALSE,
   single = FALSE,
   postscript = FALSE,
   pdf = FALSE,
@@ -61,6 +62,12 @@ the fixed effects and linear combinations in one panel. Only with
 
 \item{plot.caterpillar}{Plot each random effect as a caterpillar plot, with
 its elements ranked by posterior mean. Only with \code{engine = "ggplot2"}.}
+
+\item{plot.fitted.observed}{Plot the observed responses against their
+fitted values, with credible intervals. The response is taken from the
+formula and data of the fit, divided by \code{Ntrials} for binomial-type
+likelihoods and by \code{E} for the others. Fitted values of zero-inflated
+likelihoods leave out the zero inflation. Only with \code{engine = "ggplot2"}.}
 
 \item{single}{Boolean indicating if there should be more than one plot per
 page (FALSE) or just one (TRUE)}

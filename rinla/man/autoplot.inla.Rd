@@ -23,7 +23,8 @@ histogram), \code{"pit_qq"} (PIT against uniform quantiles), \code{"cpo"} (CPO
 values), \code{"opt_trace"} (trace of the mode search), \code{"precision"} (non-zero
 pattern of the precision matrix, if the fit has one), \code{"intervals"}
 (posterior intervals of the fixed effects and linear combinations) and
-\code{"caterpillar"} (random effects ranked by posterior mean). Plots with
+\code{"caterpillar"} (random effects ranked by posterior mean) and \code{"observed"}
+(observed responses against fitted values, see \code{\link[=plot.inla]{plot.inla()}}). Plots with
 nothing to show are dropped.}
 
 \item{prior}{Logical. Draw the prior density over the posterior marginals of

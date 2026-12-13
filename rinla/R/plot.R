@@ -24,6 +24,11 @@
 #' `engine = "ggplot2"`.
 #' @param plot.caterpillar Plot each random effect as a caterpillar plot, with
 #' its elements ranked by posterior mean. Only with `engine = "ggplot2"`.
+#' @param plot.fitted.observed Plot the observed responses against their
+#' fitted values, with credible intervals. The response is taken from the
+#' formula and data of the fit, divided by `Ntrials` for binomial-type
+#' likelihoods and by `E` for the others. Fitted values of zero-inflated
+#' likelihoods leave out the zero inflation. Only with `engine = "ggplot2"`.
 #' @param single Boolean indicating if there should be more than one plot per
 #' page (FALSE) or just one (TRUE)
 #' @param postscript Boolean indicating if postscript files should be produced
@@ -73,6 +78,7 @@
              plot.opt.trace = FALSE,
              plot.intervals = FALSE,
              plot.caterpillar = FALSE,
+             plot.fitted.observed = FALSE,
              single = FALSE,
              postscript = FALSE,
              pdf = FALSE,
@@ -101,6 +107,7 @@
                 plot.prior = plot.prior,
                 plot.intervals = plot.intervals,
                 plot.caterpillar = plot.caterpillar,
+                plot.fitted.observed = plot.fitted.observed,
                 intern = intern,
                 postscript = postscript,
                 pdf = pdf,
@@ -108,8 +115,8 @@
                 ...
             ))
         }
-        if (plot.intervals || plot.caterpillar) {
-            warning("'plot.intervals' and 'plot.caterpillar' need engine = \"ggplot2\", and are ignored.")
+        if (plot.intervals || plot.caterpillar || plot.fitted.observed) {
+            warning("'plot.intervals', 'plot.caterpillar' and 'plot.fitted.observed' need engine = \"ggplot2\", and are ignored.")
         }
 
         ## if cex is ok, then use that one, otherwise, fall-back to plain defaults

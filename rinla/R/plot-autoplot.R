@@ -14,7 +14,8 @@
 #'   values), `"opt_trace"` (trace of the mode search), `"precision"` (non-zero
 #'   pattern of the precision matrix, if the fit has one), `"intervals"`
 #'   (posterior intervals of the fixed effects and linear combinations) and
-#'   `"caterpillar"` (random effects ranked by posterior mean). Plots with
+#'   `"caterpillar"` (random effects ranked by posterior mean) and `"observed"`
+#'   (observed responses against fitted values, see [plot.inla()]). Plots with
 #'   nothing to show are dropped.
 #' @param prior Logical. Draw the prior density over the posterior marginals of
 #'   the fixed effects and the hyperparameters.
@@ -63,7 +64,8 @@ autoplot.inla <- function(
     "opt_trace",
     "precision",
     "intervals",
-    "caterpillar"
+    "caterpillar",
+    "observed"
   )
   which <- match.arg(which, views, several.ok = TRUE)
   plots <- inla_plot_ggplot2(
@@ -79,6 +81,7 @@ autoplot.inla <- function(
     plot.prior = prior,
     plot.intervals = "intervals" %in% which,
     plot.caterpillar = "caterpillar" %in% which,
+    plot.fitted.observed = "observed" %in% which,
     intern = "hyper_intern" %in% which
   )
   keep <- attr(plots, "kind") %in% which
