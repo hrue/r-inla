@@ -456,18 +456,7 @@
                 Q <- readBin(fp, numeric(), configs$nz)
                 Qinv <- readBin(fp, numeric(), configs$nz)
                 Qprior <- readBin(fp, numeric(), configs$n)
-                dif <- which(configs$i != configs$j)
-                if (length(dif) > 0L) {
-                    iadd <- configs.j[dif] ## yes, its the transpose part
-                    jadd <- configs.i[dif] ## yes, its the transpose part
-                    Qadd <- Q[dif]
-                    Qinvadd <- Qinv[dif]
-                } else {
-                    iadd <- c()
-                    jadd <- c()
-                    Qadd <- c()
-                    Qinvadd <- c()
-                }
+
                 configs$config[[k]] <- list(
                     .preopt = FALSE, 
                     theta = theta,
@@ -477,17 +466,17 @@
                     improved.mean = improved.mean,
                     skewness = skewness,
                     Q = sparseMatrix(
-                        i = c(configs.i, iadd),
-                        j = c(configs.j, jadd),
-                        x = c(Q, Qadd),
+                        i = configs.i,
+                        j = configs.j,
+                        x = Q,
                         dims = c(configs$n, configs$n),
                         index1 = FALSE,
                         repr = "C"
                     ),
                     Qinv = sparseMatrix(
-                        i = c(configs.i, iadd),
-                        j = c(configs.j, jadd),
-                        x = c(Qinv, Qinvadd),
+                        i = configs.i,
+                        j = configs.j,
+                        x = Qinv,
                         dims = c(configs$n, configs$n),
                         index1 = FALSE,
                         repr = "C"
