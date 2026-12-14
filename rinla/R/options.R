@@ -123,11 +123,22 @@ NULL
         assign(".detectCores", nt, envir = envir)
     }
 
+    ## default number of threads
+    if (nt >= 8) {
+        numt <- "8:1:2"
+    } else if (nt >= 4) {
+        numt <- "4:1:2"
+    } else if (nt >= 2) {
+        numt <- "2:1:1"
+    } else {
+        numt <- "1:1:1"
+    }
+
     return(
         list(
             .detectCores = nt, 
             inla.arg = NULL,
-            num.threads = paste0(nt, ":1"), 
+            num.threads = numt, 
             blas.num.threads = 0, 
             smtp = "default",
             safe = TRUE, 
