@@ -237,6 +237,10 @@ NULL
 ## [1] 3 2 3 3 2 3 2 1 1 2
  
 inla.create.sn.cache <- function() {
+
+    if (exists("sn.cache", env = inla.get.inlaEnv()))
+        return;
+    
     ## Faster function for qsn,psn and dsn functions (using interpolations from the true ones)
     speed.fsn <- function(s, x, skew, fun.splines, deriv = 0) {
         ind <- order(skew)
@@ -369,7 +373,6 @@ inla.create.sn.cache <- function() {
     return(invisible())
 }
 
-
 #' @rdname posterior.sample
 #' @export
 inla.posterior.sample <- function(n = 1L, result, selection = list(),
@@ -468,10 +471,6 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
 
     if (!use.improved.mean) {
         skew.corr <- FALSE
-    }
-    if (skew.corr && !exists("sn.cache", envir = inla.get.inlaEnv())) {
-        ## function call for creating a local object in INLA environment
-        inla.create.sn.cache()
     }
 
     sel <- inla.posterior.sample.interpret.selection(selection, result)
@@ -622,11 +621,20 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
                     }
                 }
             }
-            if (!skew.corr) {
-                ## Default for mean correction only
+
+            ## check if there are anyone with skewness != 0, which ise used to determine the
+            ## path forward 
+            sval <- cs$config[[k]]$skewness
+            sval[is.na(sval)] <- 0
+            not.skew <- all(sval == 0.0)
+            
+            if (!skew.corr || not.skew) {
                 sample.corr <- xx$sample
                 C.th <- xx$logdens
             } else {
+                ## it will only do this once, so its fine to do multiple calls
+                inla.create.sn.cache()
+                
                 ## Skewness Correction applied on the samples
                 sh.cache <- get("sn.cache", envir = inla.get.inlaEnv())
                 dig <- sh.cache$dig
