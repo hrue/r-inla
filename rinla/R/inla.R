@@ -576,25 +576,25 @@
         cph.data = c(as.list(cph$data), cph$data.list)
         E..coxph <- offset..coxph <- scale..coxph <- weights..coxph <- lp.scale..coxph <- NULL
 
-        if (!is.null(offset) && is.vector('offset')) {
+        if (exists("offset", mode = "numeric") && !is.null(offset) && is.vector(offset)) {
             cph.data$offset..coxph <- offset[cph$data$expand..coxph]
         } else {
             cph.data$offset..coxph <- NULL
         }
         
-        if (!is.null(scale) && is.vector('scale')) {
+        if (exists("scale", mode = "numeric") && !is.null(scale) && is.vector(scale)) {
             cph.data$scale..coxph <- scale[cph$data$expand..coxph]
         } else {
             cph.data$scale..coxph <- NULL
         }
 
-        if (!is.null(weights) && is.vector('weights')) {
+        if (exists("weights", mode = "numeric") && !is.null(weights) && is.vector(weights)) {
             cph.data$weights..coxph <- weights[cph$data$expand..coxph]
         } else {
             cph.data$weights..coxph <- NULL
         }
 
-        if (!is.null(lp.scale) && is.vector('lp.scale')) {
+        if (exists("lp.scale", mode = "numeric") && !is.null(lp.scale) && is.vector(lp.scale)) {
             cph.data$lp.scale..coxph <- lp.scale[cph$data$expand..coxph]
         } else {
             cph.data$lp.scale..coxph <- NULL
