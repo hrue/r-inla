@@ -115,9 +115,17 @@ NULL
 
 `inla.getOption.default` <- function() {
     ## this function is not exported. it need to be separate, to avoid infinite recursion
-    nt = max(1, min(16, parallel::detectCores(all.tests = TRUE, logical = FALSE)))
+    envir <- inla.get.inlaEnv()
+    nt <- get0(".detectCores", envir = envir, inherits = FALSE)
+    if (is.null(nt)) {
+        nt <- max(1, parallel::detectCores(all.tests = TRUE))
+        if (is.na(nt)) nt <- 1
+        assign(".detectCores", nt, envir = envir)
+    }
+
     return(
         list(
+            .detectCores = nt, 
             inla.arg = NULL,
             num.threads = paste0(nt, ":1"), 
             blas.num.threads = 0, 
@@ -209,10 +217,9 @@ NULL
     }
 
     option <- inla.matchOption(option, valid.opt, several.ok = TRUE)
-
     envir <- inla.get.inlaEnv()
     if (exists("inla.options", envir = envir)) {
-        opt <- get("inla.options", envir = envir)
+        opt <- get("inla.options", envir = envir, inherits = FALSE)
     } else {
         opt <- list()
     }
@@ -273,7 +280,7 @@ NULL
         ## <path>) impossible on Windows, and so inla.stiles.install() could
         ## not finish even after downloading and verifying the binary.
         ## Direct assignment needs no quoting and no parser.
-        opt <- get("inla.options", envir = envir)
+        opt <- get("inla.options", envir = envir, inherits = FALSE)
         if (is.null(value)) {
             ## "inla.options$x = NULL" removed the element; keep that meaning.
             opt[[option]] <- NULL

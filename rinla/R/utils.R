@@ -918,7 +918,7 @@
                 num.threads <- inla.parse.num.threads(num.threads)
                 nt <- as.numeric(strsplit(num.threads, ":")[[1L]])
                 if (nt[1L] == 0L) {
-                    mc.cores <- parallel::detectCores(all.tests = TRUE, logical = FALSE)
+                    mc.cores <- inla.getOption(".detectCores")
                 } else {
                     mc.cores <- nt[1L]
                 }

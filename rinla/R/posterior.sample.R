@@ -509,7 +509,7 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
 
     if (!inla.os("windows") && parallel.configs) {
         nt <- as.numeric(strsplit(num.threads, ":")[[1]])
-        ncores <- parallel::detectCores(all.tests = TRUE, logical = FALSE)
+        ncores <- inla.getOption(".detectCores")
         if (nt[1] == 0) {
             nt[1] <- max(1, min(cs$nconfig, ncores))
             nt[2] <- 1

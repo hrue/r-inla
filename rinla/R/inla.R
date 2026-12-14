@@ -2739,7 +2739,7 @@ formals(inla.core) <- formals(inla.core.safe) <- formals(inla)
 
     ## if :B then NT:B
     if (length(grep("^:[0-9]+$", num.threads)) > 0) {
-        num.threads <- paste0(parallel::detectCores(), num.threads)
+        num.threads <- paste0(inla.getOption(".detectCores"), num.threads)
         return(num.threads)
     }
 
