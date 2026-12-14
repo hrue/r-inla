@@ -109,6 +109,28 @@ With \code{engine = "base"}, a list of the files created (if any). With
 \description{
 Takes an \code{inla} object produced by \code{inla} and plot the results
 }
+\section{The ggplot2 engine}{
+
+With \code{engine = "ggplot2"}, \code{plot()} returns the plots as \code{ggplot2} objects
+instead of drawing them with base graphics. To use it in every call, set
+\code{inla.setOption(plot.engine = "ggplot2")}.
+
+There are two ways to get these plots, and both give the same plots:
+\itemize{
+\item \code{plot(x, engine = "ggplot2")} selects plots with the \verb{plot.*} switches
+above and always returns a named list of \code{ggplot} objects.
+\item \code{ggplot2::autoplot(x, which = ...)} is the standard \code{ggplot2} way to plot
+an object, see \code{\link[=autoplot.inla]{autoplot.inla()}}. It selects plots by name, and returns a
+single \code{ggplot} when one is asked for. \code{autoplot()} belongs to \code{ggplot2},
+so attach it first with \code{library(ggplot2)}, or call
+\code{ggplot2::autoplot()}.
+}
+
+The \code{ggplot2} engine needs the \code{ggplot2} package. \code{plot.intervals},
+\code{plot.caterpillar} and \code{plot.fitted.observed} are only available with it.
+Save the plots with \code{ggplot2::ggsave()}.
+}
+
 \examples{
 
 \dontrun{
@@ -120,7 +142,7 @@ plot(result, single = TRUE, pdf = TRUE, paper = "a4")
  
 }
 \seealso{
-\code{\link[=inla]{inla()}}
+\code{\link[=inla]{inla()}}, \code{\link[=autoplot.inla]{autoplot.inla()}}
 }
 \author{
 Havard Rue \email{hrue@r-inla.org}

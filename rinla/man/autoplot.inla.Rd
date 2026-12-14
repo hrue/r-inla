@@ -22,7 +22,7 @@ hyperparameters), \code{"hyper_intern"} (the same on the internal scale),
 histogram), \code{"pit_qq"} (PIT against uniform quantiles), \code{"cpo"} (CPO
 values), \code{"opt_trace"} (trace of the mode search), \code{"precision"} (non-zero
 pattern of the precision matrix, if the fit has one), \code{"intervals"}
-(posterior intervals of the fixed effects and linear combinations) and
+(posterior intervals of the fixed effects and linear combinations),
 \code{"caterpillar"} (random effects ranked by posterior mean) and \code{"observed"}
 (observed responses against fitted values, see \code{\link[=plot.inla]{plot.inla()}}). Plots with
 nothing to show are dropped.}
@@ -38,18 +38,36 @@ list of \code{ggplot} objects (class \code{inla_ggplots}), which print one after
 another.
 }
 \description{
-\code{autoplot()} method for a fitted \code{inla} object. It draws the same plots as
-\code{\link[=plot.inla]{plot.inla()}} with \code{engine = "ggplot2"}, and is registered only when
-\code{ggplot2} is installed.
+\code{autoplot()} is the standard \code{ggplot2} function to plot an object. For a
+fitted \code{inla} object it gives the same plots as
+\code{plot(x, engine = "ggplot2")}, see \code{\link[=plot.inla]{plot.inla()}}, selected by name with
+\code{which}.
+}
+\details{
+\code{autoplot()} belongs to \code{ggplot2}, not to INLA. Attach \code{ggplot2} first with
+\code{library(ggplot2)}, or call \code{ggplot2::autoplot(fit)}. Without that, R gives
+"could not find function". INLA registers this method only when \code{ggplot2} is
+installed.
+
+The two ways differ in how plots are selected and in what they return.
+\code{plot()} uses the \verb{plot.*} switches and always returns a list. \code{autoplot()}
+uses \code{which}, and returns a single \code{ggplot} when \code{which} names one plot.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
+  library(ggplot2)
   n <- 50
   dat <- data.frame(x = rnorm(n), id = rep(1:5, 10))
   dat$y <- 1 + dat$x + rnorm(5)[dat$id] + rnorm(n)
   fit <- inla(y ~ x + f(id, model = "iid"), data = dat)
-  ggplot2::autoplot(fit, which = "hyper", prior = TRUE)
+
+  # One plot, which can be changed with +
+  autoplot(fit, which = "hyper", prior = TRUE) + theme_bw()
+
+  # The same plots as a list, with plot()
+  p <- plot(fit, engine = "ggplot2", plot.prior = TRUE)
+  p$hyper
 }
 }
 }

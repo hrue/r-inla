@@ -1,8 +1,18 @@
 #' ggplot2 plots of an INLA fit
 #'
-#' `autoplot()` method for a fitted `inla` object. It draws the same plots as
-#' [plot.inla()] with `engine = "ggplot2"`, and is registered only when
-#' `ggplot2` is installed.
+#' `autoplot()` is the standard `ggplot2` function to plot an object. For a
+#' fitted `inla` object it gives the same plots as
+#' `plot(x, engine = "ggplot2")`, see [plot.inla()], selected by name with
+#' `which`.
+#'
+#' `autoplot()` belongs to `ggplot2`, not to INLA. Attach `ggplot2` first with
+#' `library(ggplot2)`, or call `ggplot2::autoplot(fit)`. Without that, R gives
+#' "could not find function". INLA registers this method only when `ggplot2` is
+#' installed.
+#'
+#' The two ways differ in how plots are selected and in what they return.
+#' `plot()` uses the `plot.*` switches and always returns a list. `autoplot()`
+#' uses `which`, and returns a single `ggplot` when `which` names one plot.
 #'
 #' @param object A fitted `inla` object.
 #' @param which The plots to draw. One or more of `"fixed"` (marginals of the
@@ -13,7 +23,7 @@
 #'   histogram), `"pit_qq"` (PIT against uniform quantiles), `"cpo"` (CPO
 #'   values), `"opt_trace"` (trace of the mode search), `"precision"` (non-zero
 #'   pattern of the precision matrix, if the fit has one), `"intervals"`
-#'   (posterior intervals of the fixed effects and linear combinations) and
+#'   (posterior intervals of the fixed effects and linear combinations),
 #'   `"caterpillar"` (random effects ranked by posterior mean) and `"observed"`
 #'   (observed responses against fitted values, see [plot.inla()]). Plots with
 #'   nothing to show are dropped.
@@ -27,11 +37,18 @@
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   library(ggplot2)
 #'   n <- 50
 #'   dat <- data.frame(x = rnorm(n), id = rep(1:5, 10))
 #'   dat$y <- 1 + dat$x + rnorm(5)[dat$id] + rnorm(n)
 #'   fit <- inla(y ~ x + f(id, model = "iid"), data = dat)
-#'   ggplot2::autoplot(fit, which = "hyper", prior = TRUE)
+#'
+#'   # One plot, which can be changed with +
+#'   autoplot(fit, which = "hyper", prior = TRUE) + theme_bw()
+#'
+#'   # The same plots as a list, with plot()
+#'   p <- plot(fit, engine = "ggplot2", plot.prior = TRUE)
+#'   p$hyper
 #' }
 #' }
 #' @exportS3Method ggplot2::autoplot

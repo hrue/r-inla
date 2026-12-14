@@ -53,8 +53,27 @@
 #' `engine = "ggplot2"`, a named list of `ggplot2` objects. `pdf` and
 #' `postscript` are only for `engine = "base"`: save `ggplot2` objects with
 #' `ggplot2::ggsave()`.
+#' @section The ggplot2 engine:
+#' With `engine = "ggplot2"`, `plot()` returns the plots as `ggplot2` objects
+#' instead of drawing them with base graphics. To use it in every call, set
+#' `inla.setOption(plot.engine = "ggplot2")`.
+#'
+#' There are two ways to get these plots, and both give the same plots:
+#'
+#' * `plot(x, engine = "ggplot2")` selects plots with the `plot.*` switches
+#'   above and always returns a named list of `ggplot` objects.
+#' * `ggplot2::autoplot(x, which = ...)` is the standard `ggplot2` way to plot
+#'   an object, see [autoplot.inla()]. It selects plots by name, and returns a
+#'   single `ggplot` when one is asked for. `autoplot()` belongs to `ggplot2`,
+#'   so attach it first with `library(ggplot2)`, or call
+#'   `ggplot2::autoplot()`.
+#'
+#' The `ggplot2` engine needs the `ggplot2` package. `plot.intervals`,
+#' `plot.caterpillar` and `plot.fitted.observed` are only available with it.
+#' Save the plots with `ggplot2::ggsave()`.
+#'
 #' @author Havard Rue \email{hrue@@r-inla.org}
-#' @seealso [inla()]
+#' @seealso [inla()], [autoplot.inla()]
 #' @keywords plot
 #' @examples
 #' 
