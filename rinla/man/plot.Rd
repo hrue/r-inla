@@ -98,13 +98,13 @@ ask for \if{html}{\out{<Return>}} before each new one (on an interactive device)
 are then returned invisibly. Ignored with \code{engine = "base"}.}
 
 \item{...}{Additional arguments to \code{postscript()}, \code{pdf()} or
-\code{dev.new()}. With \code{engine = "ggplot2"}, additional arguments to
-\code{ggplot2::ggsave()} when \code{pdf} or \code{postscript} is \code{TRUE}.}
+\code{dev.new()}. Not used with \code{engine = "ggplot2"}.}
 }
 \value{
 With \code{engine = "base"}, a list of the files created (if any). With
-\code{engine = "ggplot2"}, a named list of \code{ggplot2} objects, or the files created
-if \code{pdf} or \code{postscript} is \code{TRUE}.
+\code{engine = "ggplot2"}, a named list of \code{ggplot2} objects. \code{pdf} and
+\code{postscript} are only for \code{engine = "base"}: save \code{ggplot2} objects with
+\code{ggplot2::ggsave()}.
 }
 \description{
 Takes an \code{inla} object produced by \code{inla} and plot the results

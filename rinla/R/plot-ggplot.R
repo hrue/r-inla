@@ -494,21 +494,6 @@ print.inla_ggplots <- function(x, ask = FALSE, ...) {
   invisible(x)
 }
 
-# Save each plot to its own file `<prefix><name>.<device>`, as base
-# `plot.inla()` does with `pdf = TRUE` or `postscript = TRUE`.
-inla_ggplots_save <- function(plots, prefix, device = c("pdf", "eps"), ...) {
-  device <- match.arg(device)
-  dir <- dirname(prefix)
-  if (nchar(dir) > 0L && !dir.exists(dir)) {
-    dir.create(dir, recursive = TRUE)
-  }
-  files <- paste0(prefix, names(plots), ".", device)
-  for (i in seq_along(plots)) {
-    ggplot2::ggsave(files[i], plots[[i]], device = device, ...)
-  }
-  files
-}
-
 ## ----- plot.inla() -----------------------------------------------------------
 
 # The ggplot2 branch of `plot.inla()`. It takes the same switches and returns
@@ -528,16 +513,8 @@ inla_plot_ggplot2 <- function(
   plot.caterpillar = FALSE,
   plot.fitted.observed = FALSE,
   intern = FALSE,
-  postscript = FALSE,
-  pdf = FALSE,
-  prefix = "inla.plots/figure-",
-  ask = FALSE,
-  ...
+  ask = FALSE
 ) {
-  if (postscript && pdf) {
-    stop("Only one of 'postscript' and 'pdf' can be generated at the time.")
-  }
-
   plots <- list()
   kind <- character()
   add <- function(name, view, plot) {
@@ -621,15 +598,6 @@ inla_plot_ggplot2 <- function(
   }
   plots <- new_inla_ggplots(plots, kind)
 
-  if (postscript || pdf) {
-    files <- inla_ggplots_save(
-      plots,
-      prefix,
-      device = if (pdf) "pdf" else "eps",
-      ...
-    )
-    return(invisible(files))
-  }
   if (ask) {
     print(plots, ask = TRUE)
     return(invisible(plots))

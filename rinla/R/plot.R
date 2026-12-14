@@ -48,11 +48,11 @@
 #' `inla_ggplots`), which print one after another. The default is taken from
 #' `inla.getOption("plot.engine")`.
 #' @param ... Additional arguments to `postscript()`, `pdf()` or
-#' `dev.new()`. With `engine = "ggplot2"`, additional arguments to
-#' `ggplot2::ggsave()` when `pdf` or `postscript` is `TRUE`.
+#' `dev.new()`. Not used with `engine = "ggplot2"`.
 #' @return With `engine = "base"`, a list of the files created (if any). With
-#' `engine = "ggplot2"`, a named list of `ggplot2` objects, or the files created
-#' if `pdf` or `postscript` is `TRUE`.
+#' `engine = "ggplot2"`, a named list of `ggplot2` objects. `pdf` and
+#' `postscript` are only for `engine = "base"`: save `ggplot2` objects with
+#' `ggplot2::ggsave()`.
 #' @author Havard Rue \email{hrue@@r-inla.org}
 #' @seealso [inla()]
 #' @keywords plot
@@ -98,6 +98,9 @@
         }
 
         engine <- inla_check_engine(engine)
+        if (engine == "ggplot2" && (pdf || postscript)) {
+            stop("'pdf' and 'postscript' are only for engine = \"base\". Save the plots with ggplot2::ggsave().")
+        }
         if (engine == "ggplot2") {
             return(inla_plot_ggplot2(x,
                 plot.fixed.effects = plot.fixed.effects,
@@ -113,11 +116,7 @@
                 plot.caterpillar = plot.caterpillar,
                 plot.fitted.observed = plot.fitted.observed,
                 intern = intern,
-                postscript = postscript,
-                pdf = pdf,
-                prefix = prefix,
-                ask = ask,
-                ...
+                ask = ask
             ))
         }
         if (plot.intervals || plot.caterpillar || plot.fitted.observed) {
