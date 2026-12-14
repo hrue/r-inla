@@ -105,7 +105,9 @@
 #' @param keep A boolean variable indicating that the working files (ini file,
 #' data files and results files) should be kept. If TRUE and also
 #' `working.directory="."` is set, the model-files are stored in the
-#' current directory called "inla.model" or "inla.model-NUMBER".
+#' current directory called "inla.model.UID.PID" or "inla.model.UID.PID-NUMBER". Here,
+#' `UID` is the unique user-id or username from the system,  and
+#' PID is the process ID for the R session.
 #' @param working.directory A string giving the name of an non-existing
 #' directory where to store the model-files. Sometimes this argument is
 #' required if the temporary directory returned with `tempdir()` not
@@ -993,9 +995,6 @@
 
     ## Create the directory where to store Model.ini and data.files
     ## and results.file
-    if (!is.null(working.directory)) {
-        keep <- TRUE
-    }
     if (keep) {
         ## create the directory locally or whereever specified by the user
         if (!is.null(working.directory)) {
@@ -1003,12 +1002,11 @@
         }
 
         if (is.null(working.directory)) {
-            working.directory <- "inla.model"
-            working.directory.start <- "inla.model"
+            working.directory <- inla.modeldir.name()
         } else {
-            working.directory <- paste0(working.directory, "/inla.model")
-            working.directory.start <- working.directory
+            working.directory <- paste0(working.directory, "/", inla.modeldir.name())
         }
+        working.directory.start <- working.directory
 
         ## if this directory already exists, try the numbered versions
         kk <- 1
@@ -2172,7 +2170,6 @@
         length(grep("inla.keep$", inla.binary.path(check = FALSE))) == 0) {
         try_catch_result <- tryCatch({
             if (inla.os("linux") || inla.os("mac") || inla.os("mac.arm64")) {
-                tref <- Sys.time()
                 if (verbose) {
                     echoc <- system(paste(shQuote(inla.call), all.args, shQuote(file.ini)), timeout = timeout)
                 } else {
@@ -2181,8 +2178,6 @@
                         inla.ifelse(silent == 2L, " 2>/dev/null", "")
                     ), timeout = timeout)
                 }
-                tref <- Sys.time() - tref;
-                cat(tref, "\n")
                 timeout.used <- Sys.time() - timeout.used
                 inla.inlaprogram.timeout(timeout.used, timeout)
             } else if (inla.os("windows")) {
@@ -2804,6 +2799,10 @@ formals(inla.core) <- formals(inla.core.safe) <- formals(inla)
     }
 }
 
+inla.modeldir.name <- function() {
+    return (paste0("/inla.model.", inla.get.userid(), ".", Sys.getpid()))
+}
+
 #' @title inla.run.many
 #' @export
 #' @details A special `inla()`-function to run many models (of a particular type)
@@ -2887,7 +2886,7 @@ formals(inla.core) <- formals(inla.core.safe) <- formals(inla)
         stop(try_catch_result)
     }
 
-    models <- list.files(paste0(working.directory, "/inla.model"), full.names = TRUE, pattern="results.files-[0-9]+")
+    models <- list.files(paste0(working.directory, "/", inla.modeldir.name()), full.names = TRUE, pattern="results.files-[0-9]+")
     if (length(models) != n.models) {
         stop(paste("n.models=", n.models,
                    ",  which do not corresponds to the number of fitted models", length(models)))

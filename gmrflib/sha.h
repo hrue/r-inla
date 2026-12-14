@@ -17,6 +17,7 @@
 #       include <stdio.h>
 #       include <stdlib.h>
 #       include <string.h>
+#       include <assert.h>
 
 __BEGIN_DECLS
 // if INLA_WITH_OPENSSL is defined, then the implementation in openssl's library: libcrypto, is used. otherwise, the stand-alone
@@ -40,6 +41,8 @@ void SHA256_Final_wrap(SHA256_CTX * ctx, uint8_t * hash);
 void sha256_init(SHA256_CTX * ctx);
 void sha256_update(SHA256_CTX * ctx, const uint8_t * data, size_t len);
 void sha256_final(SHA256_CTX * ctx, uint8_t * hash);
+void GMRFLib_SHA256_test(void);
+
 
 #              define GMRFLib_SHA_Init       sha256_init
 #              define GMRFLib_SHA_Update     sha256_update
@@ -66,5 +69,7 @@ void sha256_final(SHA256_CTX * ctx, uint8_t * hash);
 #       define GMRFLib_SHA_DUPDATE(_x, _len, _c) GMRFLib_SHA_UPDATE_CORE(_x, _len, double, _c)
 
 void GMRFLib_SHA_Final_Fix(unsigned char *md);
+void GMRFLib_SHA256_test(void);
+
 __END_DECLS
 #endif

@@ -38,16 +38,25 @@ static void heavy_init(void)
 	// Keep OpenMP/MKL fork-safe across worker forks
 	setenv("KMP_INIT_AT_FORK", "FALSE", 0);
 
-	// 1. Warm up MKL BLAS (loads AVX2/AVX-512 GEMM kernels & MKL memory pools)
+	// Warm up (MKL) BLAS (loads AVX2/AVX-512 GEMM kernels)
 	double a[4] = { 2.0, 1.0, 1.0, 2.0 };
 	double b[4] = { 1.0, 0.0, 0.0, 1.0 };
 	double c[4] = { 0.0, 0.0, 0.0, 0.0 };
 	cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, 2, 2, 2, 1.0, a, 2, b, 2, 0.0, c, 2);
 
-	// 2. Warm up MKL LAPACK Cholesky
+	// Warm up (MKL) LAPACK
 	double spd[4] = { 4.0, 1.0, 1.0, 4.0 };
 	int two = 2, info = 0;
 	dpotrf_("U", &two, spd, &two, &info, F_ONE);
+
+	// Warm up sTiles
+	int sTiles_small_test(int);
+	if (sTiles_small_test(0) != 0) {
+		Assert(0 && "sTiles_small_test failed");
+	}
+
+	// Warm up libcrypto if using
+	GMRFLib_SHA256_test();
 
 	inla_helper_init_cache(0);
 }

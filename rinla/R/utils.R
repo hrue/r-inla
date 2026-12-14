@@ -1143,3 +1143,47 @@
     options(opt)
     return (invisible(filename))
 }
+
+`inla.get.userid` <- function(prefer_uid = TRUE)
+{
+    os <- Sys.info()[["sysname"]]
+    id <- ""
+
+    ## 1. On Linux and macOS, try getting the numeric UID first
+    if (prefer_uid && !is.na(os) && os %in% c("Linux", "Darwin")) {
+        uid <- tryCatch(
+            system2("id", args = "-u", stdout = TRUE, stderr = FALSE),
+            error = function(e) character(0),
+            warning = function(w) character(0)
+        )
+        if (length(uid) > 0 && nzchar(trimws(uid[1]))) {
+            id <- trimws(uid[1])
+        }
+    }
+
+    ## 2. Fallback (or default for Windows): Cross-platform username lookup
+    if (!nzchar(id)) {
+        ## Check Sys.info() first, then common environment variables across OSes
+        candidates <- c(
+            Sys.info()[["user"]],
+            Sys.info()[["login"]],
+            Sys.getenv("USER"),      # Linux / macOS
+            Sys.getenv("USERNAME"),  # Windows
+            Sys.getenv("LOGNAME")    # POSIX fallback
+        )
+        
+        valid <- candidates[!is.na(candidates) & nzchar(trimws(candidates))]
+        if (length(valid) > 0) {
+            id <- trimws(valid[1])
+        }
+    }
+
+    ## 3. Last-resort fallback if running in a stripped container/environment
+    if (!nzchar(id)) {
+        id <- "unknown_user"
+    }
+
+    ## Sanitize the output (replaces spaces, backslashes, or '@' from domain logins)
+    ## so it can safely be used in file names like file.path("/dev/shm", paste0("app_", id))
+    gsub("[^a-zA-Z0-9_-]", "_", id)
+}

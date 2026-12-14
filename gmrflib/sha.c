@@ -172,9 +172,6 @@ void SHA256_Final_wrap(SHA256_CTX *ctx, uint8_t *hash)
 }
 #endif
 
-/*
- * test programs that gives the same result
-*/
 #if 0
 int main()
 {
@@ -252,4 +249,16 @@ void GMRFLib_SHA_Final_Fix(unsigned char *md)
 			md[i]++;
 	}
 	md[GMRFLib_SHA_DIGEST_LEN] = '\0';
+}
+
+void GMRFLib_SHA256_test(void)
+{
+	// just to load library 
+	const char *text = "hello world";
+	uint8_t buf[32];
+	SHA256_CTX ctx;
+	SHA256_Init(&ctx);
+	SHA256_Update(&ctx, (const uint8_t *) text, strlen(text));
+	SHA256_Final(buf, &ctx);
+	assert(buf[0] == 'b');
 }

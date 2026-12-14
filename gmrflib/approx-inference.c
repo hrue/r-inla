@@ -510,9 +510,7 @@ int GMRFLib_ai_marginal_hyperparam(int thread_id,
 		Memset(problem->sample, 0, n * sizeof(double));
 		GMRFLib_dfill(n, 0.0, problem->sample);
 		GMRFLib_evaluate(problem);
-
 		double A = GMRFLib_dsum(Npred, ai_store->aa);
-
 		*logdens = A - problem->sub_logdens;
 	} else {
 		/*
@@ -522,7 +520,6 @@ int GMRFLib_ai_marginal_hyperparam(int thread_id,
 		GMRFLib_EWRAP1(GMRFLib_evaluate(problem));
 		GMRFLib_ai_log_posterior(thread_id, &ldens, problem->mean_constr, b, c, mean, d, loglFunc, loglFunc_arg, graph,
 					 Qfunc, Qfunc_arg, constr);
-
 		*logdens = ldens - problem->sub_logdens;
 	}
 
@@ -740,16 +737,15 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 	double cc_factor = 0.1;
 	double cc_factor_mult = 1.2;
 	int catch_error = 0;
-
+	int ok_count = 0;
+	int ok_count_repeat = 1;			       /*  exit when we're ok for the 'ok_count_repeat' time */
+	
 	GMRFLib_problem_tp *lproblem = NULL;
 	double err_previous = 0;
-
-	double *mode_initial = Malloc(n, double);
-
-	Memcpy(mode_initial, mode, n * sizeof(double));	       /* store the starting value */
-
 	double *linear_predictor = NULL;
 	int free_linear_predictor = 0;
+	double *mode_initial = Malloc(n, double);
+	Memcpy(mode_initial, mode, n * sizeof(double));	       /* store the starting value */
 
 	for (iter = 0; iter < itmax; iter++) {
 
@@ -952,7 +948,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				linear_predictor = mode;
 			}
 
-			// reuse the same tag
+			// reuse and further update 'nt_opt' with the same 'tag' as above (instead of creating a new one)
 			nt_opt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
 			tref = -GMRFLib_timer();
 
@@ -968,8 +964,6 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 						      loglFunc_arg, &optpar->step_len, &optpar->stencil, NULL); \
 				*(CODE_BLOCK_WORK_TP_PTR()) = 1 + cache_idx; \
 			}
-			
-			// reuse and further update 'nt_opt' with the same 'tag' as above (instead of creating a new one)
 
 			if (GMRFLib_opt_loglike) {
 				// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
@@ -989,12 +983,12 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 
 			tref += GMRFLib_timer();
 			GMRFLib_adapt_nt_update(tag, tnum, level, tref);
-
 			GMRFLib_likelihood_time[tnum] += tref;
 			GMRFLib_likelihood_count[tnum]++;
 		}
 
-		if (GMRFLib_gaussian_data || err < optpar->abserr_step || flag_cycle_behaviour) {
+		ok_count += (err < optpar->abserr_step);
+		if (GMRFLib_gaussian_data || (ok_count >= ok_count_repeat && err < optpar->abserr_step) || flag_cycle_behaviour) {
 			break;
 		}
 

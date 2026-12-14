@@ -1104,12 +1104,11 @@ GMRFLib_matrix_tp *GMRFLib_opt_get_directions(void)
 int GMRFLib_opt_get_f_count(void)
 {
 	if (opt_setup) {
-		int i, sum;
-
-		for (sum = 0, i = 0; i < GMRFLib_MAX_THREADS(); i++) {
-			sum += G.f_count[i];
+		int isum = 0.0;
+		for (int i = 0; i < GMRFLib_MAX_THREADS(); i++) {
+			isum += G.f_count[i];
 		}
-		return sum;
+		return isum;
 	} else {
 		return 0;
 	}
@@ -1119,11 +1118,9 @@ double GMRFLib_gsl_f(const gsl_vector *v, void *params)
 {
 	opt_dir_params_tp *par = (opt_dir_params_tp *) params;
 	double fx = NAN, *x = NULL;
-	int ierr, i;
-
+	int ierr;
 	x = Calloc(G.nhyper, double);
-
-	for (i = 0; i < G.nhyper; i++) {
+	for (int i = 0; i < G.nhyper; i++) {
 		x[i] = gsl_vector_get(v, i);
 	}
 	GMRFLib_opt_f(par->thread_id, x, &fx, &ierr, NULL, NULL);
