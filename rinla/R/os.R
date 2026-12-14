@@ -1,7 +1,7 @@
 ## nothing to export
 
 
-`inla.os` <- function(type = c("linux", "mac", "mac.arm64", "windows", "else")) {
+`inla.os.uncached` <- function(type = c("linux", "mac", "mac.arm64", "windows", "else")) {
     if (missing(type)) {
         stop("Type of OS is required.")
     }
@@ -44,6 +44,23 @@
         stop("This shouldn't happen.")
     }
 }
+
+inla.os <- function(type = c("linux", "mac", "mac.arm64", "windows", "else")) {
+    if (missing(type)) {
+        stop("Type of OS is required.")
+    }
+    type <- match.arg(type)
+    envir <- inla.get.inlaEnv()
+    key <- paste0(".os.cache.", type)
+    val <- get0(key, envir = envir, inherits = FALSE)
+    if (!is.null(val)) {
+        return(val)
+    }
+    val <- inla.os.uncached(type)
+    assign(key, val, envir = envir)
+    return(val)
+}
+
 `inla.os.type` <- function() {
     for (os in c("windows", "mac", "mac.arm64", "linux", "else")) {
         if (inla.os(os)) {
