@@ -60,7 +60,7 @@
     stopifnot(inherits(mesh, "fm_mesh_2d"))
     stopifnot(range.fraction > 0.000001)
 
-    if (enable.INLAspacetime && requireNamespace("INLAspacetime")) {
+    if (enable.INLAspacetime && requireNamespace("INLAspacetime", quietly = TRUE)) {
 	return(INLAspacetime::barrierModel.define(
                                   mesh = mesh,
                                   barrier.triangles = barrier.triangles,
