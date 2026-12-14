@@ -846,9 +846,7 @@
 
                 ## read quantiles if existing
                 if (length(grep("^quantiles.dat$", dir.fix)) > 0L) {
-                    qq <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")),
-                                                debug = debug
-                                                )
+                    qq <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")))
                     summ <- c(summ, qq[, 2L])
                     if (first.time) {
                         col.nam <- c(col.nam, paste0(as.character(qq[, 1L]), "quant"))
@@ -857,9 +855,7 @@
 
                 ## read mode if existing
                 if (length(grep("^mode.dat$", dir.fix)) > 0L) {
-                    mm <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")),
-                                                debug = debug
-                                                )
+                    mm <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")))
                     summ <- c(summ, mm[, 2L])
                     if (first.time) {
                         col.nam <- c(col.nam, "mode")
@@ -867,9 +863,7 @@
                 }
 
                 if (length(grep("^cdf.dat$", dir.fix)) > 0L) {
-                    qq <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")),
-                                                debug = debug
-                                                )
+                    qq <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")))
                     summ <- c(summ, qq[, 2L])
                     if (first.time) {
                         col.nam <- c(col.nam, paste0(as.character(qq[, 1L]), "cdf"))
@@ -885,9 +879,7 @@
                 summary.fixed <- rbind(summary.fixed, summ)
 
                 ## read the marginals
-                xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "marginal-densities.dat")),
-                                            debug = debug
-                                            )
+                xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "marginal-densities.dat")))
                 if (is.null(xx)) {
                     xx <- cbind(c(NA, NA, NA), c(NA, NA, NA))
                 }
@@ -983,7 +975,7 @@
                     xx <- inla.interpret.vector(inla.read.binary.file(paste(file, .Platform$file.sep,
                                                                             "quantiles.dat",
                                                                             sep = ""
-                                                                            )), debug = debug)
+                                                                            )))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "quant"))
@@ -992,9 +984,7 @@
 
                 ## read mode if existing
                 if (length(grep("^mode.dat$", dir.lincomb)) > 0L) {
-                    mm <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")),
-                                                debug = debug
-                                                )
+                    mm <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")))
                     len <- dim(mm)[2L]
                     qq <- mm[, seq(2L, len, by = 2L), drop = FALSE]
                     dd <- cbind(dd, t(qq))
@@ -1006,9 +996,7 @@
                     cat("...cdf.dat if any\n")
                 }
                 if (length(grep("^cdf.dat$", dir.lincomb)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "cdf"))
@@ -1048,7 +1036,7 @@
                 }
 
                 xx <- inla.read.binary.file(paste0(file, .Platform$file.sep, "marginal-densities.dat"))
-                rr <- inla.interpret.vector.list(xx, debug = debug)
+                rr <- inla.interpret.vector.list(xx)
                 rm(xx)
                 if (!is.null(rr)) {
                     nd <- length(rr)
@@ -1490,18 +1478,14 @@
                 col.nam <- c("mean", "sd")
             }
             if (length(grep("^quantiles.dat$", dir(dir.hyper))) > 0L) {
-                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "quantiles.dat")),
-                                            debug = debug
-                                            )
+                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "quantiles.dat")))
                 summ <- c(summ, qq[, 2L])
                 if (first.time) {
                     col.nam <- c(col.nam, paste0(as.character(qq[, 1L]), "quant"))
                 }
             }
             if (length(grep("^mode.dat$", dir(dir.hyper))) > 0L) {
-                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "mode.dat")),
-                                            debug = debug
-                                            )
+                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "mode.dat")))
                 summ <- c(summ, qq[, 2L])
                 if (first.time) {
                     col.nam <- c(col.nam, "mode")
@@ -1509,9 +1493,7 @@
             }
 
             if (length(grep("^cdf.dat$", dir(dir.hyper))) > 0L) {
-                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "cdf.dat")),
-                                            debug = debug
-                                            )
+                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "cdf.dat")))
                 summ <- c(summ, qq[, 2L])
                 if (first.time) {
                     col.nam <- c(col.nam, paste0(as.character(qq[, 1L]), "cdf"))
@@ -1520,7 +1502,7 @@
             summary.hyper <- rbind(summary.hyper, summ)
             file <- paste0(results.dir, .Platform$file.sep, hyper[i], .Platform$file.sep, "marginal-densities.dat")
             xx <- inla.read.binary.file(file)
-            marg1 <- inla.interpret.vector(xx, debug = debug)
+            marg1 <- inla.interpret.vector(xx)
             attr(marg1, "hyperid") <- hyperid
             rm(xx)
             if (!is.null(marg1)) {
@@ -1567,27 +1549,21 @@
                 col.nam <- c("mean", "sd")
             }
             if (length(grep("^quantiles.dat$", dir(dir.hyper))) > 0L) {
-                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "quantiles.dat")),
-                                            debug = debug
-                                            )
+                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "quantiles.dat")))
                 summ <- c(summ, qq[, 2L])
                 if (first.time) {
                     col.nam <- c(col.nam, paste0(as.character(qq[, 1L]), "quant"))
                 }
             }
             if (length(grep("^mode.dat$", dir(dir.hyper))) > 0L) {
-                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "mode.dat")),
-                                            debug = debug
-                                            )
+                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "mode.dat")))
                 summ <- c(summ, qq[, 2L])
                 if (first.time) {
                     col.nam <- c(col.nam, "mode")
                 }
             }
             if (length(grep("^cdf.dat$", dir(dir.hyper))) > 0L) {
-                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "cdf.dat")),
-                                            debug = debug
-                                            )
+                qq <- inla.interpret.vector(inla.read.binary.file(paste0(dir.hyper, .Platform$file.sep, "cdf.dat")))
                 summ <- c(summ, qq[, 2L])
                 if (first.time) {
                     col.nam <- c(col.nam, paste0(as.character(qq[, 1L]), "cdf"))
@@ -1599,7 +1575,7 @@
             internal.summary.hyper[i, ] <- summ
             file <- paste0(results.dir, .Platform$file.sep, hyper[i], .Platform$file.sep, "marginal-densities.dat")
             xx <- inla.read.binary.file(file)
-            marg1 <- inla.interpret.vector(xx, debug = debug)
+            marg1 <- inla.interpret.vector(xx)
             attr(marg1, "hyperid") <- hyperid
             rm(xx)
             if (!is.null(marg1)) {
@@ -1685,7 +1661,7 @@
                 cat("...read quantiles.dat\n")
             }
             file <- paste0(subdir, .Platform$file.sep, "quantiles.dat")
-            xx <- inla.interpret.vector(inla.read.binary.file(file), debug = debug)
+            xx <- inla.interpret.vector(inla.read.binary.file(file))
             len <- dim(xx)[2L]
             qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
             col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "quant"))
@@ -1698,7 +1674,7 @@
                 cat("...read mode.dat\n")
             }
             file <- paste0(subdir, .Platform$file.sep, "mode.dat")
-            xx <- inla.interpret.vector(inla.read.binary.file(file), debug = debug)
+            xx <- inla.interpret.vector(inla.read.binary.file(file))
             len <- dim(xx)[2L]
             qq <- xx[, seq(2L, len, by = 2L)]
             col.nam <- c(col.nam, "mode")
@@ -1712,7 +1688,7 @@
                 cat("...read cdf.dat\n")
             }
             file <- paste0(subdir, .Platform$file.sep, "cdf.dat")
-            xx <- inla.interpret.vector(inla.read.binary.file(file), debug = debug)
+            xx <- inla.interpret.vector(inla.read.binary.file(file))
             len <- dim(xx)[2L]
             qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
             col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "cdf"))
@@ -1750,7 +1726,7 @@
         }
         file <- paste0(subdir, .Platform$file.sep, "marginal-densities.dat")
         xx <- inla.read.binary.file(file)
-        rr <- inla.interpret.vector.list(xx, debug = debug)
+        rr <- inla.interpret.vector.list(xx)
         rm(xx)
         if (!is.null(rr)) {
             if (A) {
@@ -1790,7 +1766,7 @@
             ## get quantiles if computed
             if (length(grep("^quantiles.dat$", dir(subdir))) == 1L) {
                 file <- paste0(subdir, .Platform$file.sep, "quantiles.dat")
-                xx <- inla.interpret.vector(inla.read.binary.file(file), debug = debug)
+                xx <- inla.interpret.vector(inla.read.binary.file(file))
                 len <- dim(xx)[2L]
                 qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                 col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "quant"))
@@ -1799,7 +1775,7 @@
             }
             if (length(grep("^mode.dat$", dir(subdir))) == 1L) {
                 file <- paste0(subdir, .Platform$file.sep, "mode.dat")
-                xx <- inla.interpret.vector(inla.read.binary.file(file), debug = debug)
+                xx <- inla.interpret.vector(inla.read.binary.file(file))
                 len <- dim(xx)[2L]
                 qq <- xx[, seq(2L, len, by = 2L)]
                 col.nam <- c(col.nam, "mode")
@@ -1810,7 +1786,7 @@
             ## get cdf if computed
             if (length(grep("^cdf.dat$", dir(subdir))) == 1L) {
                 file <- paste0(subdir, .Platform$file.sep, "cdf.dat")
-                xx <- inla.interpret.vector(inla.read.binary.file(file), debug = debug)
+                xx <- inla.interpret.vector(inla.read.binary.file(file))
                 len <- dim(xx)[2L]
                 qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                 col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "cdf"))
@@ -1831,7 +1807,7 @@
 
             file <- paste0(subdir, .Platform$file.sep, "marginal-densities.dat")
             xx <- inla.read.binary.file(file)
-            rr <- inla.interpret.vector.list(xx, debug = debug)
+            rr <- inla.interpret.vector.list(xx)
             rm(xx)
             if (!is.null(rr)) {
                 if (A) {
@@ -1914,18 +1890,14 @@
                     cat("...quantiles.dat if any\n")
                 }
                 if (length(grep("^quantiles.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "quant"))
                     dd <- cbind(dd, t(qq))
                 }
                 if (length(grep("^mode.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L)]
                     col.nam <- c(col.nam, "mode")
@@ -1937,9 +1909,7 @@
                     cat("...cdf.dat if any\n")
                 }
                 if (length(grep("^cdf.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "cdf"))
@@ -1965,7 +1935,7 @@
                 summary.random[[i]] <- as.data.frame(dd)
 
                 xx <- inla.read.binary.file(paste0(file, .Platform$file.sep, "marginal-densities.dat"))
-                rr <- inla.interpret.vector.list(xx, debug = debug)
+                rr <- inla.interpret.vector.list(xx)
                 rm(xx)
                 if (!is.null(rr)) {
                     nd <- length(rr)
@@ -2078,18 +2048,14 @@
                     cat("...quantiles.dat if any\n")
                 }
                 if (length(grep("^quantiles.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "quant"))
                     dd <- cbind(dd, t(qq))
                 }
                 if (length(grep("^mode.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, "mode")
@@ -2101,9 +2067,7 @@
                     cat("...cdf.dat if any\n")
                 }
                 if (length(grep("^cdf.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "cdf"))
@@ -2129,7 +2093,7 @@
                 summary.random[[i]] <- as.data.frame(dd)
 
                 xx <- inla.read.binary.file(paste0(file, .Platform$file.sep, "marginal-densities.dat"))
-                rr <- inla.interpret.vector.list(xx, debug = debug)
+                rr <- inla.interpret.vector.list(xx)
                 rm(xx)
                 if (!is.null(rr)) {
                     nd <- length(rr)
@@ -2237,18 +2201,14 @@
                     cat("...quantiles.dat if any\n")
                 }
                 if (length(grep("^quantiles.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "quantiles.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "quant"))
                     dd <- cbind(dd, t(qq))
                 }
                 if (length(grep("^mode.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "mode.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, "mode")
@@ -2260,9 +2220,7 @@
                     cat("...cdf.dat if any\n")
                 }
                 if (length(grep("^cdf.dat$", dir.random)) == 1L) {
-                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")),
-                                                debug = debug
-                                                )
+                    xx <- inla.interpret.vector(inla.read.binary.file(paste0(file, .Platform$file.sep, "cdf.dat")))
                     len <- dim(xx)[2L]
                     qq <- xx[, seq(2L, len, by = 2L), drop = FALSE]
                     col.nam <- c(col.nam, paste0(as.character(xx[, 1L]), "cdf"))
@@ -2287,7 +2245,7 @@
                 summary.random[[i]] <- as.data.frame(dd)
 
                 xx <- inla.read.binary.file(paste0(file, .Platform$file.sep, "marginal-densities.dat"))
-                rr <- inla.interpret.vector.list(xx, debug = debug)
+                rr <- inla.interpret.vector.list(xx)
                 rm(xx)
                 if (!is.null(rr)) {
                     nd <- length(rr)
