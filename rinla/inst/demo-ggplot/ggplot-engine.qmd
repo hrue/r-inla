@@ -1,0 +1,317 @@
+---
+title: "Plotting INLA fits with ggplot2"
+author: "Haziq Jamil"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+  pdf: 
+    geometry:
+      - 'margin=1in'
+    include-in-header:
+      text: |
+        \usepackage{needspace}
+knitr:
+  opts_chunk:
+    warning: false
+    message: false
+    fig.width: 6.5
+    fig.height: 3.5
+    fig.align: "center"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(INLA)
+library(ggplot2)
+inla.setOption(num.threads = "1:1")
+
+# In the PDF, keep the code of a plot and the plot on the same page. The hook
+# asks LaTeX for room for both before the chunk starts.
+knitr::knit_hooks$set(keep = function(before, options) {
+  if (before && isTRUE(options$keep) && isTRUE(options$eval) &&
+    knitr::is_latex_output()) {
+    inches <- options$fig.height + 0.18 * length(options$code) + 0.5
+    sprintf("\\needspace{%.1fin}", inches)
+  }
+})
+knitr::opts_chunk$set(keep = TRUE)
+```
+
+## Introduction
+
+The plot methods of INLA have a second graphics engine, based on `ggplot2`.
+The base graphics engine stays the default, and nothing changes for existing
+code. To use `ggplot2`, set the engine in the call or for the whole session:
+
+```{r}
+#| eval: false
+plot(r, engine = "ggplot2")
+inla.setOption(plot.engine = "ggplot2")
+```
+
+With `engine = "ggplot2"`, `plot()` draws nothing by itself. It returns a named
+list of `ggplot` objects, one for each set of panels, which print one after
+another. Each plot can be taken from the list, changed with `+`, and saved with
+`ggsave()`.
+
+## A model to plot
+
+Counts are simulated over 100 time points and 8 regions, with an exposure
+`E`, one covariate, a smooth trend in time and a region effect.
+
+```{r}
+#| keep: false
+# Libraries
+library(INLA)
+library(ggplot2)
+inla.setOption(num.threads = "1:1")
+
+# Simulate data
+set.seed(1)
+n <- 400
+dat <- data.frame(
+  time = rep(1:100, 4),
+  region = sample(letters[1:8], n, replace = TRUE),
+  x = rnorm(n),
+  E = runif(n, 1, 5)
+)
+region_effect <- rnorm(8, sd = 0.4)
+eta <- 0.5 +
+  0.3 * dat$x +
+  sin(dat$time / 15) +
+  region_effect[as.integer(factor(dat$region))]
+dat$y <- rpois(n, dat$E * exp(eta))
+
+# Fit the model
+r <- inla(
+  y ~ x + f(time, model = "rw1") + f(region, model = "iid"),
+  family = "poisson",
+  E = E,
+  data = dat,
+  lincomb = inla.make.lincombs(x = 2),
+  control.predictor = list(compute = TRUE),
+  control.compute = list(cpo = TRUE, q = TRUE)
+)
+
+# Plots
+p <- plot(r, engine = "ggplot2", plot.prior = TRUE)
+names(p)
+```
+
+## Two ways to get the plots
+
+The same plots come from two functions.
+
+| | `plot(r, engine = "ggplot2")` | `autoplot(r, which = ...)` |
+|---|---|---|
+| What it is | INLA's `plot()` method, with the `ggplot2` engine | the standard `ggplot2` function to plot an object |
+| Choosing plots | the `plot.*` switches, such as `plot.prior` | names in `which`, such as `"hyper"` |
+| Returns | always a named list of plots | one plot when one is asked for, otherwise a list |
+| Engine | from `inla.getOption("plot.engine")` unless set in the call | always `ggplot2` |
+
+`autoplot()` belongs to `ggplot2`, not to INLA. Attach `ggplot2` with
+`library(ggplot2)` first, or call `ggplot2::autoplot()`. Without that, R gives
+"could not find function".
+
+These two calls draw the same plot:
+
+```{r}
+#| eval: false
+plot(r, engine = "ggplot2", plot.prior = TRUE)$hyper
+autoplot(r, which = "hyper", prior = TRUE)
+```
+
+The rest of this note uses `p`, the list from `plot()`, and `autoplot()` for
+the plots that `plot()` does not draw by default.
+
+## Posterior marginals
+
+Fixed effects, linear combinations and hyperparameters each get one faceted
+plot. With `plot.prior = TRUE` the prior density is drawn over the posterior.
+The plots cover the central 99.8% of each posterior, so that a long tail does
+not squash the panel.
+
+```{r}
+p$fixed
+```
+
+```{r}
+p$hyper
+```
+
+`intern = TRUE` adds the hyperparameters on the internal scale, where INLA
+does its numerical work.
+
+```{r}
+autoplot(r, which = "hyper_intern", prior = TRUE)
+```
+
+## Random effects
+
+Each random effect gets its own plot. Models with a natural order, such as
+`rw1`, `ar1` or `seasonal`, are drawn as a line with a credible band. Other
+models, such as `iid`, are drawn as points with intervals, since a line would
+join unrelated elements. Replicates and groups are shown as facets.
+
+```{r}
+#| fig-height: 3.3
+p$random_time
+```
+
+```{r}
+#| fig-height: 3.3
+p$random_region
+```
+
+A caterpillar plot ranks the elements of each random effect by their posterior
+mean.
+
+```{r}
+autoplot(r, which = "caterpillar")$caterpillar_region
+```
+
+## Intervals
+
+The posterior means and credible intervals of the fixed effects and the linear
+combinations in one plot. Hyperparameters are left out, because they sit on
+unrelated scales.
+
+```{r}
+#| fig-height: 2.5
+autoplot(r, which = "intervals")
+```
+
+## Linear predictor and fitted values
+
+The linear predictor and the fitted values against their index, as in the base
+engine. This is most useful when the rows are in time order.
+
+```{r}
+#| fig-height: 5
+p$predictor
+```
+
+The observed responses against their fitted values. The response is taken from
+the formula and the data of the fit. Fitted values are on the scale of `y / E`
+for this Poisson model (and `y / Ntrials` for binomial models), so the response
+is scaled to match.
+
+```{r}
+#| fig-height: 3.5
+autoplot(r, which = "observed")
+```
+
+## Model checking
+
+With `control.compute = list(cpo = TRUE)`, the PIT values give a histogram and
+a plot against the uniform quantiles, and the CPO values are shown against
+their index. Failed CPO computations are marked in red. For a discrete
+likelihood the PIT is the modified one, `Prob(y < y_obs) + 0.5 Prob(y = y_obs)`.
+
+```{r}
+p$pit
+```
+
+```{r}
+p$pit_qq
+```
+
+```{r}
+#| fig-height: 3.2
+p$cpo
+```
+
+`inla.ks.plot()` illustrates a one-sample Kolmogorov-Smirnov test. With the
+`ggplot2` engine the test result is kept in the attribute `"test"`. For a
+discrete likelihood, test the modified PIT. The raw values in `r$cpo$pit` are
+not uniform for count data even when the model is right, and the test would
+reject.
+
+```{r}
+#| fig-height: 3.2
+pit <- r$cpo$pit - 0.5 * r$cpo$cpo
+inla.ks.plot(pit, punif, engine = "ggplot2")
+```
+
+## The mode search and the precision matrix
+
+The trace of the search for the posterior mode of the hyperparameters.
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 8
+autoplot(r, which = "opt_trace")
+```
+
+With `control.compute = list(q = TRUE)`, the non-zero pattern of the precision
+matrix. It would be nicer with `theme_void()`---see the section below on customising plots.
+
+```{r}
+#| fig-width: 2.9
+#| fig-height: 2.9
+p$precision
+```
+
+## Other plots
+
+The `engine` argument works the same way for `inla.spy()`, for `inla.surv`
+objects, and for a single marginal.
+
+```{r}
+#| fig-width: 6
+#| fig-height: 6
+g <- inla.read.graph(system.file("demodata/germany.graph", package = "INLA"))
+inla.spy(g, reordering = inla.qreordering(g), engine = "ggplot2")
+```
+
+```{r}
+#| fig-height: 2.5
+y <- inla.surv(
+  time = c(1, 2, 3, 4, 5),
+  event = c(1, 0, 2, 3, 4),
+  time2 = c(NA, NA, NA, 6, 7),
+  truncation = c(0, 0.5, 0, 0, 0)
+)
+plot(y, engine = "ggplot2")
+```
+
+<!-- `inla.as.m**arginal()` marks a marginal, for example one from `inla.tmarginal()`,
+so that `plot()` finds the method for marginals. The central credible interval
+is shaded.** -->
+
+```{r}
+#| fig-height: 3
+sd_time <- inla.tmarginal(
+  function(x) 1 / sqrt(x),
+  r$marginals.hyperpar[["Precision for time"]]
+)
+plot(inla.as.marginal(sd_time), engine = "ggplot2", level = 0.9) +
+  labs(x = "Standard deviation of the time effect")
+```
+
+## Customising the plots
+
+The plots are plain `ggplot` objects, so themes, scales and labels work as
+usual, and `theme_set()` changes them all.
+
+```{r}
+p$random_time +
+  theme_bw() +
+  labs(x = "Time", y = "Effect", title = NULL)
+```
+
+Save a plot with `ggsave()`, as any other `ggplot`. To save them all, loop
+over the list.
+
+```{r}
+#| eval: false
+ggsave("random-time.pdf", p$random_time, width = 7, height = 4)
+for (name in names(p)) {
+  ggsave(paste0("fit-", name, ".pdf"), p[[name]], width = 7, height = 4)
+}
+```
+
+The `pdf` and `postscript` arguments of `plot()` are only for the base engine.
