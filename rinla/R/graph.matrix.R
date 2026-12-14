@@ -49,7 +49,8 @@
 #' @rdname graph.matrix
 #' @export
 
-`inla.matrix2graph` <- function(graph, ...) {
+`inla.matrix2graph` <- function(graph, ...)
+{
     ## this function is not really needed, but is included for
     ## backwards compatibility
     return(inla.read.graph(graph, ...))
@@ -57,7 +58,18 @@
 
 #' @rdname graph.matrix
 #' @export
-`inla.graph2matrix` <- function(graph, ...) {
+`inla.graph2matrix` <- function(graph, ...)
+{
+    g <- inla.read.graph(graph, ...)
+    i <- rep(1:g$n, 1L + g$nnbs)
+    j <- unlist(rbind(as.list(seq_len(g$n)), g$nbs), use.names = FALSE)
+    stopifnot(length(i) == length(j))
+    Q <- inla.as.dgTMatrix(sparseMatrix(i = i, j = j, x = rep(1, length(i))))
+    return(Q)
+}
+
+`inla.graph2matrix.ORIG` <- function(graph, ...)
+{
     g <- inla.read.graph(graph, ...)
     i <- rep(1:g$n, 1L + g$nnbs)
     j <- unlist(sapply(1:g$n, function(i, g) {
@@ -65,7 +77,6 @@
     }, g))
     stopifnot(length(i) == length(j))
     Q <- inla.as.dgTMatrix(sparseMatrix(i = i, j = j, x = rep(1, length(i))))
-
     return(Q)
 }
 
