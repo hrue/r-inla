@@ -27,6 +27,7 @@
   debug = FALSE,
   cex = 1.75,
   engine = inla.getOption("plot.engine"),
+  ask = FALSE,
   ...
 )
 }
@@ -91,6 +92,10 @@ or \code{0}, then default values will be used for graphics parameters}
 graphics. \code{"ggplot2"} returns the plots as a list of \code{ggplot2} objects (class
 \code{inla_ggplots}), which print one after another. The default is taken from
 \code{inla.getOption("plot.engine")}.}
+
+\item{ask}{With \code{engine = "ggplot2"}, draw the plots one after another and
+ask for \if{html}{\out{<Return>}} before each new one (on an interactive device). The plots
+are then returned invisibly. Ignored with \code{engine = "base"}.}
 
 \item{...}{Additional arguments to \code{postscript()}, \code{pdf()} or
 \code{dev.new()}. With \code{engine = "ggplot2"}, additional arguments to

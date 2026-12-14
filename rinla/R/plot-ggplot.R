@@ -480,8 +480,14 @@ new_inla_ggplots <- function(plots, kind = names(plots)) {
   )
 }
 
+# With `ask = TRUE`, R asks for <Return> before each new plot, as `plot.lm()`
+# does. Only on an interactive device, so knitr and scripts never wait.
 #' @exportS3Method print inla_ggplots
-print.inla_ggplots <- function(x, ...) {
+print.inla_ggplots <- function(x, ask = FALSE, ...) {
+  if (ask && length(x) > 1L && grDevices::dev.interactive(orNone = TRUE)) {
+    old <- grDevices::devAskNewPage(TRUE)
+    on.exit(grDevices::devAskNewPage(old))
+  }
   for (p in x) {
     print(p)
   }
@@ -525,6 +531,7 @@ inla_plot_ggplot2 <- function(
   postscript = FALSE,
   pdf = FALSE,
   prefix = "inla.plots/figure-",
+  ask = FALSE,
   ...
 ) {
   if (postscript && pdf) {
@@ -622,6 +629,10 @@ inla_plot_ggplot2 <- function(
       ...
     )
     return(invisible(files))
+  }
+  if (ask) {
+    print(plots, ask = TRUE)
+    return(invisible(plots))
   }
   plots
 }

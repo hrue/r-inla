@@ -40,6 +40,9 @@
 #' @param debug Write some debug information
 #' @param cex The `cex` parameter in `par()`. If set to `NULL`
 #' or `0`, then default values will be used for graphics parameters
+#' @param ask With `engine = "ggplot2"`, draw the plots one after another and
+#' ask for <Return> before each new one (on an interactive device). The plots
+#' are then returned invisibly. Ignored with `engine = "base"`.
 #' @param engine The graphics engine. `"base"` (default) draws with base
 #' graphics. `"ggplot2"` returns the plots as a list of `ggplot2` objects (class
 #' `inla_ggplots`), which print one after another. The default is taken from
@@ -87,6 +90,7 @@
              debug = FALSE,
              cex = 1.75,
              engine = inla.getOption("plot.engine"),
+             ask = FALSE,
              ...) {
         ## for G & J
         if (!is.null(x$joint.model)) {
@@ -112,6 +116,7 @@
                 postscript = postscript,
                 pdf = pdf,
                 prefix = prefix,
+                ask = ask,
                 ...
             ))
         }
