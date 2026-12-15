@@ -364,7 +364,7 @@ inla.parse.Bmatrix.test <- function() {
         cat("link.a = ", a, "\n", file = file, append = TRUE)
     }
 
-    inla.write.hyper(control$control.link$hyper, file, prefix = "link.", data.dir = dirname(file))
+    inla.write.hyper(control$control.link$hyper, file, prefix = "link.", data.dir = data.dir)
     if (!is.null(link.covariates)) {
         if (!is.matrix(link.covariates)) {
             link.covariates <- matrix(c(link.covariates), ncol = 1)
@@ -384,7 +384,7 @@ inla.parse.Bmatrix.test <- function() {
         cat("mix.npoints = ", npoints, "\n", sep = "", file = file, append = TRUE)
         integrator <- match.arg(control$control.mix$integrator, c("default", "quadrature", "simpson"))
         cat("mix.integrator = ", integrator, "\n", sep = "", file = file, append = TRUE)
-        inla.write.hyper(control$control.mix$hyper, file, prefix = "mix.", data.dir = dirname(file))
+        inla.write.hyper(control$control.mix$hyper, file, prefix = "mix.", data.dir = data.dir)
     }
 
     ## the pom-part
