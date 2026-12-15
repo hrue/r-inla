@@ -9,6 +9,8 @@
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
+#include <sys/file.h>
+#include <pthread.h>
 #include <poll.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -54,30 +56,72 @@ static void heavy_init(void)
 	if (sTiles_small_test(0) != 0) {
 		Assert(0 && "sTiles_small_test failed");
 	}
-
 	// Warm up libcrypto if using
 	GMRFLib_SHA256_test();
 
 	inla_helper_init_cache(0);
 }
 
-// Custom stdio write hook: frames stdout/stderr writes onto client_fd
-// using [uint32_t len][bytes], with large 64KB buffers to minimize syscalls.
+typedef struct {
+	int client_fd;
+	uint32_t stream_flag;				       // 0 for stdout, FRAME_STDERR_BIT for stderr
+} stream_cookie_t;
+
+static pthread_mutex_t g_sock_write_lock = PTHREAD_MUTEX_INITIALIZER;
+
+// Thread-safe framed stdio write hook: preserves exact interleaving and routes stdout vs stderr
 static ssize_t framed_sock_write(void *cookie, const char *buf, size_t size)
 {
 	if (size == 0)
 		return 0;
-	int client_fd = *(int *) cookie;
-	uint32_t chunk_len = (uint32_t) size;
-	if (!write_all(client_fd, &chunk_len, sizeof(chunk_len)) || !write_all(client_fd, buf, size)) {
-		return -1;
+	stream_cookie_t *sc = (stream_cookie_t *) cookie;
+	const char *p = buf;
+	size_t rem = size;
+
+	pthread_mutex_lock(&g_sock_write_lock);
+	while (rem > 0) {
+		uint32_t chunk = (rem > FRAME_LEN_MASK) ? FRAME_LEN_MASK : (uint32_t) rem;
+		uint32_t hdr = sc->stream_flag | chunk;
+		if (!write_all(sc->client_fd, &hdr, sizeof(hdr)) || !write_all(sc->client_fd, p, chunk)) {
+			pthread_mutex_unlock(&g_sock_write_lock);
+			return -1;
+		}
+		p += chunk;
+		rem -= chunk;
 	}
+	pthread_mutex_unlock(&g_sock_write_lock);
 	return (ssize_t) size;
+}
+
+// Background thread in worker: monitors client socket for forwarded signals or abrupt disconnect
+static void *signal_watcher_thread(void *arg)
+{
+	int client_fd = *(int *) arg;
+	uint8_t sig_byte = 0;
+	while (1) {
+		ssize_t n = read(client_fd, &sig_byte, 1);
+		if (n == 1) {
+			int sig = (int) sig_byte;
+			if (sig == SIGINT || sig == SIGTERM || sig == SIGHUP || sig == SIGQUIT) {
+				kill(getpid(), sig);
+			}
+		} else if (n == 0) {
+			// Client disconnected unexpectedly (e.g., SIGKILL on client) -> terminate worker
+			kill(getpid(), SIGTERM);
+			break;
+		} else if (errno != EINTR) {
+			break;
+		}
+	}
+	return NULL;
 }
 
 // Single-fork worker: executes main_inla() with zero extra processes
 static void run_worker(int client_fd)
 {
+	// Put worker in its own process group so signals forwarded to it don't affect the main daemon
+	setpgid(0, 0);
+
 	uint32_t payload_len = 0;
 	if (!read_exact(client_fd, &payload_len, sizeof(payload_len)) || payload_len == 0 || payload_len > MAX_PAYLOAD) {
 		_exit(1);
@@ -125,27 +169,39 @@ static void run_worker(int client_fd)
 	// Prevent child processes spawned inside main_inla() from inheriting client_fd
 	fcntl(client_fd, F_SETFD, FD_CLOEXEC);
 
-	// 4. Intercept C stdio (stdout & stderr) with 64KB full buffering (_IOFBF)
-	// so thousands of printf/fprintf calls coalesce into ~1-2 socket writes!
-	char *out_buf = (char *) malloc(65536);
-	char *err_buf = (char *) malloc(65536);
+	// Start signal watcher thread to forward SIGINT/SIGTERM/SIGHUP/SIGQUIT from client
+	pthread_t watcher_tid;
+	if (pthread_create(&watcher_tid, NULL, signal_watcher_thread, &client_fd) == 0) {
+		pthread_detach(watcher_tid);
+	}
+	// 4. Intercept C stdio (stdout & stderr) with separate stream tags
+	// stdout uses line buffering (_IOLBF) so progress prints immediately and stays in order with stderr;
+	// stderr uses unbuffered (_IONBF) matching standard POSIX semantics.
+	static stream_cookie_t out_cookie;
+	static stream_cookie_t err_cookie;
+	out_cookie.client_fd = client_fd;
+	out_cookie.stream_flag = 0;
+	err_cookie.client_fd = client_fd;
+	err_cookie.stream_flag = FRAME_STDERR_BIT;
+
+	char *out_buf = (char *) malloc(8192);
 
 #if defined(__linux__)
 	cookie_io_functions_t io_funcs = { NULL, framed_sock_write, NULL, NULL };
-	FILE *framed_out = fopencookie(&client_fd, "w", io_funcs);
-	FILE *framed_err = fopencookie(&client_fd, "w", io_funcs);
+	FILE *framed_out = fopencookie(&out_cookie, "w", io_funcs);
+	FILE *framed_err = fopencookie(&err_cookie, "w", io_funcs);
 	if (framed_out && framed_err) {
-		setvbuf(framed_out, out_buf, out_buf ? _IOFBF : _IOLBF, out_buf ? 65536 : 4096);
-		setvbuf(framed_err, err_buf, err_buf ? _IOFBF : _IOLBF, err_buf ? 65536 : 4096);
+		setvbuf(framed_out, out_buf, out_buf ? _IOLBF : _IONBF, out_buf ? 8192 : 0);
+		setvbuf(framed_err, NULL, _IONBF, 0);
 		stdout = framed_out;
 		stderr = framed_err;
 	}
 #elif defined(__APPLE__)
-	FILE *framed_out = funopen(&client_fd, NULL, (int (*)(void *, const char *, int)) framed_sock_write, NULL, NULL);
-	FILE *framed_err = funopen(&client_fd, NULL, (int (*)(void *, const char *, int)) framed_sock_write, NULL, NULL);
+	FILE *framed_out = funopen(&out_cookie, NULL, (int (*)(void *, const char *, int)) framed_sock_write, NULL, NULL);
+	FILE *framed_err = funopen(&err_cookie, NULL, (int (*)(void *, const char *, int)) framed_sock_write, NULL, NULL);
 	if (framed_out && framed_err) {
-		setvbuf(framed_out, out_buf, out_buf ? _IOFBF : _IOLBF, out_buf ? 65536 : 4096);
-		setvbuf(framed_err, err_buf, err_buf ? _IOFBF : _IOLBF, err_buf ? 65536 : 4096);
+		setvbuf(framed_out, out_buf, out_buf ? _IOLBF : _IONBF, out_buf ? 8192 : 0);
+		setvbuf(framed_err, NULL, _IONBF, 0);
 		stdout = framed_out;
 		stderr = framed_err;
 	}
@@ -156,11 +212,13 @@ static void run_worker(int client_fd)
 	fflush(stdout);
 	fflush(stderr);
 
-	// 6. Send 0-length end-of-stream header + exact exit code to inla_client
+	// 6. Send FRAME_TAG_EXIT end-of-stream header + exact exit code to inla_client
+	pthread_mutex_lock(&g_sock_write_lock);
 	int32_t exit_code = (int32_t) ret;
-	uint32_t zero_hdr = 0;
-	write_all(client_fd, &zero_hdr, sizeof(zero_hdr));
+	uint32_t exit_hdr = FRAME_TAG_EXIT;
+	write_all(client_fd, &exit_hdr, sizeof(exit_hdr));
 	write_all(client_fd, &exit_code, sizeof(exit_code));
+	pthread_mutex_unlock(&g_sock_write_lock);
 
 	close(client_fd);
 	_exit(ret);
@@ -184,23 +242,41 @@ int run_inla_daemon_server(void)
 	sigaction(SIGCHLD, &sa, NULL);
 	signal(SIGPIPE, SIG_IGN);
 
-	char sock_path[104];
+	char sock_path[sizeof(((struct sockaddr_un *) 0)->sun_path)];
 	get_socket_path(sock_path, sizeof(sock_path));
 
 	// Inherit pre-bound socket on FD 3 from inla_client, or bind our own if launched manually
 	int server_fd = 3;
 	struct stat st;
 	if (fstat(server_fd, &st) < 0 || !S_ISSOCK(st.st_mode)) {
+		char lock_path[sizeof(sock_path) + 8];
+		snprintf(lock_path, sizeof(lock_path), "%s.lock", sock_path);
+
+		mode_t old_umask = umask(0077);
+		int lock_fd = open(lock_path, O_CREAT | O_RDWR, 0600);
+		umask(old_umask);
+
+		if (lock_fd >= 0) {
+			flock(lock_fd, LOCK_EX);
+		}
+
 		unlink(sock_path);
 		server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
 		struct sockaddr_un addr;
 		memset(&addr, 0, sizeof(addr));
 		addr.sun_family = AF_UNIX;
 		strncpy(addr.sun_path, sock_path, sizeof(addr.sun_path) - 1);
-		mode_t old_umask = umask(0077);
+		old_umask = umask(0077);
 		int bound = bind(server_fd, (struct sockaddr *) &addr, sizeof(addr));
 		umask(old_umask);
-		if (bound < 0 || listen(server_fd, 64) < 0) {
+		int listening = (bound == 0) ? listen(server_fd, 64) : -1;
+
+		if (lock_fd >= 0) {
+			flock(lock_fd, LOCK_UN);
+			close(lock_fd);
+		}
+
+		if (bound < 0 || listening < 0) {
 			perror("Failed to bind daemon socket");
 			return 1;
 		}

@@ -1,6 +1,8 @@
 #ifndef __GMRFLib_SHA_H__
 #       define __GMRFLib_SHA_H__
 
+#       include "GMRFLib/GMRFLib.h"
+
 #       undef __BEGIN_DECLS
 #       undef __END_DECLS
 #       ifdef __cplusplus

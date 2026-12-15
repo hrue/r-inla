@@ -7593,7 +7593,6 @@ int main_inla(int argc, char **argv)
 
 		case 'm':
 		{
-			printf("%s\n", optarg);
 			if (!strncasecmp(optarg, "HYPER", 5)) {
 				G.mode = INLA_MODE_HYPER;
 			} else if (!strncasecmp(optarg, "QINV", 4)) {

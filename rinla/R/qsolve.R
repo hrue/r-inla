@@ -55,6 +55,9 @@
     if (is(B, "Matrix")) {
         B <- as.matrix(B)
     }
+    if (is.vector(B)) {
+        B <- matrix(B, ncol = 1)
+    }
     if (is.matrix(B)) {
         Bfile <- inla.write.fmesher.file(B, filename = inla.tempfile(tmpdir = t.dir))
     } else if (is.character(B)) {

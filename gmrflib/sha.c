@@ -255,10 +255,17 @@ void GMRFLib_SHA256_test(void)
 {
 	// just to load library 
 	const char *text = "hello world";
-	uint8_t buf[32];
-	SHA256_CTX ctx;
-	SHA256_Init(&ctx);
-	SHA256_Update(&ctx, (const uint8_t *) text, strlen(text));
-	SHA256_Final(buf, &ctx);
-	assert(buf[0] == 'b');
+	uint8_t md[GMRFLib_SHA_DIGEST_LEN + 1];
+	GMRFLib_SHA_TP c;
+	GMRFLib_SHA_Init(&c);
+	GMRFLib_SHA_Update(&c, (const uint8_t *) text, strlen(text));
+	GMRFLib_SHA_Final(&c, md);
+	GMRFLib_SHA_Final_Fix(md);
+	if (0) {
+		for (size_t i = 0; i < GMRFLib_SHA_DIGEST_LEN; i++) {
+			printf("%02x", md[i]);
+		}
+		printf("\n");
+	}
+	Assert(md[0] == 185);
 }

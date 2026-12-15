@@ -3,8 +3,6 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 	/*
 	 * Compute the marginal variances for Cij file in FILENAME and output on stdout, the marginal variances 
 	 */
-	int i, j, jj, k;
-
 	GMRFLib_tabulate_Qfunc_tp *tab = NULL;
 	GMRFLib_graph_tp *graph = NULL;
 	GMRFLib_problem_tp *problem = NULL;
@@ -26,6 +24,9 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 		}
 	}
 
+	if (GMRFLib_smtp == GMRFLib_SMTP_STILES)
+		GMRFLib_smtp = GMRFLib_SMTP_TAUCS;
+	
 	if (GMRFLib_smtp == GMRFLib_SMTP_BAND) {
 		GMRFLib_reorder = GMRFLib_REORDER_BAND;
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
@@ -35,17 +36,14 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 		GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
 	}
 	int thread_id = 0;
-
 	Assert(omp_get_thread_num() == 0);
 
 	GMRFLib_stiles_idx_tp *stiles_idx = NULL;
-
 	if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		stiles_idx = Calloc(1, GMRFLib_stiles_idx_tp);
 		stiles_idx->in_group = 0;
 		stiles_idx->within_group = 0;
 		GMRFLib_ptr_tp *graphs = NULL;
-
 		GMRFLib_ptr_add(&graphs, (void *) graph);
 		GMRFLib_stiles_setup_tp setup = { graphs, NULL };
 		GMRFLib_stiles_setup(&setup);
@@ -62,24 +60,18 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 
 	M->nrow = graph->n;
 	M->ncol = graph->n;
-	M->elems = 0;
-	for (i = 0; i < graph->n; i++) {
-		M->elems += 1 + graph->nnbs[i];
-	}
-
+	M->elems = GMRFLib_isum(graph->n, graph->nnbs) + graph->n;
 	M->i = Calloc(M->elems, int);
 	M->j = Calloc(M->elems, int);
 	M->values = Calloc(M->elems, double);
-
-	k = 0;
-	for (i = 0; i < graph->n; i++) {
+	int k = 0;
+	for (int i = 0; i < graph->n; i++) {
 		M->i[k] = i;
 		M->j[k] = i;
 		M->values[k] = *GMRFLib_Qinv_get(problem, i, i);
 		k++;
-
-		for (jj = 0; jj < graph->nnbs[i]; jj++) {
-			j = graph->nbs[i][jj];
+		for (int jj = 0; jj < graph->nnbs[i]; jj++) {
+			int j = graph->nbs[i][jj];
 			M->i[k] = i;
 			M->j[k] = j;
 			M->values[k] = *GMRFLib_Qinv_get(problem, i, j);
@@ -87,9 +79,7 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 		}
 	}
 	Assert(k == M->elems);
-
 	GMRFLib_write_fmesher_file(M, outfile, (long int) 0, -1);
-
 	return 0;
 }
 
@@ -111,16 +101,17 @@ int inla_qsolve(const char *Qfilename, const char *Afilename, const char *Bfilen
 	Assert(B->i == NULL);				       /* I want B as dense matrix */
 
 	GMRFLib_tabulate_Qfunc_from_file(&tab, &graph, Qfilename, -1, NULL);
+
+	if (GMRFLib_smtp == GMRFLib_SMTP_STILES)
+		GMRFLib_smtp = GMRFLib_SMTP_TAUCS;
+
 	if (GMRFLib_smtp == GMRFLib_SMTP_BAND) {
 		GMRFLib_reorder = GMRFLib_REORDER_BAND;
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		GMRFLib_reorder = GMRFLib_REORDER_STILES;
-	} else if (GMRFLib_smtp == GMRFLib_SMTP_TAUCS) {
-		if (GMRFLib_reorder == GMRFLib_REORDER_DEFAULT) {
-			GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
-		}
 	} else {
-		Assert(0 == 1);
+		GMRFLib_reorder = GMRFLib_REORDER_DEFAULT;
+		GMRFLib_optimize_reorder(graph, NULL, NULL, NULL);
 	}
 
 	int thread_id = 0;
@@ -235,6 +226,9 @@ int inla_qsample(const char *filename, const char *outfile, const char *nsamples
 		}
 	}
 
+	if (GMRFLib_smtp == GMRFLib_SMTP_STILES)
+		GMRFLib_smtp = GMRFLib_SMTP_TAUCS;
+
 	if (GMRFLib_smtp == GMRFLib_SMTP_BAND) {
 		GMRFLib_reorder = GMRFLib_REORDER_BAND;
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
@@ -257,13 +251,11 @@ int inla_qsample(const char *filename, const char *outfile, const char *nsamples
 	Assert(omp_get_thread_num() == 0);
 
 	GMRFLib_stiles_idx_tp *stiles_idx = NULL;
-
 	if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
 		stiles_idx = Calloc(1, GMRFLib_stiles_idx_tp);
 		stiles_idx->in_group = 0;
 		stiles_idx->within_group = 0;
 		GMRFLib_ptr_tp *graphs = NULL;
-
 		GMRFLib_ptr_add(&graphs, (void *) graph);
 		GMRFLib_stiles_setup_tp setup = { graphs, NULL };
 		GMRFLib_stiles_setup(&setup);
@@ -414,6 +406,9 @@ int inla_qlogdet(const char *filename, const char *dfile, const char *constrfile
 		// GMRFLib_printf_constr(stderr, constr, graph);
 	}
 
+	if (GMRFLib_smtp == GMRFLib_SMTP_STILES)
+		GMRFLib_smtp = GMRFLib_SMTP_TAUCS;
+
 	if (GMRFLib_smtp == GMRFLib_SMTP_BAND) {
 		GMRFLib_reorder = GMRFLib_REORDER_BAND;
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
@@ -434,7 +429,6 @@ int inla_qlogdet(const char *filename, const char *dfile, const char *constrfile
 		stiles_idx->in_group = 0;
 		stiles_idx->within_group = 0;
 		GMRFLib_ptr_tp *graphs = NULL;
-
 		GMRFLib_ptr_add(&graphs, (void *) graph);
 		GMRFLib_stiles_setup_tp setup = { graphs, NULL };
 		GMRFLib_stiles_setup(&setup);
@@ -477,7 +471,6 @@ int inla_qreordering(const char *filename)
 
 	if (GMRFLib_is_fmesher_file(filename, (long int) 0, -1) == GMRFLib_SUCCESS) {
 		GMRFLib_tabulate_Qfunc_tp *qtab = NULL;
-
 		GMRFLib_tabulate_Qfunc_from_file(&qtab, &graph, filename, -1, NULL);
 		GMRFLib_free_tabulate_Qfunc(qtab);
 	} else {
@@ -508,7 +501,6 @@ int inla_fgn(char *infile, char *outfile)
 	int i, k, len, K, nH;
 
 	GMRFLib_matrix_tp *Hm = GMRFLib_read_fmesher_file(infile, 0, -1);
-
 	Assert(Hm->ncol == 1);
 	nH = Hm->nrow - 1;
 	Assert(nH >= 1);
