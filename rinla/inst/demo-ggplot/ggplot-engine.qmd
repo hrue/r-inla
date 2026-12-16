@@ -52,9 +52,9 @@ plot(r, engine = "ggplot2")
 inla.setOption(plot.engine = "ggplot2")
 ```
 
-With `engine = "ggplot2"`, `plot()` draws nothing by itself. It returns a named
-list of `ggplot` objects, one for each set of panels, which print one after
-another. Each plot can be taken from the list, changed with `+`, and saved with
+With `engine = "ggplot2"`, `plot()` draws the plots as it always has, one for
+each set of panels. It also returns them invisibly, as a named list of `ggplot`
+objects. Each plot can be taken from the list, changed with `+`, and saved with
 `ggsave()`.
 
 ## A model to plot
@@ -96,8 +96,8 @@ r <- inla(
   control.compute = list(cpo = TRUE, q = TRUE)
 )
 
-# Plots
-p <- plot(r, engine = "ggplot2", plot.prior = TRUE)
+# Plots, as a named list, without drawing them
+p <- autoplot(r, prior = TRUE)
 names(p)
 ```
 
@@ -109,23 +109,26 @@ The same plots come from two functions.
 |---|---|---|
 | What it is | INLA's `plot()` method, with the `ggplot2` engine | the standard `ggplot2` function to plot an object |
 | Choosing plots | the `plot.*` switches, such as `plot.prior` | names in `which`, such as `"hyper"` |
-| Returns | always a named list of plots | one plot when one is asked for, otherwise a list |
+| Draws the plots? | yes, as INLA always has | no, as `ggplot2` functions do |
+| Returns | a named list of plots, invisibly | one plot when one is asked for, otherwise a list |
 | Engine | from `inla.getOption("plot.engine")` unless set in the call | always `ggplot2` |
 
 `autoplot()` belongs to `ggplot2`, not to INLA. Attach `ggplot2` with
 `library(ggplot2)` first, or call `ggplot2::autoplot()`. Without that, R gives
 "could not find function".
 
-These two calls draw the same plot:
+So `plot()` is for looking at a fit, and `autoplot()` for getting the plots to
+work with. Here `p$hyper` and the plot from `autoplot()` are the same:
 
 ```{r}
 #| eval: false
-plot(r, engine = "ggplot2", plot.prior = TRUE)$hyper
+p <- plot(r, engine = "ggplot2", plot.prior = TRUE)  # draws every plot
+p$hyper
 autoplot(r, which = "hyper", prior = TRUE)
 ```
 
-The rest of this note uses `p`, the list from `plot()`, and `autoplot()` for
-the plots that `plot()` does not draw by default.
+The rest of this note uses `p`, the list from `autoplot()` above, and
+`autoplot()` with `which` for the plots that are not drawn by default.
 
 ## Posterior marginals
 
