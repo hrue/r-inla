@@ -180,7 +180,9 @@ otherwise would run serial.}
 \item{keep}{A boolean variable indicating that the working files (ini file,
 data files and results files) should be kept. If TRUE and also
 \code{working.directory="."} is set, the model-files are stored in the
-current directory called "inla.model" or "inla.model-NUMBER".}
+current directory called "inla.model.UID.PID" or "inla.model.UID.PID-NUMBER". Here,
+\code{UID} is the unique user-id or username from the system,  and
+PID is the process ID for the R session.}
 
 \item{working.directory}{A string giving the name of an non-existing
 directory where to store the model-files. Sometimes this argument is

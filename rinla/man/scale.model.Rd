@@ -2,12 +2,9 @@
 % Please edit documentation in R/scale.model.R
 \name{scale.model}
 \alias{scale.model}
-\alias{inla.scale.model.internal}
 \alias{inla.scale.model}
 \title{Scale an intrinsic GMRF model}
 \usage{
-inla.scale.model.internal(Q, constr = NULL, eps = sqrt(.Machine$double.eps))
-
 inla.scale.model(Q, constr = NULL, eps = sqrt(.Machine$double.eps))
 }
 \arguments{
