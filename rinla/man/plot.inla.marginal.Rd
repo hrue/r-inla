@@ -2,14 +2,34 @@
 % Please edit documentation in R/marginal.R
 \name{plot.inla.marginal}
 \alias{plot.inla.marginal}
-\title{Not yet in use}
+\title{Plot a posterior marginal}
 \usage{
-\method{plot}{inla.marginal}(x, y, ...)
+\method{plot}{inla.marginal}(x, y, ..., engine = inla.getOption("plot.engine"), level = 0.95)
 }
 \arguments{
-\item{x, y, ...}{Not yet in use}
+\item{x}{A marginal of class \code{inla.marginal}.}
+
+\item{y}{Not used.}
+
+\item{...}{Additional arguments to \code{plot()}, with \code{engine = "base"}.}
+
+\item{engine}{The graphics engine. \code{"base"} draws the density with base
+graphics. \code{"ggplot2"} returns a \code{ggplot2} object, with the central
+credible interval of probability \code{level} shaded. The default is taken from
+\code{inla.getOption("plot.engine")}.}
+
+\item{level}{Probability of the shaded interval, with \code{engine = "ggplot2"}.}
+}
+\value{
+With \code{engine = "ggplot2"}, a \code{ggplot2} object.
 }
 \description{
-Method not yet in use
+\code{plot()} method for a marginal marked with \code{\link[=inla.as.marginal]{inla.as.marginal()}}.
 }
-\keyword{internal}
+\examples{
+m <- inla.as.marginal(cbind(x = seq(-4, 4, by = 0.1), y = dnorm(seq(-4, 4, by = 0.1))))
+plot(m)
+}
+\seealso{
+\code{\link[=inla.as.marginal]{inla.as.marginal()}}
+}

@@ -13,7 +13,13 @@ inla.matrix2graph(graph, ...)
 
 inla.graph2matrix(graph, ...)
 
-inla.spy(graph, ..., reordering = NULL, add = FALSE)
+inla.spy(
+  graph,
+  ...,
+  reordering = NULL,
+  add = FALSE,
+  engine = inla.getOption("plot.engine")
+)
 }
 \arguments{
 \item{graph}{An \code{inla.graph}-object, a (sparse) symmetric matrix, a
@@ -26,13 +32,18 @@ numbers defining the graph.}
 \code{inla}-call, \code{result$misc$reordering}, or the result of
 \code{inla.qreordering}.}
 
-\item{add}{Add to existing plot instead of creating a new one}
+\item{add}{Add to existing plot instead of creating a new one. Only with
+\code{engine = "base"}.}
+
+\item{engine}{The graphics engine, \code{"base"} or \code{"ggplot2"}. The default is
+taken from \code{inla.getOption("plot.engine")}.}
 }
 \value{
 \code{inla.graph2matrix} returns a sparse symmetric matrix where the
 non-zero pattern is defined by the \code{graph}.  The \code{inla.spy}
 function, plots the associated sparse matrix defined by the \code{graph}. The \code{reordering}
-argument is typically the reordering found by \code{inla.qreordering()}.
+argument is typically the reordering found by \code{inla.qreordering()}. With
+\code{engine = "ggplot2"}, \code{inla.spy} returns the plot as a \code{ggplot2} object.
 }
 \description{
 Construct a neighbour-matrix from a \code{graph} and disaply it

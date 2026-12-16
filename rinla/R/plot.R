@@ -19,6 +19,16 @@
 #' @param plot.cpo Boolean indicating if CPO/PIT values should be plotted
 #' @param plot.prior Plot also the prior density for the hyperparameters
 #' @param plot.opt.trace Plot optimization trace
+#' @param plot.intervals Plot the posterior means and credible intervals of
+#' the fixed effects and linear combinations in one panel. Only with
+#' `engine = "ggplot2"`.
+#' @param plot.caterpillar Plot each random effect as a caterpillar plot, with
+#' its elements ranked by posterior mean. Only with `engine = "ggplot2"`.
+#' @param plot.fitted.observed Plot the observed responses against their
+#' fitted values, with credible intervals. The response is taken from the
+#' formula and data of the fit, divided by `Ntrials` for binomial-type
+#' likelihoods and by `E` for the others. Fitted values of zero-inflated
+#' likelihoods leave out the zero inflation. Only with `engine = "ggplot2"`.
 #' @param single Boolean indicating if there should be more than one plot per
 #' page (FALSE) or just one (TRUE)
 #' @param postscript Boolean indicating if postscript files should be produced
@@ -30,11 +40,44 @@
 #' @param debug Write some debug information
 #' @param cex The `cex` parameter in `par()`. If set to `NULL`
 #' or `0`, then default values will be used for graphics parameters
+#' @param ask With `engine = "ggplot2"`, draw the plots in one window and ask
+#' for <Return> before each new one (on an interactive device), instead of
+#' opening a new window for each. Ignored with `engine = "base"`.
+#' @param engine The graphics engine. `"base"` (default) draws with base
+#' graphics. `"ggplot2"` draws with `ggplot2`. The default is taken from
+#' `inla.getOption("plot.engine")`.
 #' @param ... Additional arguments to `postscript()`, `pdf()` or
-#' `dev.new()`.
-#' @return The return value is a list of the files created (if any).
+#' `dev.new()`. Not used with `engine = "ggplot2"`.
+#' @return With `engine = "base"`, a list of the files created (if any),
+#' invisibly. With `engine = "ggplot2"`, a named list of the `ggplot2` objects
+#' drawn (class `inla_ggplots`), invisibly. `pdf` and `postscript` are only for
+#' `engine = "base"`: save `ggplot2` objects with `ggplot2::ggsave()`.
+#' @section The ggplot2 engine:
+#' With `engine = "ggplot2"`, `plot()` draws the plots with `ggplot2` instead of
+#' base graphics. To use it in every call, set
+#' `inla.setOption(plot.engine = "ggplot2")`. The plots are drawn as with the
+#' base engine: in an interactive session each plot opens a new window, or goes
+#' to the plot history in RStudio. In knitr, Quarto and scripts they are drawn
+#' one after another. The plots are also returned invisibly, so
+#' `p <- plot(x, engine = "ggplot2")` keeps them for changes with `+`.
+#'
+#' There are two ways to get these plots, and both give the same plots:
+#'
+#' * `plot(x, engine = "ggplot2")` selects plots with the `plot.*` switches
+#'   above, draws them, and returns a named list of `ggplot` objects
+#'   invisibly.
+#' * `ggplot2::autoplot(x, which = ...)` is the standard `ggplot2` way to plot
+#'   an object, see [autoplot.inla()]. It selects plots by name and returns
+#'   them without drawing: a single `ggplot` when one is asked for. `autoplot()`
+#'   belongs to `ggplot2`, so attach it first with `library(ggplot2)`, or call
+#'   `ggplot2::autoplot()`.
+#'
+#' The `ggplot2` engine needs the `ggplot2` package. `plot.intervals`,
+#' `plot.caterpillar` and `plot.fitted.observed` are only available with it.
+#' Save the plots with `ggplot2::ggsave()`.
+#'
 #' @author Havard Rue \email{hrue@@r-inla.org}
-#' @seealso [inla()]
+#' @seealso [inla()], [autoplot.inla()]
 #' @keywords plot
 #' @examples
 #' 
@@ -59,6 +102,9 @@
              plot.cpo = TRUE,
              plot.prior = FALSE,
              plot.opt.trace = FALSE,
+             plot.intervals = FALSE,
+             plot.caterpillar = FALSE,
+             plot.fitted.observed = FALSE,
              single = FALSE,
              postscript = FALSE,
              pdf = FALSE,
@@ -66,10 +112,38 @@
              intern = FALSE,
              debug = FALSE,
              cex = 1.75,
+             engine = inla.getOption("plot.engine"),
+             ask = FALSE,
              ...) {
         ## for G & J
         if (!is.null(x$joint.model)) {
             return(plot(x$joint.model, ...))
+        }
+
+        engine <- inla_check_engine(engine)
+        if (engine == "ggplot2" && (pdf || postscript)) {
+            stop("'pdf' and 'postscript' are only for engine = \"base\". Save the plots with ggplot2::ggsave().")
+        }
+        if (engine == "ggplot2") {
+            plots <- inla_plot_ggplot2(x,
+                plot.fixed.effects = plot.fixed.effects,
+                plot.lincomb = plot.lincomb,
+                plot.random.effects = plot.random.effects,
+                plot.hyperparameters = plot.hyperparameters,
+                plot.predictor = plot.predictor,
+                plot.q = plot.q,
+                plot.cpo = plot.cpo,
+                plot.opt.trace = plot.opt.trace,
+                plot.prior = plot.prior,
+                plot.intervals = plot.intervals,
+                plot.caterpillar = plot.caterpillar,
+                plot.fitted.observed = plot.fitted.observed,
+                intern = intern
+            )
+            return(inla_ggplots_draw(plots, ask = ask))
+        }
+        if (plot.intervals || plot.caterpillar || plot.fitted.observed) {
+            warning("'plot.intervals', 'plot.caterpillar' and 'plot.fitted.observed' need engine = \"ggplot2\", and are ignored.")
         }
 
         ## if cex is ok, then use that one, otherwise, fall-back to plain defaults

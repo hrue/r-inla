@@ -91,6 +91,10 @@
 #' \item{numa}{logical Enable NUMA features (Linux only)}
 #'
 #' \item{disable.values.warning}{logical Disable warning about missing 'values'}
+#'
+#' \item{plot.engine}{character; the graphics engine used by `plot.inla()` and
+#' the other plot methods. `"base"` (default) uses base graphics, and
+#' `"ggplot2"` returns `ggplot2` objects (requires the `ggplot2` package).}
 #'}
 #' @param list.out logical; If `TRUE`, then `inla.getOption` will return a named
 #' list of values, even if only one option is requested.  Default is `NULL`,
@@ -160,7 +164,8 @@ NULL
             fmesher.evolution.verbosity = "default",
             INLAjoint.features = FALSE,
             numa = FALSE,
-            disable.values.warning = FALSE
+            disable.values.warning = FALSE,
+            plot.engine = "base"
         )
     )
 }

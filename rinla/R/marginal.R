@@ -503,17 +503,31 @@ NULL
 }
 
 
-## NOT-YET-IN-USE
 ## 'plot' and 'summary'-methods for marginals
-#' Not yet in use
-#' 
-#' Method not yet in use
-#' 
-#' @param x,y,... Not yet in use
-#' 
-#' @keywords internal
+#' Plot a posterior marginal
+#'
+#' `plot()` method for a marginal marked with [inla.as.marginal()].
+#'
+#' @param x A marginal of class `inla.marginal`.
+#' @param y Not used.
+#' @param engine The graphics engine. `"base"` draws the density with base
+#'   graphics. `"ggplot2"` returns a `ggplot2` object, with the central
+#'   credible interval of probability `level` shaded. The default is taken from
+#'   `inla.getOption("plot.engine")`.
+#' @param level Probability of the shaded interval, with `engine = "ggplot2"`.
+#' @param ... Additional arguments to `plot()`, with `engine = "base"`.
+#' @return With `engine = "ggplot2"`, a `ggplot2` object.
+#' @seealso [inla.as.marginal()]
+#' @examples
+#' m <- inla.as.marginal(cbind(x = seq(-4, 4, by = 0.1), y = dnorm(seq(-4, 4, by = 0.1))))
+#' plot(m)
 #' @exportS3Method plot inla.marginal
-plot.inla.marginal <- function(x, y, ...) {
+plot.inla.marginal <- function(x, y, ..., engine = inla.getOption("plot.engine"),
+                               level = 0.95) {
+    engine <- inla_check_engine(engine)
+    if (engine == "ggplot2") {
+        return(gg_marginal(x, level = level))
+    }
     m <- inla.emarginal(function(xx) c(xx, xx^2L), x)
     xlab <- paste(
         "x (mean", format(m[[1L]], digits = 4L),
@@ -563,4 +577,25 @@ summary.inla.marginal <- function(object, ...) {
 
 `inla.plot.inla.marginals` <- function(x, ...) {
     stop("NOT IN USE FOR THE MOMENT")
+}
+
+#' Mark a marginal for plotting
+#'
+#' Give a marginal (a two-column matrix or a list with elements `x` and `y`,
+#' as returned by [inla.tmarginal()] and the `marginals.*` elements of a fit)
+#' the class `inla.marginal`, so that `plot()` uses [plot.inla.marginal()].
+#'
+#' @param marginal A marginal.
+#' @return The marginal, with class `inla.marginal` added.
+#' @seealso [plot.inla.marginal()]
+#' @examples
+#' m <- cbind(x = seq(-4, 4, by = 0.1), y = dnorm(seq(-4, 4, by = 0.1)))
+#' plot(inla.as.marginal(m))
+#' @export
+inla.as.marginal <- function(marginal) {
+    if (!inla.is.marginal(marginal)) {
+        stop("'marginal' must be a two-column matrix or a list with 'x' and 'y'.")
+    }
+    class(marginal) <- unique(c("inla.marginal", oldClass(marginal)))
+    marginal
 }

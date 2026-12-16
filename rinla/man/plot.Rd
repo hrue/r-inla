@@ -16,6 +16,9 @@
   plot.cpo = TRUE,
   plot.prior = FALSE,
   plot.opt.trace = FALSE,
+  plot.intervals = FALSE,
+  plot.caterpillar = FALSE,
+  plot.fitted.observed = FALSE,
   single = FALSE,
   postscript = FALSE,
   pdf = FALSE,
@@ -23,6 +26,8 @@
   intern = FALSE,
   debug = FALSE,
   cex = 1.75,
+  engine = inla.getOption("plot.engine"),
+  ask = FALSE,
   ...
 )
 }
@@ -52,6 +57,19 @@ the linear predictor in the model should be plotted}
 
 \item{plot.opt.trace}{Plot optimization trace}
 
+\item{plot.intervals}{Plot the posterior means and credible intervals of
+the fixed effects and linear combinations in one panel. Only with
+\code{engine = "ggplot2"}.}
+
+\item{plot.caterpillar}{Plot each random effect as a caterpillar plot, with
+its elements ranked by posterior mean. Only with \code{engine = "ggplot2"}.}
+
+\item{plot.fitted.observed}{Plot the observed responses against their
+fitted values, with credible intervals. The response is taken from the
+formula and data of the fit, divided by \code{Ntrials} for binomial-type
+likelihoods and by \code{E} for the others. Fitted values of zero-inflated
+likelihoods leave out the zero inflation. Only with \code{engine = "ggplot2"}.}
+
 \item{single}{Boolean indicating if there should be more than one plot per
 page (FALSE) or just one (TRUE)}
 
@@ -70,15 +88,53 @@ suffix is added.}
 \item{cex}{The \code{cex} parameter in \code{par()}. If set to \code{NULL}
 or \code{0}, then default values will be used for graphics parameters}
 
+\item{engine}{The graphics engine. \code{"base"} (default) draws with base
+graphics. \code{"ggplot2"} draws with \code{ggplot2}. The default is taken from
+\code{inla.getOption("plot.engine")}.}
+
+\item{ask}{With \code{engine = "ggplot2"}, draw the plots in one window and ask
+for \if{html}{\out{<Return>}} before each new one (on an interactive device), instead of
+opening a new window for each. Ignored with \code{engine = "base"}.}
+
 \item{...}{Additional arguments to \code{postscript()}, \code{pdf()} or
-\code{dev.new()}.}
+\code{dev.new()}. Not used with \code{engine = "ggplot2"}.}
 }
 \value{
-The return value is a list of the files created (if any).
+With \code{engine = "base"}, a list of the files created (if any),
+invisibly. With \code{engine = "ggplot2"}, a named list of the \code{ggplot2} objects
+drawn (class \code{inla_ggplots}), invisibly. \code{pdf} and \code{postscript} are only for
+\code{engine = "base"}: save \code{ggplot2} objects with \code{ggplot2::ggsave()}.
 }
 \description{
 Takes an \code{inla} object produced by \code{inla} and plot the results
 }
+\section{The ggplot2 engine}{
+
+With \code{engine = "ggplot2"}, \code{plot()} draws the plots with \code{ggplot2} instead of
+base graphics. To use it in every call, set
+\code{inla.setOption(plot.engine = "ggplot2")}. The plots are drawn as with the
+base engine: in an interactive session each plot opens a new window, or goes
+to the plot history in RStudio. In knitr, Quarto and scripts they are drawn
+one after another. The plots are also returned invisibly, so
+\code{p <- plot(x, engine = "ggplot2")} keeps them for changes with \code{+}.
+
+There are two ways to get these plots, and both give the same plots:
+\itemize{
+\item \code{plot(x, engine = "ggplot2")} selects plots with the \verb{plot.*} switches
+above, draws them, and returns a named list of \code{ggplot} objects
+invisibly.
+\item \code{ggplot2::autoplot(x, which = ...)} is the standard \code{ggplot2} way to plot
+an object, see \code{\link[=autoplot.inla]{autoplot.inla()}}. It selects plots by name and returns
+them without drawing: a single \code{ggplot} when one is asked for. \code{autoplot()}
+belongs to \code{ggplot2}, so attach it first with \code{library(ggplot2)}, or call
+\code{ggplot2::autoplot()}.
+}
+
+The \code{ggplot2} engine needs the \code{ggplot2} package. \code{plot.intervals},
+\code{plot.caterpillar} and \code{plot.fitted.observed} are only available with it.
+Save the plots with \code{ggplot2::ggsave()}.
+}
+
 \examples{
 
 \dontrun{
@@ -90,7 +146,7 @@ plot(result, single = TRUE, pdf = TRUE, paper = "a4")
  
 }
 \seealso{
-\code{\link[=inla]{inla()}}
+\code{\link[=inla]{inla()}}, \code{\link[=autoplot.inla]{autoplot.inla()}}
 }
 \author{
 Havard Rue \email{hrue@r-inla.org}

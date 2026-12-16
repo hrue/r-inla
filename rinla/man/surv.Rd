@@ -10,7 +10,7 @@
 \usage{
 inla.surv(time, event, time2, truncation, subject = NULL, cure = NULL)
 
-\method{plot}{inla.surv}(x, y, ...)
+\method{plot}{inla.surv}(x, y, ..., engine = inla.getOption("plot.engine"))
 
 \method{print}{inla.surv}(x, ...)
 
@@ -44,11 +44,15 @@ lower limit for event=4.}
 
 \item{...}{Additional argument}
 
+\item{engine}{For \code{plot}, the graphics engine, \code{"base"} or \code{"ggplot2"}.
+The default is taken from \code{inla.getOption("plot.engine")}.}
+
 \item{object}{Any \code{R}-object}
 }
 \value{
 An object of class \code{inla.surv}.  There are methods for
-\code{print}, \code{plot} for \code{inla.surv} objects.
+\code{print}, \code{plot} for \code{inla.surv} objects. With \code{engine = "ggplot2"}, \code{plot}
+returns a \code{ggplot2} object.
 
 \code{is.inla.surv} returns \code{TRUE} if \code{object} inherits from class
 \code{inla.surv}, otherwise \code{FALSE}.
