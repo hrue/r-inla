@@ -64,7 +64,8 @@ autoplot.inla <- function(
     "predictor",
     "pit",
     "pit_qq",
-    "cpo"
+    "cpo",
+    "precision"
   ),
   prior = FALSE,
   ...

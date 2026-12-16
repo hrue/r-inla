@@ -6,7 +6,8 @@
 \usage{
 \method{autoplot}{inla}(
   object,
-  which = c("fixed", "lincomb", "random", "hyper", "predictor", "pit", "pit_qq", "cpo"),
+  which = c("fixed", "lincomb", "random", "hyper", "predictor", "pit", "pit_qq", "cpo",
+    "precision"),
   prior = FALSE,
   ...
 )
