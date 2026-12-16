@@ -7366,7 +7366,7 @@ int inla_helper_host_max_threads(void)
 	return mt;
 }
 
-void inla_helper_init_cache(int verbose)
+void inla_helper_init_cache(int POSSIBLY_UNUSED(verbose))
 {
 	int done = 0;
 	if (done) {
@@ -7374,7 +7374,7 @@ void inla_helper_init_cache(int verbose)
 	}
 
 	int host_max_threads = inla_helper_host_max_threads();
-	int num_p_cores = inla_num_p_cores(verbose);
+	int num_p_cores = inla_num_p_cores(0);
 
 	if (!GMRFLib_openmp) {
 		GMRFLib_openmp = Calloc(1, GMRFLib_openmp_tp);

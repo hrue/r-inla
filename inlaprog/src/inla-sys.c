@@ -517,7 +517,7 @@ int inla_lock_to_p_cores(void)
 	return 0;
 }
 
-int inla_lock_thread_to_p_core(int POSSIBLY_UNUSED(tid))
+int inla_lock_thread_to_p_core(int POSSIBLY_UNUSED(tid), int POSSIBLY_UNUSED(verbose))
 {
 	return 0;
 }
@@ -529,7 +529,7 @@ int inla_num_p_cores(int verbose)
 	// First call to determine the required buffer size
 	if (!GetLogicalProcessorInformationEx(RelationProcessorCore, NULL, &bufferSize)) {
 		if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
-			if (p_cores_verbose) {
+			if (verbose) {
 				LOG_ERROR("Error determining buffer size. Code: %lu\n", GetLastError());
 			}
 			return p_cores_default;
