@@ -40,32 +40,36 @@
 #' @param debug Write some debug information
 #' @param cex The `cex` parameter in `par()`. If set to `NULL`
 #' or `0`, then default values will be used for graphics parameters
-#' @param ask With `engine = "ggplot2"`, draw the plots one after another and
-#' ask for <Return> before each new one (on an interactive device). The plots
-#' are then returned invisibly. Ignored with `engine = "base"`.
+#' @param ask With `engine = "ggplot2"`, draw the plots in one window and ask
+#' for <Return> before each new one (on an interactive device), instead of
+#' opening a new window for each. Ignored with `engine = "base"`.
 #' @param engine The graphics engine. `"base"` (default) draws with base
-#' graphics. `"ggplot2"` returns the plots as a list of `ggplot2` objects (class
-#' `inla_ggplots`), which print one after another. The default is taken from
+#' graphics. `"ggplot2"` draws with `ggplot2`. The default is taken from
 #' `inla.getOption("plot.engine")`.
 #' @param ... Additional arguments to `postscript()`, `pdf()` or
 #' `dev.new()`. Not used with `engine = "ggplot2"`.
-#' @return With `engine = "base"`, a list of the files created (if any). With
-#' `engine = "ggplot2"`, a named list of `ggplot2` objects. `pdf` and
-#' `postscript` are only for `engine = "base"`: save `ggplot2` objects with
-#' `ggplot2::ggsave()`.
+#' @return With `engine = "base"`, a list of the files created (if any),
+#' invisibly. With `engine = "ggplot2"`, a named list of the `ggplot2` objects
+#' drawn (class `inla_ggplots`), invisibly. `pdf` and `postscript` are only for
+#' `engine = "base"`: save `ggplot2` objects with `ggplot2::ggsave()`.
 #' @section The ggplot2 engine:
-#' With `engine = "ggplot2"`, `plot()` returns the plots as `ggplot2` objects
-#' instead of drawing them with base graphics. To use it in every call, set
-#' `inla.setOption(plot.engine = "ggplot2")`.
+#' With `engine = "ggplot2"`, `plot()` draws the plots with `ggplot2` instead of
+#' base graphics. To use it in every call, set
+#' `inla.setOption(plot.engine = "ggplot2")`. The plots are drawn as with the
+#' base engine: in an interactive session each plot opens a new window, or goes
+#' to the plot history in RStudio. In knitr, Quarto and scripts they are drawn
+#' one after another. The plots are also returned invisibly, so
+#' `p <- plot(x, engine = "ggplot2")` keeps them for changes with `+`.
 #'
 #' There are two ways to get these plots, and both give the same plots:
 #'
 #' * `plot(x, engine = "ggplot2")` selects plots with the `plot.*` switches
-#'   above and always returns a named list of `ggplot` objects.
+#'   above, draws them, and returns a named list of `ggplot` objects
+#'   invisibly.
 #' * `ggplot2::autoplot(x, which = ...)` is the standard `ggplot2` way to plot
-#'   an object, see [autoplot.inla()]. It selects plots by name, and returns a
-#'   single `ggplot` when one is asked for. `autoplot()` belongs to `ggplot2`,
-#'   so attach it first with `library(ggplot2)`, or call
+#'   an object, see [autoplot.inla()]. It selects plots by name and returns
+#'   them without drawing: a single `ggplot` when one is asked for. `autoplot()`
+#'   belongs to `ggplot2`, so attach it first with `library(ggplot2)`, or call
 #'   `ggplot2::autoplot()`.
 #'
 #' The `ggplot2` engine needs the `ggplot2` package. `plot.intervals`,
@@ -121,7 +125,7 @@
             stop("'pdf' and 'postscript' are only for engine = \"base\". Save the plots with ggplot2::ggsave().")
         }
         if (engine == "ggplot2") {
-            return(inla_plot_ggplot2(x,
+            plots <- inla_plot_ggplot2(x,
                 plot.fixed.effects = plot.fixed.effects,
                 plot.lincomb = plot.lincomb,
                 plot.random.effects = plot.random.effects,
@@ -134,9 +138,9 @@
                 plot.intervals = plot.intervals,
                 plot.caterpillar = plot.caterpillar,
                 plot.fitted.observed = plot.fitted.observed,
-                intern = intern,
-                ask = ask
-            ))
+                intern = intern
+            )
+            return(inla_ggplots_draw(plots, ask = ask))
         }
         if (plot.intervals || plot.caterpillar || plot.fitted.observed) {
             warning("'plot.intervals', 'plot.caterpillar' and 'plot.fitted.observed' need engine = \"ggplot2\", and are ignored.")

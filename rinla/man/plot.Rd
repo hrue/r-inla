@@ -89,40 +89,44 @@ suffix is added.}
 or \code{0}, then default values will be used for graphics parameters}
 
 \item{engine}{The graphics engine. \code{"base"} (default) draws with base
-graphics. \code{"ggplot2"} returns the plots as a list of \code{ggplot2} objects (class
-\code{inla_ggplots}), which print one after another. The default is taken from
+graphics. \code{"ggplot2"} draws with \code{ggplot2}. The default is taken from
 \code{inla.getOption("plot.engine")}.}
 
-\item{ask}{With \code{engine = "ggplot2"}, draw the plots one after another and
-ask for \if{html}{\out{<Return>}} before each new one (on an interactive device). The plots
-are then returned invisibly. Ignored with \code{engine = "base"}.}
+\item{ask}{With \code{engine = "ggplot2"}, draw the plots in one window and ask
+for \if{html}{\out{<Return>}} before each new one (on an interactive device), instead of
+opening a new window for each. Ignored with \code{engine = "base"}.}
 
 \item{...}{Additional arguments to \code{postscript()}, \code{pdf()} or
 \code{dev.new()}. Not used with \code{engine = "ggplot2"}.}
 }
 \value{
-With \code{engine = "base"}, a list of the files created (if any). With
-\code{engine = "ggplot2"}, a named list of \code{ggplot2} objects. \code{pdf} and
-\code{postscript} are only for \code{engine = "base"}: save \code{ggplot2} objects with
-\code{ggplot2::ggsave()}.
+With \code{engine = "base"}, a list of the files created (if any),
+invisibly. With \code{engine = "ggplot2"}, a named list of the \code{ggplot2} objects
+drawn (class \code{inla_ggplots}), invisibly. \code{pdf} and \code{postscript} are only for
+\code{engine = "base"}: save \code{ggplot2} objects with \code{ggplot2::ggsave()}.
 }
 \description{
 Takes an \code{inla} object produced by \code{inla} and plot the results
 }
 \section{The ggplot2 engine}{
 
-With \code{engine = "ggplot2"}, \code{plot()} returns the plots as \code{ggplot2} objects
-instead of drawing them with base graphics. To use it in every call, set
-\code{inla.setOption(plot.engine = "ggplot2")}.
+With \code{engine = "ggplot2"}, \code{plot()} draws the plots with \code{ggplot2} instead of
+base graphics. To use it in every call, set
+\code{inla.setOption(plot.engine = "ggplot2")}. The plots are drawn as with the
+base engine: in an interactive session each plot opens a new window, or goes
+to the plot history in RStudio. In knitr, Quarto and scripts they are drawn
+one after another. The plots are also returned invisibly, so
+\code{p <- plot(x, engine = "ggplot2")} keeps them for changes with \code{+}.
 
 There are two ways to get these plots, and both give the same plots:
 \itemize{
 \item \code{plot(x, engine = "ggplot2")} selects plots with the \verb{plot.*} switches
-above and always returns a named list of \code{ggplot} objects.
+above, draws them, and returns a named list of \code{ggplot} objects
+invisibly.
 \item \code{ggplot2::autoplot(x, which = ...)} is the standard \code{ggplot2} way to plot
-an object, see \code{\link[=autoplot.inla]{autoplot.inla()}}. It selects plots by name, and returns a
-single \code{ggplot} when one is asked for. \code{autoplot()} belongs to \code{ggplot2},
-so attach it first with \code{library(ggplot2)}, or call
+an object, see \code{\link[=autoplot.inla]{autoplot.inla()}}. It selects plots by name and returns
+them without drawing: a single \code{ggplot} when one is asked for. \code{autoplot()}
+belongs to \code{ggplot2}, so attach it first with \code{library(ggplot2)}, or call
 \code{ggplot2::autoplot()}.
 }
 

@@ -10,9 +10,11 @@
 #' "could not find function". INLA registers this method only when `ggplot2` is
 #' installed.
 #'
-#' The two ways differ in how plots are selected and in what they return.
-#' `plot()` uses the `plot.*` switches and always returns a list. `autoplot()`
-#' uses `which`, and returns a single `ggplot` when `which` names one plot.
+#' The two ways differ in how plots are selected and in whether they draw.
+#' `plot()` uses the `plot.*` switches, draws the plots as INLA always has, and
+#' returns the list invisibly. `autoplot()` uses `which` and returns the plots
+#' without drawing them, as `ggplot2` functions do: a single `ggplot` when
+#' `which` names one plot.
 #'
 #' @param object A fitted `inla` object.
 #' @param which The plots to draw. One or more of `"fixed"` (marginals of the
@@ -46,9 +48,9 @@
 #'   # One plot, which can be changed with +
 #'   autoplot(fit, which = "hyper", prior = TRUE) + theme_bw()
 #'
-#'   # The same plots as a list, with plot()
+#'   # The same plots, drawn by plot() and kept as a list
 #'   p <- plot(fit, engine = "ggplot2", plot.prior = TRUE)
-#'   p$hyper
+#'   p$hyper + theme_bw()
 #' }
 #' }
 #' @exportS3Method ggplot2::autoplot

@@ -49,9 +49,11 @@ fitted \code{inla} object it gives the same plots as
 "could not find function". INLA registers this method only when \code{ggplot2} is
 installed.
 
-The two ways differ in how plots are selected and in what they return.
-\code{plot()} uses the \verb{plot.*} switches and always returns a list. \code{autoplot()}
-uses \code{which}, and returns a single \code{ggplot} when \code{which} names one plot.
+The two ways differ in how plots are selected and in whether they draw.
+\code{plot()} uses the \verb{plot.*} switches, draws the plots as INLA always has, and
+returns the list invisibly. \code{autoplot()} uses \code{which} and returns the plots
+without drawing them, as \code{ggplot2} functions do: a single \code{ggplot} when
+\code{which} names one plot.
 }
 \examples{
 \donttest{
@@ -65,9 +67,9 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   # One plot, which can be changed with +
   autoplot(fit, which = "hyper", prior = TRUE) + theme_bw()
 
-  # The same plots as a list, with plot()
+  # The same plots, drawn by plot() and kept as a list
   p <- plot(fit, engine = "ggplot2", plot.prior = TRUE)
-  p$hyper
+  p$hyper + theme_bw()
 }
 }
 }

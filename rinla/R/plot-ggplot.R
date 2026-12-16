@@ -512,8 +512,7 @@ inla_plot_ggplot2 <- function(
   plot.intervals = FALSE,
   plot.caterpillar = FALSE,
   plot.fitted.observed = FALSE,
-  intern = FALSE,
-  ask = FALSE
+  intern = FALSE
 ) {
   plots <- list()
   kind <- character()
@@ -596,11 +595,26 @@ inla_plot_ggplot2 <- function(
     data <- inla_tidy_observed(x)
     add("observed", "observed", if (!is.null(data)) gg_observed(data))
   }
-  plots <- new_inla_ggplots(plots, kind)
+  new_inla_ggplots(plots, kind)
+}
 
+# Draw the plots as base `plot.inla()` draws its pages, and return them
+# invisibly. In an interactive session each plot starts with `inla.dev.new()`,
+# as each base page does: a new window, or the next plot in RStudio. In knitr
+# and scripts the plots are printed one after another on the current device,
+# since a new device there would be a file outside the document. `ask = TRUE`
+# pages through the plots on one device instead.
+inla_ggplots_draw <- function(plots, ask = FALSE) {
   if (ask) {
     print(plots, ask = TRUE)
     return(invisible(plots))
   }
-  plots
+  new_devices <- interactive() && !isTRUE(getOption("knitr.in.progress"))
+  for (p in plots) {
+    if (new_devices) {
+      inla.dev.new()
+    }
+    print(p)
+  }
+  invisible(plots)
 }
