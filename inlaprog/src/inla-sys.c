@@ -468,7 +468,7 @@ int inla_lock_thread_to_p_core(int tid, int verbose)
 #       include <sys/sysctl.h>
 #       include <pthread.h>
 
-int inla_num_p_cores(void)
+int inla_num_p_cores(int POSSIBLY_UNUSED(verbose))
 {
 	static int res = 0;
 	if (res > 0) {
@@ -503,7 +503,7 @@ int inla_lock_to_p_cores(void)
 	return 0;
 }
 
-int inla_lock_thread_to_p_core(int tid)
+int inla_lock_thread_to_p_core(int POSSIBLY_UNUSED(tid), int POSSIBLY_UNUSED(verbose))
 {
 	return 0;
 }
@@ -524,6 +524,11 @@ int inla_lock_thread_to_p_core(int POSSIBLY_UNUSED(tid), int POSSIBLY_UNUSED(ver
 
 int inla_num_p_cores(int verbose)
 {
+	static int res = 0;
+	if (res > 0) {
+		return res;
+	}
+	
 	int p_cores_default = NUM_P_CORES_DEFAULT();
 	DWORD bufferSize = 0;
 	// First call to determine the required buffer size
@@ -594,7 +599,8 @@ int inla_num_p_cores(int verbose)
 			printf("Efficiency Cores (E-Cores):  0\n");
 		}
 	}
-	return (pCoreCount > 0 ? pCoreCount : NUM_P_CORES_DEFAULT());
+	res = (pCoreCount > 0 ? pCoreCount : NUM_P_CORES_DEFAULT());
+	return res;
 }
 #endif
 
@@ -604,7 +610,7 @@ int inla_lock_to_p_cores(void)
 	return 0;
 }
 
-int inla_num_p_cores(void)
+int inla_num_p_cores(int POSSIBLY_UNUSED(verbose))
 {
 	return 0;
 }
