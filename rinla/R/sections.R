@@ -639,7 +639,7 @@ inla.parse.Bmatrix.test <- function() {
             }
             if (inla.one.of(random.spec$control.group$model, "besag")) {
                 stopifnot(!is.null(random.spec$control.group$graph))
-                gfile <- inla.write.graph(random.spec$control.group$graph, filename = inla.tempfile())
+                gfile <- inla.write.graph(random.spec$control.group$graph, filename = inla.tempfile("gfile"))
                 fnm <- inla.copy.file.for.section(gfile, data.dir)
                 unlink(gfile)
                 cat("group.graph = ", fnm, "\n", sep = " ", file = file, append = TRUE)
@@ -677,7 +677,7 @@ inla.parse.Bmatrix.test <- function() {
         cat("season = ", random.spec$season.length, "\n", sep = " ", file = file, append = TRUE)
     }
     if (!is.null(random.spec$graph)) {
-        gfile <- inla.write.graph(random.spec$graph, filename = inla.tempfile())
+        gfile <- inla.write.graph(random.spec$graph, filename = inla.tempfile("gfile"))
         fnm <- inla.copy.file.for.section(gfile, data.dir)
         unlink(gfile)
         cat("graph = ", fnm, "\n", sep = " ", file = file, append = TRUE)

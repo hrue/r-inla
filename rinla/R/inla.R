@@ -103,15 +103,13 @@
 #' layer for nested parallelism, and with 'C>1',  with C threads at selected places which
 #' otherwise would run serial. 
 #' @param keep A boolean variable indicating that the working files (ini file,
-#' data files and results files) should be kept. If TRUE and also
-#' `working.directory="."` is set, the model-files are stored in the
-#' current directory called "inla.model.UID.PID" or "inla.model.UID.PID-NUMBER". Here,
-#' `UID` is the unique user-id or username from the system,  and
-#' PID is the process ID for the R session.
+#' data files and results files) should be kept. If `TRUE`,  then a
+#' message is shown in stderr. The file locations depends on the
+#' `working.directory` option.
 #' @param working.directory A string giving the name of an non-existing
-#' directory where to store the model-files. Sometimes this argument is
-#' required if the temporary directory returned with `tempdir()` not
-#' writeable or has an encoding that is not supported.
+#' directory where to store the model-files. The default is the
+#' temporary directory returned by `tempdir()`. Using `working.directory="."`
+#' can be useful when combined with `keep=TRUE`, to store locally the model-files. 
 #' @param silent If equal to 1L or TRUE, then the `inla`-program would be
 #' ``silent''. If equal to 2L, then supress also error messages from the
 #' `inla`-program.
@@ -995,17 +993,15 @@
 
     ## Create the directory where to store Model.ini and data.files
     ## and results.file
+    if (is.null(working.directory)) {
+        working.directory <- tempdir()
+    }
     if (keep) {
-        ## create the directory locally or whereever specified by the user
-        if (!is.null(working.directory)) {
+        ## form the name differently. do not delete afterwards
+        if (!(dir.exists(working.directory) && file.access(working.directory, mode = 2) == 0)) {
             dir.create(working.directory, showWarnings = FALSE, recursive = TRUE)
         }
-
-        if (is.null(working.directory)) {
-            working.directory <- inla.modeldir.name()
-        } else {
-            working.directory <- paste0(working.directory, "/", inla.modeldir.name())
-        }
+        working.directory <- paste0(working.directory, "/", inla.modeldir.name())
         working.directory.start <- working.directory
 
         ## if this directory already exists, try the numbered versions
@@ -1037,13 +1033,15 @@
                 }
             }
         }
-        if (verbose) {
-            cat("Model and results are stored in working directory [", inla.dir, "]\n", sep = "")
-        }
     } else {
         ## temporary directory
-        inla.dir <- inla.tempfile()
+        inla.dir <- inla.tempfile("model", tmpdir = working.directory)
         inla.dir <- gsub("\\\\", "/", inla.dir)
+    }
+
+    if (keep) {
+        cat("Model and results are stored in working directory [", inla.dir, "]\n",
+            sep = "", file = stderr())
     }
 
     ## Create a directory where to store data and results
@@ -2800,7 +2798,7 @@ formals(inla.core) <- formals(inla.core.safe) <- formals(inla)
 }
 
 inla.modeldir.name <- function() {
-    return (paste0("/inla.model.", inla.get.userid(), ".", Sys.getpid()))
+    return (paste0("inla.model.", inla.get.userid(), ".", Sys.getpid()))
 }
 
 #' @title inla.run.many
@@ -2830,8 +2828,8 @@ inla.modeldir.name <- function() {
     stopifnot(!is.null(working.directory))
     silent <- inla.getOption('silent')
     timeout <- inla.getOption('inla.timeout')
-    file.log <- inla.tempfile()
-    file.log2 <- inla.tempfile()
+    file.log <- inla.tempfile("logfile")
+    file.log2 <- inla.tempfile("logfile2")
     verbose.arg <- if (verbose) "-v" else ""
     all.args <- paste0(verbose.arg, " -Pcompact -t", num.threads, " -d", n.models)
     models <- dir(working.directory, full.names = TRUE)

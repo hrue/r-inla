@@ -161,8 +161,6 @@ Collate:
     'pc-prw2-range.R'
     'pc-sn.R'
     'pc-t.R'
-    'pc-vm0.R'
-    'pc-vminf.R'
     'pin.R'
     'plot-autoplot.R'
     'plot-extract.R'

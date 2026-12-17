@@ -36,7 +36,7 @@
 #' 
 #' \item{internal.opt}{Do internal online optimisations or not}
 #' 
-#' \item{working.directory}{The name of the working directory.}
+#' \item{working.directory}{The name of the working directory (default `tempdir()`)}
 #' 
 #' \item{silent}{Run the inla-program in a silent mode?}
 #' 
@@ -150,7 +150,7 @@ NULL
             verbose = FALSE,
             save.memory = FALSE,
             internal.opt = TRUE,
-            working.directory = NULL,
+            working.directory = tempdir(),
             silent = TRUE,
             debug = FALSE,
             show.warning.graph.file = TRUE,
