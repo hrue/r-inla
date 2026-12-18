@@ -88,6 +88,7 @@ rinla/vignettes/figures/*
 rinla/vignettes/*cache*
 rinla/vignettes/*_files
 rinla/vignettes/*.R
+rinla/vignettes/*.log
 rinla/NAMESPACE.*
 rinla/R/make-man-pages.timestamp
 gmrflib/.deps/
