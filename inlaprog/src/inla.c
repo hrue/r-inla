@@ -7650,6 +7650,9 @@ int main_inla(int argc, char **argv)
 				printf("\tparse num.threads option [%s]\n", optarg);
 			char *s = Strdup(optarg);
 
+			int mt = GMRFLib_MAX_THREADS() - (GMRFLib_MAX_THREADS() > 8 ? 4 : 2);
+			mt = IMAX(1, mt);
+			
 			for (int ii = 0; ii < 3; ii++) {
 				char *token = my_strsep(&s, ":");
 
@@ -7664,24 +7667,38 @@ int main_inla(int argc, char **argv)
 									  token);
 								  fprintf(stderr, "              No 'muparser'-library in this build, so\n");
 								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n");
-						    );
+							);
 						exit(1);
 					}
 				}
 #endif
-				ntt[ii] = ((token && strlen(token)) ? inla_eval_int_expression(token, num_p_cores, host_max_threads) : 1);
+				ntt[ii] = ((token && strlen(token)) ? inla_eval_int_expression(token, num_p_cores, host_max_threads) : 0);
 				ntt[ii] = IMAX(0, ntt[ii]);
+				P(ntt[ii]);
 			}
 
 			if (ntt[0] <= 0) {
-				ntt[0] = GMRFLib_MAX_THREADS();
+				if (ntt[1] >= 1) {
+					ntt[0] = mt / ntt[1];
+				} else {
+					ntt[0] = mt; 
+				}
 			}
-			if (ntt[1] <= 0) {
-				ntt[1] = 1;
+			ntt[0] = IMIN(ntt[0], mt);
+			
+			if (ntt[1] >= 1) {
+				ntt[1] = IMIN(ntt[1], mt / ntt[0]);
+			} else {
+				ntt[1] = IMAX(1, mt / ntt[0]);
 			}
+
 			if (ntt[2] <= 0) {
-				ntt[2] = IMIN(GMRFLib_MAX_THREADS(), 2 * ntt[1]);
+				ntt[2] = IMIN(mt, 2 * ntt[1]);
+			} else {
+				ntt[2] = IMIN(IMAX(ntt[0], ntt[1]), ntt[2]);
 			}
+			ntt[2] = IMIN(ntt[2], mt);
+
 			if (verbose > 0) {
 				printf("\tRead ntt %d %d %d with max.threads %d\n", ntt[0], ntt[1], ntt[2], GMRFLib_MAX_THREADS());
 			}
@@ -7711,7 +7728,7 @@ int main_inla(int argc, char **argv)
 				GMRFLib_openmp->max_threads_nested[i] = ntt[i];
 			}
 			GMRFLib_openmp->max_threads = IMIN(GMRFLib_MAX_THREADS(), IMAX(ntt[0] * ntt[1], ntt[2]));
-			GMRFLib_openmp->max_threads2 = GMRFLib_openmp->max_threads2 * (GMRFLib_openmp->max_threads + 1);
+			GMRFLib_openmp->max_threads2 = GMRFLib_openmp->max_threads * (GMRFLib_openmp->max_threads + 1);
 			GMRFLib_openmp->adaptive = IMIN(ntt[2], GMRFLib_MAX_THREADS());
 			if (verbose > 0) {
 				printf("\tContinue with num.threads=%1d:%1d:%1d max_threads=%1d P=%1d C=%1d\n",
