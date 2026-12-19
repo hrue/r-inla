@@ -7674,7 +7674,6 @@ int main_inla(int argc, char **argv)
 #endif
 				ntt[ii] = ((token && strlen(token)) ? inla_eval_int_expression(token, num_p_cores, host_max_threads) : 0);
 				ntt[ii] = IMAX(0, ntt[ii]);
-				P(ntt[ii]);
 			}
 
 			if (ntt[0] <= 0) {
