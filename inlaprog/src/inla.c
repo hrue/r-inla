@@ -7388,7 +7388,7 @@ void inla_helper_init_cache(int POSSIBLY_UNUSED(verbose))
 		GMRFLib_openmp->max_threads_nested[2] = (num_p_cores > 1 ? 2 : 1);
 		GMRFLib_openmp->adaptive = (GMRFLib_openmp->max_threads_nested[2] > 1 ? 1 : 0);
 		GMRFLib_openmp->schedule = omp_sched_guided;
-		GMRFLib_openmp->chunk_size = 0;		       /* guided schedule only */
+		GMRFLib_openmp->chunk_size = 8;		       /* guided schedule only */
 		GMRFLib_openmp->likelihood_nt = 0;
 		GMRFLib_openmp->strategy = GMRFLib_OPENMP_STRATEGY_DEFAULT;
 		GMRFLib_openmp_implement_strategy(GMRFLib_OPENMP_PLACES_DEFAULT, NULL, NULL);
@@ -7439,7 +7439,7 @@ int main_inla(int argc, char **argv)
 	}
 
 	int verbose = 0;
-	for(int i = 1; i < argc; i++) {
+	for (int i = 1; i < argc; i++) {
 		if (strcasecmp(argv[i], "-v") == 0) {
 			verbose = 1;
 			break;
@@ -7652,7 +7652,7 @@ int main_inla(int argc, char **argv)
 
 			int mt = GMRFLib_MAX_THREADS() - (GMRFLib_MAX_THREADS() > 8 ? 4 : 2);
 			mt = IMAX(1, mt);
-			
+
 			for (int ii = 0; ii < 3; ii++) {
 				char *token = my_strsep(&s, ":");
 
@@ -7667,7 +7667,7 @@ int main_inla(int argc, char **argv)
 									  token);
 								  fprintf(stderr, "              No 'muparser'-library in this build, so\n");
 								  fprintf(stderr, "              expressions cannot use 'P' or 'C'\n\n");
-							);
+						    );
 						exit(1);
 					}
 				}
@@ -7680,11 +7680,11 @@ int main_inla(int argc, char **argv)
 				if (ntt[1] >= 1) {
 					ntt[0] = mt / ntt[1];
 				} else {
-					ntt[0] = mt; 
+					ntt[0] = mt;
 				}
 			}
 			ntt[0] = IMIN(ntt[0], mt);
-			
+
 			if (ntt[1] >= 1) {
 				ntt[1] = IMIN(ntt[1], mt / ntt[0]);
 			} else {

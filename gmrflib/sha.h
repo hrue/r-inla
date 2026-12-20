@@ -45,7 +45,6 @@ void sha256_update(SHA256_CTX * ctx, const uint8_t * data, size_t len);
 void sha256_final(SHA256_CTX * ctx, uint8_t * hash);
 void GMRFLib_SHA256_test(void);
 
-
 #              define GMRFLib_SHA_Init       sha256_init
 #              define GMRFLib_SHA_Update     sha256_update
 #              define GMRFLib_SHA_Final      sha256_final

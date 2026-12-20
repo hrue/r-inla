@@ -502,7 +502,7 @@ typedef struct {
 	double *store0;
 	double *store1;
 	double *store2;
-	GMRFLib_idx_tp *zeroE;
+	bool *zeroE;
 	inla_fast_eval_func_tp *func;
 } inla_fast_eval_tp;
 
@@ -2477,8 +2477,8 @@ void inla_theta_all_init(inla_tp * mb);
 
 // 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
-GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa, double *RESTRICT bb,
-					double *RESTRICT cc);
+GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
+					     double *RESTRICT bb, double *RESTRICT cc);
 void loglikelihood_fast_eval_poisson_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
 					      double *RESTRICT bb, double *RESTRICT cc);
 void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,

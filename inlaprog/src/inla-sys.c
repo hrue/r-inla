@@ -528,7 +528,7 @@ int inla_num_p_cores(int verbose)
 	if (res > 0) {
 		return res;
 	}
-	
+
 	int p_cores_default = NUM_P_CORES_DEFAULT();
 	DWORD bufferSize = 0;
 	// First call to determine the required buffer size

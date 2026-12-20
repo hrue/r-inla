@@ -26,7 +26,7 @@ int inla_qinv(const char *filename, const char *constrfile, const char *outfile)
 
 	if (GMRFLib_smtp == GMRFLib_SMTP_STILES)
 		GMRFLib_smtp = GMRFLib_SMTP_TAUCS;
-	
+
 	if (GMRFLib_smtp == GMRFLib_SMTP_BAND) {
 		GMRFLib_reorder = GMRFLib_REORDER_BAND;
 	} else if (GMRFLib_smtp == GMRFLib_SMTP_STILES) {
