@@ -1233,7 +1233,8 @@ double inla_compute_saturated_loglik(int, int *, int, GMRFLib_logl_tp *, double 
 double GMRFLib_prior_mean_eval(int thread_id, GMRFLib_prior_mean_tp * pmean);
 int GMRFLib_prior_mean_get(int thread_id, double *pmean, int n, GMRFLib_prior_mean_tp ** prior_mean);
 
-GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x),
-					double *RESTRICT(aa), double *RESTRICT(bb), double *RESTRICT(cc));
+// defined also in inla.h
+GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT(x),
+					     double *RESTRICT(aa), double *RESTRICT(bb), double *RESTRICT(cc));
 __END_DECLS
 #endif

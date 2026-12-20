@@ -831,7 +831,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 		if (GMRFLib_opt_loglike) {
 			// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
 			// traditional one-by-one approach
-			GMRFLib_idx_tp *d_idx_regular = loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
+			GMRFLib_idx_tp *d_idx_regular = inla_loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
 			if (d_idx_regular && d_idx_regular->n > 0) {
 				d_idx_ptr = d_idx_regular;
 				RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);
@@ -969,7 +969,7 @@ int GMRFLib_init_GMRF_approximation_store__intern(int thread_id,
 				// evaluate the (aa,bb,cc) in two chunks. first do what we can do fast, the do the remaining terms using the
 				// traditional one-by-one approach
 				GMRFLib_idx_tp *d_idx_regular =
-					loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
+					inla_loglikelihood_fast_eval(thread_id, nt_opt, loglFunc_arg, linear_predictor, aa, bb, cc);
 				if (d_idx_regular && d_idx_regular->n > 0) {
 					d_idx_ptr = d_idx_regular;
 					RUN_CODE_BLOCK_X(nt_opt, 0, 0, int);

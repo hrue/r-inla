@@ -11,12 +11,6 @@
 NOINLINE __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void GMRFLib_exp(int n, double *RESTRICT x, double *RESTRICT y)
 {
-#if 0
-	static double tref = 0;
-	static double trefn = 0;
-	tref -= GMRFLib_timer();
-#endif
-
 #if defined(INLA_WITH_MKL) && !defined(INLA_WITH_MVEC)
 	vdExp(n, x, y);
 #elif defined(INLA_WITH_FRAMEWORK_ACCELERATE) && !defined(INLA_WITH_MVEC)
@@ -25,14 +19,6 @@ void GMRFLib_exp(int n, double *RESTRICT x, double *RESTRICT y)
 #       pragma omp simd
 	for (int i = 0; i < n; i++) {
 		y[i] = exp(x[i]);
-	}
-#endif
-
-#if 0
-	tref += GMRFLib_timer();
-	trefn++;
-	if ((int) trefn % 100000 == 0) {
-		printf("_exp 1E-6 * %.6f\n", 1.0E6 * tref / trefn);
 	}
 #endif
 }
@@ -244,3 +230,5 @@ void GMRFLib_fm_po_1(int n, double *RESTRICT mask, double *RESTRICT ll, double *
 	*integral4 = r4;
 }
 #pragma GCC diagnostic pop
+
+

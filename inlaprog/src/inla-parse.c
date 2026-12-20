@@ -10386,7 +10386,6 @@ void inla_prepare_for_fast(inla_tp *mb)
 		}
 		if ((ds->data_id == L_POISSON) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
-			ds->fast_eval->do_parallel = 0;
 			ds->fast_eval->E = Calloc(nn, double);
 			ds->fast_eval->y = Calloc(nn, double);
 			ds->fast_eval->offset = Calloc(nn, double);
@@ -10405,7 +10404,6 @@ void inla_prepare_for_fast(inla_tp *mb)
 
 		if ((ds->data_id == L_GAUSSIAN) && (ds->predictor_invlinkfunc == link_identity) && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
-			ds->fast_eval->do_parallel = 0;
 			ds->fast_eval->y = Calloc(nn, double);
 			ds->fast_eval->w = Calloc(nn, double);
 			ds->fast_eval->offset = Calloc(nn, double);
@@ -10428,7 +10426,6 @@ void inla_prepare_for_fast(inla_tp *mb)
 
 		if ((ds->data_id == L_STDGAUSSIAN) && (ds->predictor_invlinkfunc == link_identity) && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
-			ds->fast_eval->do_parallel = 0;
 			ds->fast_eval->y = Calloc(nn, double);
 			ds->fast_eval->w = Calloc(nn, double);
 			ds->fast_eval->offset = Calloc(nn, double);
@@ -10452,7 +10449,6 @@ void inla_prepare_for_fast(inla_tp *mb)
 		if ((ds->data_id == L_BINOMIAL) && (ds->variant == 0) && (ds->predictor_invlinkfunc == link_logit)
 		    && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
-			ds->fast_eval->do_parallel = 0;
 			ds->fast_eval->y = Calloc(nn, double);
 			ds->fast_eval->nb = Calloc(nn, double);
 			ds->fast_eval->offset = Calloc(nn, double);
@@ -10472,7 +10468,6 @@ void inla_prepare_for_fast(inla_tp *mb)
 
 		if ((ds->data_id == L_NBINOMIAL) && (ds->predictor_invlinkfunc == link_log) && !ds->lp_scale_in_use[k]) {
 			PREPARE_INIT;			       /* need to print newline... */
-			ds->fast_eval->do_parallel = 1;
 			ds->fast_eval->y = Calloc(nn, double);
 			ds->fast_eval->E = Calloc(nn, double);
 			ds->fast_eval->S = Calloc(nn, double);

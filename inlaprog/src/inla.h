@@ -493,7 +493,6 @@ typedef struct {
 	int seq;					       /* =1 if d_idx are sequential */
 	int d1;						       /* =1 if d[] are all 1 */
 	int w1;						       /* =1 if w[] are all 1 */
-	int do_parallel;
 	double *offset;
 	double *E;
 	double *S;
@@ -2478,7 +2477,7 @@ void inla_theta_all_init(inla_tp * mb);
 
 // 
 GMRFLib_ptr_tp *inla_stiles_get_graphs(void *mbv);
-GMRFLib_idx_tp *loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa, double *RESTRICT bb,
+GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa, double *RESTRICT bb,
 					double *RESTRICT cc);
 void loglikelihood_fast_eval_poisson_log_link(int thread_id, int nt, void *loglFunc_arg, double *RESTRICT x, double *RESTRICT aa,
 					      double *RESTRICT bb, double *RESTRICT cc);
