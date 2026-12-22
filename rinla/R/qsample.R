@@ -65,19 +65,9 @@
     stopifnot(!missing(Q) && (is.matrix(Q) || is(Q, "Matrix")))
 
     if (is.null(seed)) seed <- 0
-    if (seed == 0) {
-        cores <- inla.num.threads.to.cores(num.threads)
-    } else {
-        cores <- 1
-        seed <- abs(seed)
-    }
-
+    cores <- if (seed == 0) inla.num.threads.to.cores(num.threads) else 1
     if (missing(sample)) sample <- NULL
-    if (is.null(sample) && !logdens) {
-        sample <- NULL
-    } else {
-        logdens <- TRUE
-    }
+    if (!is.null(sample)) logdens <- TRUE
 
     r <- sTiles::sTiles_qsample(n = n, Q = Q, b = b, mu = mu, sample = sample,
                                 constr = constr, seed = seed, cores = cores)
