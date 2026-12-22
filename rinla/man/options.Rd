@@ -42,7 +42,7 @@ or \code{default}}
 
 \item{internal.opt}{Do internal online optimisations or not}
 
-\item{working.directory}{The name of the working directory.}
+\item{working.directory}{The name of the working directory (default \code{tempdir()})}
 
 \item{silent}{Run the inla-program in a silent mode?}
 

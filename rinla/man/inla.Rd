@@ -178,16 +178,14 @@ layer for nested parallelism, and with 'C>1',  with C threads at selected places
 otherwise would run serial.}
 
 \item{keep}{A boolean variable indicating that the working files (ini file,
-data files and results files) should be kept. If TRUE and also
-\code{working.directory="."} is set, the model-files are stored in the
-current directory called "inla.model.UID.PID" or "inla.model.UID.PID-NUMBER". Here,
-\code{UID} is the unique user-id or username from the system,  and
-PID is the process ID for the R session.}
+data files and results files) should be kept. If \code{TRUE},  then a
+message is shown in stderr. The file locations depends on the
+\code{working.directory} option.}
 
 \item{working.directory}{A string giving the name of an non-existing
-directory where to store the model-files. Sometimes this argument is
-required if the temporary directory returned with \code{tempdir()} not
-writeable or has an encoding that is not supported.}
+directory where to store the model-files. The default is the
+temporary directory returned by \code{tempdir()}. Using \code{working.directory="."}
+can be useful when combined with \code{keep=TRUE}, to store locally the model-files.}
 
 \item{silent}{If equal to 1L or TRUE, then the \code{inla}-program would be
 ``silent''. If equal to 2L, then supress also error messages from the

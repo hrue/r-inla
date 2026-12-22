@@ -5,12 +5,7 @@
 \alias{inla.qsolve}
 \title{Solves linear SPD systems}
 \usage{
-inla.qsolve(
-  Q,
-  B,
-  reordering = inla.reorderings(),
-  method = c("solve", "forward", "backward")
-)
+inla.qsolve(Q, B, method = c("solve", "forward", "backward"), num.threads = 1L)
 }
 \arguments{
 \item{Q}{A SPD (sparse) matrix}
@@ -23,7 +18,8 @@ triangular (the Cholesky triangle), then \code{method="solve"} solves
 \verb{L L^T X = B} or equivalently \verb{Q X = B}, \code{method="forward"}
 solves \verb{L X = B}, and \code{method="backward"} solves \verb{L^T X = B}.}
 
-\item{num.threads}{Number of threads to use. If in format "A:B:C", then "A" is used.}
+\item{num.threads}{Number of threads to use. If in format "A:B:C" or "A:B",
+then "A*B" is used.}
 }
 \value{
 \code{inla.qsolve} returns a matrix \code{X}, which is the solution
@@ -31,23 +27,22 @@ of \verb{Q X = B}, \verb{L X = B} or \verb{L^T X = B} depending on the value
 of \code{method}.
 }
 \description{
-This function is a wrapper to 'sTiles_solve' with a slightly different interface
-}
-\note{
-Note that reordering of \code{Q}, and then \code{L}, complicates matters for forward and backward
-solve: see \code{\link[sTiles:sTiles_solve]{sTiles_solve()}} for details.
+This function is a wrapper to 'sTiles_qsolve' with similar arguments
 }
 \examples{
-n <- 10
+
+n <- 13
 A <- matrix(rnorm(n^2) * rbinom(n^2, size = 1, prob = 1/n), n, n)
-diag(A) <- rnorm(n)
+diag(A) <- runif(n)
 Q <- inla.as.sparse(A \%*\% t(A))
 m <- 3
 B <- matrix(rnorm(n*m), n, m)
 X.solve <- inla.qsolve(Q, B, method = "solve")
+err <- max(abs(Q \%*\% X.solve - B))
+
 X.forward <- inla.qsolve(Q, B, method = "forward")
-X.backward <- inla.qsolve(Q, B, method = "backward")
-print(max(abs(Q \%*\% X.solve - B)))
+X.backward <- inla.qsolve(Q, X.forward, method = "backward")
+err <- max(abs(X.backward - X.solve))
 
 }
 \author{

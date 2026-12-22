@@ -3,32 +3,30 @@
 \name{qreordering}
 \alias{qreordering}
 \alias{inla.qreordering}
-\title{Compute the reordering using the GMRFLib implementation}
+\title{Compute matrix reorderings using internal algorithms}
 \usage{
-inla.qreordering(graph, reordering = inla.reorderings())
+inla.qreordering(graph = NULL, reordering = NULL)
 }
 \arguments{
-\item{graph}{A \verb{(inla-)graph} object}
+\item{graph}{An \verb{(inla-)graph} object}
 
-\item{reordering}{The name of the reordering algorithm to be used; either one of the names
-listed in \code{inla.reorderings()}. The default is "auto" which (might) try several
-reordering algorithm and use the best one for this particular matrix.}
+\item{reordering}{The reordering algorithm to be used; see \code{?sTiles_qreordering}}
 }
 \value{
 \code{inla.qreordering} returns a list with the name of the reordering algorithm used or
-found, the reordering code for the reordering algorithm, the actual reordering and its
+found, the reordering code for the reordering algorithm, the reordering and its
 inverse.
 }
 \description{
-This function compute the reordering (or find the best reordering) using the GMRFLib
-implementation. Note that the default sparse-solver, 'sTiles', does not use these reordering.
+This function is a wrapper for \code{sTiles_qreordering()} with similar arguments. This function
+is ment to be used for illustration purposes only
 }
 \examples{
 
- g = system.file("demodata/germany.graph", package="INLA")
- r = inla.qreordering(g)
- m = inla.graph2matrix(g)
- r = inla.qreordering(m)
+ g <- system.file("demodata/germany.graph", package="INLA")
+ r <- inla.qreordering(g)
+ m <- inla.graph2matrix(g)
+ r <- inla.qreordering(m)
 
 }
 \author{

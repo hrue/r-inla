@@ -8,18 +8,17 @@
 inla.qsample(
   n = 1L,
   Q,
-  b,
-  mu,
+  b = NULL,
+  mu = NULL,
   sample,
-  constr,
-  reordering = INLA::inla.reorderings(),
-  seed = 0L,
-  logdens = !(missing(sample)),
-  compute.mean = !(missing(sample)),
-  num.threads = NULL,
+  constr = NULL,
+  reordering = NULL,
+  seed = NULL,
+  logdens = !missing(sample),
+  compute.mean = !missing(sample),
+  num.threads = inla.getOption("num.threads"),
   selection = NULL,
-  verbose = inla.getOption("verbose"),
-  .debug = FALSE
+  verbose = inla.getOption("verbose")
 )
 }
 \arguments{
@@ -36,32 +35,49 @@ this instead of generating new samples}
 
 \item{constr}{Optional linear constraints; see \code{?INLA::f} and argument \code{extraconstr}}
 
+\item{reordering}{This option is no longer in use and its value will silently be ignored}
+
 \item{seed}{Seed for RNG, if non-zero, set seed using \code{\link[=set.seed]{set.seed()}}. If \code{seed !=0} then
 argument \code{num.threads} is set to 1. In that case, the results are almost surely
 reproducible.}
 
-\item{logdens}{If \code{TRUE}, compute also the log-density of each sample, and the (constrained)
-mean. Note that the output format then change.}
+\item{logdens}{This argument is no longer in use and always \code{TRUE}. Its value will silently
+be ignored. Compute also the log-density of each sample, and the (constrained) mean.}
 
-\item{num.threads}{Number of threads to use. If in format "A:B:C", then "A" is used.}
+\item{compute.mean}{This argument is no longer in use and its value will silently be ignored}
 
-\item{selection}{This argument is no longer in use and will be removed in the future. Will
-issue a warning if used}
+\item{num.threads}{Number of threads to use. If in format "A:B:C" or "A:B", then "A*B" is
+used.}
 
-\item{verbose}{This argument is no longer in use and will be removed in the future.. Will
-issue a waring if used}
+\item{selection}{This argument is no longer in use and its value will silently
+be ignored}
 
-\item{...}{Additional arguments no longer supported}
+\item{verbose}{This argument is no longer in use and its value will
+silently be ignored}
 }
 \value{
-The log-density has form -1/2(x-mu)^T Q (x-mu) + b^T x. If \code{logdens} is \code{FALSE}. If
-\code{samples} are not \code{NULL}, then \code{samples} are used instead instead of generating new ones.
-\code{inla.qsample} returns the samples in a matrix if \code{logdens} is \code{FALSE}, where each column
-is a sample. If \code{logdens} is \code{TRUE}, then a list with names \code{sample}, \code{logdens} and
-\code{mean} is returned. The (constrained) mean is stored in the vector \code{mean}.
+The log-density has form -1/2(x-mu)^T Q (x-mu) + b^T x. If \code{samples} are not \code{NULL},
+then \code{samples} are used instead instead of generating new ones. If \code{sample} is not given
+and \code{logdens} not requested, then \code{inla.qsample} returns a list with names \code{sample},
+\code{logdens} and the (constrained) \code{mean} is returned, otherwise a matrix with new samples
+in each column is returned.
 }
 \description{
-This function generate samples, or evaluate the log-densities of samples, from a GMRF
+This function is a wrapper to sTiles_qsample() with similar arguments
+}
+\examples{
+
+n <- 23
+A <- matrix(rnorm(n^2) * rbinom(n^2, size = 1, prob = 1/n), n, n)
+diag(A) <- rnorm(n)
+Q <- inla.as.sparse(A \%*\% t(A))
+m <- 3
+B <- matrix(rnorm(n*m), n, m)
+X.solve <- inla.qsolve(Q, B, method = "solve")
+X.forward <- inla.qsolve(Q, B, method = "forward")
+X.backward <- inla.qsolve(Q, B, method = "backward")
+print(max(abs(Q \%*\% X.solve - B)))
+
 }
 \author{
 Havard Rue \email{hrue@r-inla.org}

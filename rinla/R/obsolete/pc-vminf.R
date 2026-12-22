@@ -49,13 +49,11 @@ inla.pc.vminf.lambda <- function(u, alpha, lambda) {
 }
 
 #' @rdname pc-vminf
-#' @export
 inla.pc.rvminf <- function(n, u, alpha, lambda) {
     return(inla.pc.qvminf(runif(n),u,alpha,lambda))
 }
 
 #' @rdname pc-vminf
-#' @export
 inla.pc.dvminf <- function(k, u, alpha, lambda, log = FALSE) {
     if (any(log(k) > .Machine$double.xmax)) {
         warning("log(k) exceeds log(.Machine$double.xmax); k is too large.")
@@ -86,7 +84,6 @@ inla.pc.dvminf <- function(k, u, alpha, lambda, log = FALSE) {
 }
 
 #' @rdname pc-vminf
-#' @export
 inla.pc.qvminf <- function(p, u, alpha, lambda, len = 2048L) {
     lambda <- inla.pc.vminf.lambda(u, alpha, lambda)
     q.grid <- exp(seq(-6, 66, length.out = len))
@@ -110,7 +107,6 @@ inla.pc.qvminf <- function(p, u, alpha, lambda, len = 2048L) {
 }
 
 #' @rdname pc-vminf
-#' @export
 inla.pc.pvminf <- function(q, u, alpha, lambda, log=FALSE) {
     lambda <- inla.pc.vminf.lambda(u, alpha, lambda)
     I0.exp <- besselI(x=q,nu=0,expon.scaled = TRUE)

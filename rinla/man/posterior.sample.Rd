@@ -28,80 +28,70 @@ inla.posterior.sample.eval(fun, samples, return.matrix = TRUE, ...)
 \arguments{
 \item{n}{Number of samples.}
 
-\item{result}{The inla-object, ie the output from an \code{inla}-call.  The
-\code{inla}-object must be created with
-\code{control.compute=list(config=TRUE)}.}
+\item{result}{The inla-object, ie the output from an \code{inla}-call. The \code{inla}-object must be
+created with \code{control.compute=list(config=TRUE)}.}
 
-\item{selection}{Select what part of the sample to return. By default, the
-whole sample is returned. \code{selection} is a named list with the name of
-the components of the sample, and what indices of them to return. Names
-include \code{APredictor}, \code{Predictor}, \code{(Intercept)}, and
-otherwise names in the formula.  The values of the list, is interpreted as
-indices. If they are negative, they are interpreted as 'not', a zero is
-interpreted as 'all', and positive indices are interpreted as 'only'. The
-names of elements of each samples refer to the indices in the full sample.
-NOTE THAT USING THIS ARGUMENT WILL MAKE \code{inla.posterior.sample.eval} FAIL.}
+\item{selection}{THIS ARGUMENT IS NO LONGER SUPPORTED. Select what part of the sample to
+return. By default, the whole sample is returned. \code{selection} is a named list with the
+name of the components of the sample, and what indices of them to return. Names include
+\code{APredictor}, \code{Predictor}, \code{(Intercept)}, and otherwise names in the formula. The values
+of the list, is interpreted as indices. If they are negative, they are interpreted as
+'not', a zero is interpreted as 'all', and positive indices are interpreted as 'only'.
+The names of elements of each samples refer to the indices in the full sample. NOTE THAT
+USING THIS ARGUMENT WILL MAKE \code{inla.posterior.sample.eval} FAIL.}
 
-\item{intern}{Logical. If \code{TRUE} then produce samples in the internal
-scale for the hyperparmater, if \code{FALSE} then produce samples in the
-user-scale. (For example log-precision (intern) and precision (user-scale))}
+\item{intern}{Logical. If \code{TRUE} then produce samples in the internal scale for the
+hyperparmater, if \code{FALSE} then produce samples in the user-scale. (For example
+log-precision (intern) and precision (user-scale))}
 
-\item{use.improved.mean}{Logical. If \code{TRUE} then use the marginal mean
-values when constructing samples. If \code{FALSE} then use the mean in the
-Gaussian approximations.}
+\item{use.improved.mean}{Logical. If \code{TRUE} then use the marginal mean values when
+constructing samples. If \code{FALSE} then use the mean in the Gaussian approximations.}
 
-\item{skew.corr}{Logical. If \code{TRUE} then correct samples for skewness,
-if \code{FALSE}, do not correct samples for skewness (ie use the Gaussian).}
+\item{skew.corr}{Logical. If \code{TRUE} then correct samples for skewness, if \code{FALSE}, do not
+correct samples for skewness (ie use the Gaussian).}
 
-\item{add.names}{Logical. If \code{TRUE} then add name for each elements of
-each sample. If \code{FALSE}, only add name for the first sample.  (This
-save space.)}
+\item{add.names}{Logical. If \code{TRUE} then add name for each elements of each sample. If
+\code{FALSE}, only add name for the first sample. (This save space.)}
 
-\item{seed}{See the same argument in \code{?inla.qsample} for further
-information. In order to produce reproducible results, you ALSO need to make
-sure the RNG in R is in the same state, see example below.  When \code{seed}
-is non-zero, \code{num.threads} is forced to "1:1" and parallel.configs is
-set to \code{FALSE}, since parallel sampling would not produce a
+\item{seed}{See the same argument in \code{?inla.qsample} for further information. In order to
+produce reproducible results, you ALSO need to make sure the RNG in R is in the same
+state, see example below. When \code{seed} is non-zero, \code{num.threads} is forced to "1:1" and
+parallel.configs is set to \code{FALSE}, since parallel sampling would not produce a
 reproducible sequence of pseudo-random numbers.}
 
-\item{num.threads}{The number of threads to use in the format 'A:B' defining
-the number threads in the outer (A) and inner (B) layer for nested
-parallelism. A '0' will be replaced intelligently.  \code{seed!=0} requires
-serial comptuations.}
+\item{num.threads}{The number of threads to use in the format 'A:B' defining the number
+threads in the outer (A) and inner (B) layer for nested parallelism. A '0' will be
+replaced intelligently. \code{seed!=0} requires serial comptuations.}
 
-\item{parallel.configs}{Logical. If \code{TRUE} and not on Windows, then try
-to run each configuration in parallel (not Windows) using \code{A} threads
-(see \code{num.threads}), where each of them is using \code{B:0} threads.}
+\item{parallel.configs}{Logical. If \code{TRUE} and not on Windows, then try to run each
+configuration in parallel (not Windows) using \code{A} threads (see \code{num.threads}), where each
+of them is using \code{B:0} threads.}
 
 \item{verbose}{Logical. Run in verbose mode or not.}
 
-\item{fun}{The function to evaluate for each sample. Upon entry, the
-variable names defined in the model are defined as the value of the sample.
-The list of names are defined in \code{result$misc$configs$contents} where
-\code{result} is an \code{inla}-object. This includes predefined names for
-for the linear predictor (\code{Predictor} and \code{APredictor}), and the
-intercept (\code{(Intercept)} or \code{Intercept}).  The hyperparameters are
-defined as \code{theta}, no matter if they are in the internal scale or not.
-The function \code{fun} can also return a vector.  To simplify usage,
-\code{fun} can also be a vector character's. In this case \code{fun} it is
-interpreted as (strict) variable names, and a function is created that
-return these variables: if argument \code{fun} equals \code{c("Intercept", "a[1:2]")}, then this is equivalent to pass \code{function() return(c(get('Intercept'), get('a[1:2]')))}.}
+\item{fun}{The function to evaluate for each sample. Upon entry, the variable names defined
+in the model are defined as the value of the sample. The list of names are defined in
+\code{result$misc$configs$contents} where \code{result} is an \code{inla}-object. This includes
+predefined names for for the linear predictor (\code{Predictor} and \code{APredictor}), and the
+intercept (\code{(Intercept)} or \code{Intercept}). The hyperparameters are defined as \code{theta}, no
+matter if they are in the internal scale or not. The function \code{fun} can also return a
+vector. To simplify usage, \code{fun} can also be a vector character's. In this case \code{fun} it
+is interpreted as (strict) variable names, and a function is created that return these
+variables: if argument \code{fun} equals \code{c("Intercept", "a[1:2]")}, then this is equivalent
+to pass \code{function() return(c(get('Intercept'), get('a[1:2]')))}.}
 
-\item{samples}{\code{samples} is the output from
-\code{inla.posterior.sample()}}
+\item{samples}{\code{samples} is the output from \code{inla.posterior.sample()}}
 
-\item{return.matrix}{Logical. If \code{TRUE}, then return the samples of
-\code{fun} as matrix, otherwise, as a list.}
+\item{return.matrix}{Logical. If \code{TRUE}, then return the samples of \code{fun} as matrix,
+otherwise, as a list.}
 
 \item{...}{Additional arguments to \code{fun}}
 }
 \value{
-\code{inla.posterior.sample} returns a list of the samples, where
-each sample is a list with names \code{hyperpar} and \code{latent}, and with
-their marginal densities in \code{logdens$hyperpar} and
-\code{logdens$latent} and the joint density is in \code{logdens$joint}.
-\code{inla.posterior.sample.eval} return a list or a matrix of \code{fun}
-applied to each sample.
+\code{inla.posterior.sample} returns a list of the samples, where each sample is a list
+with names \code{hyperpar} and \code{latent}, and with their marginal densities in
+\code{logdens$hyperpar} and \code{logdens$latent} and the joint density is in \code{logdens$joint}.
+\code{inla.posterior.sample.eval} return a list or a matrix of \code{fun} applied to each sample.
 }
 \description{
 This function generate samples, and functions of those, from an approximated

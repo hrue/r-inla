@@ -10,7 +10,7 @@
 #' @param sample A matrix of optional samples where each column is a sample. If set, then use
 #'     this instead of generating new samples
 #' @param constr Optional linear constraints; see `?INLA::f` and argument `extraconstr`
-#' @param reordering This option is no longer in use and its value will silently be ignored
+#' @param reordering This option is no longer in use and its value will silently be ignored 
 #' @param logdens This argument is no longer in use and always `TRUE`. Its value will silently
 #'     be ignored. Compute also the log-density of each sample, and the (constrained) mean.
 #' @param num.threads Number of threads to use. If in format "A:B:C" or "A:B", then "A*B" is
@@ -24,10 +24,11 @@
 #' @param verbose This argument is no longer in use and its value will
 #'     silently be ignored
 #' 
-#' @return The log-density has form -1/2(x-mu)^T Q (x-mu) + b^T x. If
-#'     `samples` are not `NULL`, then `samples` are used instead instead of generating new ones.
-#'     `inla.qsample` returns a list with names `sample`, `logdens` and the (constrained)
-#'     `mean` is returned. 
+#' @return The log-density has form -1/2(x-mu)^T Q (x-mu) + b^T x. If `samples` are not `NULL`,
+#'     then `samples` are used instead instead of generating new ones. If `sample` is not given
+#'     and `logdens` not requested, then `inla.qsample` returns a list with names `sample`,
+#'     `logdens` and the (constrained) `mean` is returned, otherwise a matrix with new samples
+#'     in each column is returned.
 #' 
 #' @author Havard Rue \email{hrue@@r-inla.org}
 #' @examples

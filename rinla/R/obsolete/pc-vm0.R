@@ -57,13 +57,11 @@ inla.pc.vm0.lambda <- function(u, alpha, lambda) {
 }
 
 #' @rdname pc-vm0
-#' @export
 inla.pc.rvm0 <- function(n, u, alpha, lambda) {
     return(inla.pc.qvm0(runif(n),u,alpha,lambda))
 }
 
 #' @rdname pc-vm0
-#' @export
 inla.pc.dvm0 <- function(k, u, alpha, lambda, log = FALSE) {
     if (any(log(k) > .Machine$double.xmax)) {
         warning("log(k) exceeds log(.Machine$double.xmax); k is too large.")
@@ -132,7 +130,6 @@ inla.pc.dvm0 <- function(k, u, alpha, lambda, log = FALSE) {
 }
 
 #' @rdname pc-vm0
-#' @export
 inla.pc.qvm0 <- function(p, u, alpha, lambda, len = 2048L) {
     lambda <- inla.pc.vm0.lambda(u, alpha, lambda)
     q.grid <- exp(seq(-16, 22, length.out = len))
@@ -156,7 +153,6 @@ inla.pc.qvm0 <- function(p, u, alpha, lambda, len = 2048L) {
 }
 
 #' @rdname pc-vm0
-#' @export
 inla.pc.pvm0 <- function(q, u, alpha, lambda, log = FALSE) {
     if (any(log(q) > .Machine$double.xmax)) {
         warning("log(q) exceeds log(.Machine$double.xmax); q is too large.")
