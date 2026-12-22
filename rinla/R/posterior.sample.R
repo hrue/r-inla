@@ -22,69 +22,57 @@
 #' @aliases inla.posterior.sample posterior.sample inla.posterior.sample.eval
 #' @aliases posterior.sample.eval
 #' @param n Number of samples.
-#' @param result The inla-object, ie the output from an `inla`-call.  The
-#' `inla`-object must be created with
-#' `control.compute=list(config=TRUE)`.
-#' @param selection Select what part of the sample to return. By default, the
-#' whole sample is returned. `selection` is a named list with the name of
-#' the components of the sample, and what indices of them to return. Names
-#' include `APredictor`, `Predictor`, `(Intercept)`, and
-#' otherwise names in the formula.  The values of the list, is interpreted as
-#' indices. If they are negative, they are interpreted as 'not', a zero is
-#' interpreted as 'all', and positive indices are interpreted as 'only'. The
-#' names of elements of each samples refer to the indices in the full sample.
-#' NOTE THAT USING THIS ARGUMENT WILL MAKE `inla.posterior.sample.eval` FAIL.
-#' @param intern Logical. If `TRUE` then produce samples in the internal
-#' scale for the hyperparmater, if `FALSE` then produce samples in the
-#' user-scale. (For example log-precision (intern) and precision (user-scale))
-#' @param use.improved.mean Logical. If `TRUE` then use the marginal mean
-#' values when constructing samples. If `FALSE` then use the mean in the
-#' Gaussian approximations.
-#' @param skew.corr Logical. If `TRUE` then correct samples for skewness,
-#' if `FALSE`, do not correct samples for skewness (ie use the Gaussian).
-#' @param add.names Logical. If `TRUE` then add name for each elements of
-#' each sample. If `FALSE`, only add name for the first sample.  (This
-#' save space.)
-#' @param seed See the same argument in `?inla.qsample` for further
-#' information. In order to produce reproducible results, you ALSO need to make
-#' sure the RNG in R is in the same state, see example below.  When `seed`
-#' is non-zero, `num.threads` is forced to "1:1" and parallel.configs is
-#' set to `FALSE`, since parallel sampling would not produce a
-#' reproducible sequence of pseudo-random numbers.
-#' @param num.threads The number of threads to use in the format 'A:B' defining
-#' the number threads in the outer (A) and inner (B) layer for nested
-#' parallelism. A '0' will be replaced intelligently.  `seed!=0` requires
-#' serial comptuations.
-#' @param parallel.configs Logical. If `TRUE` and not on Windows, then try
-#' to run each configuration in parallel (not Windows) using `A` threads
-#' (see `num.threads`), where each of them is using `B:0` threads.
+#' @param result The inla-object, ie the output from an `inla`-call. The `inla`-object must be
+#'     created with `control.compute=list(config=TRUE)`.
+#' @param selection THIS ARGUMENT IS NO LONGER SUPPORTED. Select what part of the sample to
+#'     return. By default, the whole sample is returned. `selection` is a named list with the
+#'     name of the components of the sample, and what indices of them to return. Names include
+#'     `APredictor`, `Predictor`, `(Intercept)`, and otherwise names in the formula. The values
+#'     of the list, is interpreted as indices. If they are negative, they are interpreted as
+#'     'not', a zero is interpreted as 'all', and positive indices are interpreted as 'only'.
+#'     The names of elements of each samples refer to the indices in the full sample. NOTE THAT
+#'     USING THIS ARGUMENT WILL MAKE `inla.posterior.sample.eval` FAIL.
+#' @param intern Logical. If `TRUE` then produce samples in the internal scale for the
+#'     hyperparmater, if `FALSE` then produce samples in the user-scale. (For example
+#'     log-precision (intern) and precision (user-scale))
+#' @param use.improved.mean Logical. If `TRUE` then use the marginal mean values when
+#'     constructing samples. If `FALSE` then use the mean in the Gaussian approximations.
+#' @param skew.corr Logical. If `TRUE` then correct samples for skewness, if `FALSE`, do not
+#'     correct samples for skewness (ie use the Gaussian).
+#' @param add.names Logical. If `TRUE` then add name for each elements of each sample. If
+#'     `FALSE`, only add name for the first sample. (This save space.)
+#' @param seed See the same argument in `?inla.qsample` for further information. In order to
+#'     produce reproducible results, you ALSO need to make sure the RNG in R is in the same
+#'     state, see example below. When `seed` is non-zero, `num.threads` is forced to "1:1" and
+#'     parallel.configs is set to `FALSE`, since parallel sampling would not produce a
+#'     reproducible sequence of pseudo-random numbers.
+#' @param num.threads The number of threads to use in the format 'A:B' defining the number
+#'     threads in the outer (A) and inner (B) layer for nested parallelism. A '0' will be
+#'     replaced intelligently. `seed!=0` requires serial comptuations.
+#' @param parallel.configs Logical. If `TRUE` and not on Windows, then try to run each
+#'     configuration in parallel (not Windows) using `A` threads (see `num.threads`), where each
+#'     of them is using `B:0` threads.
 #' @param verbose Logical. Run in verbose mode or not.
-#' @param fun The function to evaluate for each sample. Upon entry, the
-#' variable names defined in the model are defined as the value of the sample.
-#' The list of names are defined in `result$misc$configs$contents` where
-#' `result` is an `inla`-object. This includes predefined names for
-#' for the linear predictor (`Predictor` and `APredictor`), and the
-#' intercept (`(Intercept)` or `Intercept`).  The hyperparameters are
-#' defined as `theta`, no matter if they are in the internal scale or not.
-#' The function `fun` can also return a vector.  To simplify usage,
-#' `fun` can also be a vector character's. In this case `fun` it is
-#' interpreted as (strict) variable names, and a function is created that
-#' return these variables: if argument `fun` equals `c("Intercept",
-#' "a[1:2]")`, then this is equivalent to pass `function()
-#' return(c(get('Intercept'), get('a[1:2]')))`.
-#' @param samples `samples` is the output from
-#' `inla.posterior.sample()`
-#' @param return.matrix Logical. If `TRUE`, then return the samples of
-#' `fun` as matrix, otherwise, as a list.
+#' @param fun The function to evaluate for each sample. Upon entry, the variable names defined
+#'     in the model are defined as the value of the sample. The list of names are defined in
+#'     `result$misc$configs$contents` where `result` is an `inla`-object. This includes
+#'     predefined names for for the linear predictor (`Predictor` and `APredictor`), and the
+#'     intercept (`(Intercept)` or `Intercept`). The hyperparameters are defined as `theta`, no
+#'     matter if they are in the internal scale or not. The function `fun` can also return a
+#'     vector. To simplify usage, `fun` can also be a vector character's. In this case `fun` it
+#'     is interpreted as (strict) variable names, and a function is created that return these
+#'     variables: if argument `fun` equals `c("Intercept", "a[1:2]")`, then this is equivalent
+#'     to pass `function() return(c(get('Intercept'), get('a[1:2]')))`.
+#' @param samples `samples` is the output from `inla.posterior.sample()`
+#' @param return.matrix Logical. If `TRUE`, then return the samples of `fun` as matrix,
+#'     otherwise, as a list.
 #' @param ... Additional arguments to `fun`
-#' @return `inla.posterior.sample` returns a list of the samples, where
-#' each sample is a list with names `hyperpar` and `latent`, and with
-#' their marginal densities in `logdens$hyperpar` and
-#' `logdens$latent` and the joint density is in `logdens$joint`.
-#' `inla.posterior.sample.eval` return a list or a matrix of `fun`
-#' applied to each sample.
+#' @return `inla.posterior.sample` returns a list of the samples, where each sample is a list
+#'     with names `hyperpar` and `latent`, and with their marginal densities in
+#'     `logdens$hyperpar` and `logdens$latent` and the joint density is in `logdens$joint`.
+#'     `inla.posterior.sample.eval` return a list or a matrix of `fun` applied to each sample.
 #' @author Havard Rue \email{hrue@@r-inla.org} and Cristian Chiuchiolo
-#' \email{cristian.chiuchiolo@@kaust.edu.sa}
+#'     \email{cristian.chiuchiolo@@kaust.edu.sa}
 #' @examples
 #' 
 #'   r = inla(y ~ 1 ,data = data.frame(y=rnorm(1)), control.compute = list(config=TRUE))
@@ -381,7 +369,13 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
                                   add.names = TRUE, seed = 0L, num.threads = NULL,
                                   parallel.configs = TRUE, verbose = FALSE)
 {
-    ## New inla.posterior.sample with skewness correction. contributed by CC.
+    if (is.null(seed)) seed <- 0
+    if (seed == 0) {
+        cores <- inla.num.threads.to.cores(num.threads)
+    } else {
+        cores <- 1
+        seed <- abs(seed)
+    }
 
     stopifnot(!missing(result) && inherits(result, "inla"))
     if (is.null(result$misc$configs)) {
@@ -763,10 +757,10 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
     return(all.samples)
 }
 
-
 `inla.posterior.sample.orig` <- function(n = 1, result, selection = list(), intern = FALSE,
                                          use.improved.mean = TRUE, add.names = TRUE, seed = 0L,
-                                         num.threads = NULL, verbose = FALSE) {
+                                         num.threads = NULL, verbose = FALSE)
+{
     ## this is the original version, before the skewness correction. keep it here for completeness.
 
     num.threads.split <- function(x) unlist(strsplit(x, ":"))
@@ -940,7 +934,8 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
 
 #' @rdname posterior.sample
 #' @export
-`inla.posterior.sample.eval` <- function(fun, samples, return.matrix = TRUE, ...) {
+`inla.posterior.sample.eval` <- function(fun, samples, return.matrix = TRUE, ...)
+{
     ## evaluate fun(...) over each sample
 
     contents <- attr(samples, which = ".contents", exact = TRUE)
@@ -974,10 +969,10 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
         }
         for (i in seq_along(.contents$tag)) {
             assign(.contents$tag[i],
-                as.vector(a.sample$latent[.contents$start[i]:(.contents$start[i] +
-                    .contents$length[i] - 1), 1]),
-                envir = env
-            )
+                   as.vector(a.sample$latent[.contents$start[i]:(.contents$start[i] +
+                                                                 .contents$length[i] - 1), 1]),
+                   envir = env
+                   )
         }
         ## this is special
         if (exists("(Intercept)", envir = env)) {
@@ -1001,7 +996,8 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
     return(ret)
 }
 
-`inla.posterior.sample.interpret.selection` <- function(selection = list(), result) {
+`inla.posterior.sample.interpret.selection` <- function(selection = list(), result)
+{
     ## this function interpret a selection, of the form of a named list,
     ## list(NAME = idx's, ...),
     ## with the standard names 'APredictor', 'Predictor', '(Intercept)' as well. the idx can
@@ -1060,7 +1056,8 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
     return(select)
 }
 
-`inla.selection2lincombs` <- function(selection = list(), tag.base = ".selection.") {
+`inla.selection2lincombs` <- function(selection = list(), tag.base = ".selection.")
+{
     ## this function convert from selection format to lincombs format.
     lc <- list()
     n.lc <- 0

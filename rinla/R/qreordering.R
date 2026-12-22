@@ -1,30 +1,45 @@
-#' Compute the reordering using the GMRFLib implementation
+#' Compute matrix reorderings using internal algorithms
 #' 
-#' This function compute the reordering (or find the best reordering) using the GMRFLib
-#' implementation. Note that the default sparse-solver, 'sTiles', does not use these reordering.
-#' 
+#' This function is a wrapper for `sTiles_qreordering()` with similar arguments. This function
+#' is ment to be used for illustration purposes only
 #' 
 #' @aliases inla.qreordering qreordering
-#' @param graph A `(inla-)graph` object
-#' @param reordering The name of the reordering algorithm to be used; either one of the names
-#'     listed in `inla.reorderings()`. The default is "auto" which (might) try several
-#'     reordering algorithm and use the best one for this particular matrix.
+#' @param graph An `(inla-)graph` object
+#' @param reordering The reordering algorithm to be used; see `?sTiles_qreordering`
 #' @return `inla.qreordering` returns a list with the name of the reordering algorithm used or
-#'     found, the reordering code for the reordering algorithm, the actual reordering and its
+#'     found, the reordering code for the reordering algorithm, the reordering and its
 #'     inverse.
 #' @author Havard Rue \email{hrue@@r-inla.org}
 #' @examples
 #' 
-#'  g = system.file("demodata/germany.graph", package="INLA")
-#'  r = inla.qreordering(g)
-#'  m = inla.graph2matrix(g)
-#'  r = inla.qreordering(m)
+#'  g <- system.file("demodata/germany.graph", package="INLA")
+#'  r <- inla.qreordering(g)
+#'  m <- inla.graph2matrix(g)
+#'  r <- inla.qreordering(m)
 #' 
 #' @name qreordering
 #' @rdname qreordering
-#' @export
+#' @export 
 
-`inla.qreordering` <- function(graph, reordering = inla.reorderings())
+`inla.qreordering` <- function(graph = NULL, reordering = NULL)
+{
+    num.threads = inla.getOption("num.threads")
+    cores <- inla.num.threads.to.cores(num.threads)
+    if (is.null(reordering)) reordering <- 9L
+    
+    if (inla.is.matrix(graph)) {
+        Q <- inla.as.sparse(graph)
+    } else if (inla.is.fmesher.file(graph)) {
+        Q <- inla.as.sparse(inla.graph2matrix(inla.read.fmesher.file(graph)))
+    } else {
+        Q <- inla.graph2matrix(inla.read.graph(graph))
+    }
+    
+    return (sTiles::sTiles_qreordering(Q, ordering = reordering, cores = cores))
+}
+
+
+`inla.qreordering.ORIG` <- function(graph, reordering = inla.reorderings())
 {
     reordering <- match.arg(reordering)
 

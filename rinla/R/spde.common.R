@@ -417,7 +417,6 @@ inla.spde.models <- function(function.names = FALSE) {
 #' Old methods fo sampling from a SPDE model.  For new code, use
 #' [inla.spde.precision()] and [inla.qsample()] instead.
 #'
-#'
 #' @aliases inla.spde.sample inla.spde.sample.default
 #' @aliases inla.spde.sample.inla.spde
 #' @param precision A precision matrix.

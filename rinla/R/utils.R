@@ -1187,3 +1187,24 @@
     ## so it can safely be used in file names like file.path("/dev/shm", paste0("app_", id))
     gsub("[^a-zA-Z0-9_-]", "_", id)
 }
+
+`inla.num.threads.to.cores` <- function(num.threads = inla.getOption("num.threads"))
+{
+    if (is.null(num.threads))
+        num.threads <- inla.getOption("num.threads")
+    
+    nt <- as.numeric(strsplit(as.character(num.threads), ":")[[1L]])
+    if (length(nt) == 0) {
+        cores <- parallel::detectCores(all.tests = TRUE)
+        cores <- if (cores > 8) (cores - 4) else (cores -2)
+    } else if (length(nt) == 1) {
+        cores <- nt[1]
+    } else if (length(nt) >= 2) {
+        cores <- nt[1] * nt[2]
+    } else {
+        cores <- 1
+    }
+    if (is.na(cores)) cores <- 1
+    cores <- max(1, cores)
+    return (cores)
+}

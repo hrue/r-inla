@@ -1,22 +1,40 @@
-### #' Compute log-determinants for a GMRF 
-### #' 
-### #' Computes the log-determinant of (Q + d * I) with optional constraints, for a possible sequence of d's
-### #' 
-### #' @aliases inla.qsample qsample
-### #' @param Q The precision matrix or a filename containing it.
-### #' @param d A possible vector of values (default d=0)
-### #' @param constr Optional linear constraints; see `?INLA::f` and argument `extraconstr`
-### #' @param num.threads Number of threads to use. If in format "A:B:C", then "A" is used.
-### #' @return The log-determinant of (Q + d * I) 
-### #' 
-### #' @author Havard Rue \email{hrue@@r-inla.org}
-### #' @examples
-### #' 
-### #' @name qlogdet
-### #' @rdname qlogdet
-### #' @export
+#' Computes the log-determinant of (Q + d * I) with optional constraints, for a possible sequence of d's
+#'
+#' This function is a wrapper for `sTiles_qlogdet()` with similar arguments
+#' 
+#' @aliases inla.qlogdet qlogdet
+#' @param Q The precision matrix or a filename containing it.
+#' @param d A possible vector of values (default d=0)
+#' @param constr Optional linear constraints; see `?INLA::f` and argument `extraconstr`
+#' @param num.threads Number of threads to use. If in format "A:B" or "A:B:C", then "A*B" is used.
+#' @return The log-determinant of (Q + d * I) as a vector
+#' 
+#' @author Havard Rue \email{hrue@@r-inla.org}
+#' @examples
+#' 
+#' n <- 23
+#' A <- matrix(runif(n^2), n, n)
+#' Q <- A %*% t(A)
+#' m <- 7
+#' d <- n * runif(m)
+#' res <- c()
+#' for(dd in d) {
+#'     res <- c(res, as.numeric(determinant(Q + dd * diag(n))$modulus))
+#' }
+#' err <- max(abs(inla.qlogdet(Q, d = d) - res))
+#'
+#' @name qlogdet
+#' @rdname qlogdet
+#' @export
 
-`inla.qlogdet` <- function(Q, d = 0, constr, num.threads = NULL)
+`inla.qlogdet` <- function(Q, d = 0, constr = NULL, num.threads = inla.getOption("num.threads"))
+{
+    stopifnot(!missing(Q) && (is.matrix(Q) || is(Q, "Matrix")))
+    cores <- inla.num.threads.to.cores(num.threads)
+    return (sTiles::sTiles_qlogdet(Q = Q, d = d, constr = constr, cores = cores))
+}
+
+`inla.qlogdet.ORIG` <- function(Q, d = 0, constr, num.threads = NULL)
 {
     t.dir <- inla.tempdir()
     smtp <- match.arg(inla.getOption("smtp"), c("stiles", "taucs", "band", "default"))
