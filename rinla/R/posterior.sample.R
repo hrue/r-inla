@@ -370,12 +370,7 @@ inla.posterior.sample <- function(n = 1L, result, selection = list(),
                                   parallel.configs = TRUE, verbose = FALSE)
 {
     if (is.null(seed)) seed <- 0
-    if (seed == 0) {
-        cores <- inla.num.threads.to.cores(num.threads)
-    } else {
-        cores <- 1
-        seed <- abs(seed)
-    }
+    cores <- if (seed == 0) inla.num.threads.to.cores(num.threads) else 1
 
     stopifnot(!missing(result) && inherits(result, "inla"))
     if (is.null(result$misc$configs)) {

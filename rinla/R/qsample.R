@@ -69,6 +69,8 @@
     if (missing(sample)) sample <- NULL
     if (!is.null(sample)) logdens <- TRUE
 
+    warning("Fix this seed < 0 case in inla.qsample")
+    if (seed < 0) seed <- 0
     r <- sTiles::sTiles_qsample(n = n, Q = Q, b = b, mu = mu, sample = sample,
                                 constr = constr, seed = seed, cores = cores)
 
