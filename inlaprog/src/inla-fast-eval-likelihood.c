@@ -628,7 +628,7 @@ void loglikelihood_fast_eval_nbinomial_log_link(int POSSIBLY_UNUSED(thread_id), 
 	}
 
 	if (nt > 1) {
-#pragma omp parallel for num_threads(2) schedule(static)
+#pragma omp parallel for num_threads(2) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 		for (int k = 0; k < 2; k++) {
 			if (k == 0) {
 				LGAMMAfn_m(n, xarg, lgam);

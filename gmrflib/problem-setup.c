@@ -171,7 +171,7 @@ int dgemm_special(int m, int n, double *C, double *UNUSED(A), double *B, GMRFLib
 		nt = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
 		tref = -GMRFLib_timer();
 	}
-#pragma omp parallel for num_threads(nt) schedule(static) if(nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC) if(nt > 1)
 	for (int k = 0; k < storage[id]->K; k++) {
 		int i = storage[id]->ii[k];
 		int j = storage[id]->jj[k];

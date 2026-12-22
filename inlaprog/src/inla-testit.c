@@ -5603,13 +5603,13 @@ int testit(int argc, char **argv)
 		GMRFLib_openmp_implement_strategy_special(n, m);
 		double s = 0.0;
 
-#       pragma omp parallel for num_threads(n) schedule(static) reduction(+: s)
+#       pragma omp parallel for num_threads(n) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC) reduction(+: s)
 		for (int i = 0; i < n; i++) {
 			int tnum1 = omp_get_thread_num();
 			int cpu1 = 0;
 
 			GMRFLib_numa_get(&cpu1, NULL);
-#       pragma omp parallel for num_threads(m) schedule(static)
+#       pragma omp parallel for num_threads(m) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 			for (int j = 0; j < m; j++) {
 				s += i * j + i;
 
@@ -7153,13 +7153,13 @@ int testit(int argc, char **argv)
 
 	case 216:
 	{
-		printf("Number of   cores %d\n", GMRFLib_MAX_THREADS());
+		printf("Number of   cores  %d\n", GMRFLib_MAX_THREADS());
 		int p_cores = inla_num_p_cores(1);
 		printf("Number of P-cores %d\n", p_cores);
 		omp_set_num_threads(p_cores);
 		double *xx = Calloc(p_cores, double);
 
-#       pragma omp parallel for schedule(static)
+#       pragma omp parallel for schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 		for (int i = 0; i < p_cores; i++) {
 			int tid = omp_get_thread_num();
 			inla_lock_thread_to_p_core(tid, 1);

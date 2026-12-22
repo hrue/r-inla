@@ -864,7 +864,7 @@ int GMRFLib_graph_sort(GMRFLib_graph_tp *graph)
 	if (unlikely(!graph)) {
 		return GMRFLib_SUCCESS;
 	}
-#pragma omp parallel for schedule(static) num_threads(GMRFLib_openmp->max_threads_inner) if(GMRFLib_openmp->max_threads_inner > 1)
+#pragma omp parallel for schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC) num_threads(GMRFLib_openmp->max_threads_inner) if(GMRFLib_openmp->max_threads_inner > 1)
 	for (int i = 0; i < graph->n; i++) {
 		if (unlikely(graph->nnbs[i])) {
 			GMRFLib_qsort(graph->nbs[i], (size_t) graph->nnbs[i], sizeof(int), GMRFLib_icmp);

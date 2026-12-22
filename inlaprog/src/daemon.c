@@ -233,6 +233,13 @@ static void sigchld_handler(int sig)
 	errno = saved_errno;
 }
 
+// suppress the warning:
+// src/daemon.c: In function ‘run_inla_daemon_server’:
+// src/daemon.c:268:17: warning: ‘strncpy’ output may be truncated copying 107 bytes from a string of length 107 [-Wstringop-truncation]
+//                  strncpy(addr.sun_path, sock_path, sizeof(addr.sun_path) - 1);
+//                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstringop-truncation"
 int run_inla_daemon_server(void)
 {
 	struct sigaction sa;
@@ -329,3 +336,5 @@ int run_inla_daemon_server(void)
 	close(server_fd);
 	return 0;
 }
+
+#pragma GCC diagnostic pop

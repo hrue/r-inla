@@ -22,7 +22,7 @@ GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *arg, d
 			}
 		}
 
-#pragma omp parallel for num_threads(nt_overall) schedule(static) if(nt_overall > 1)
+#pragma omp parallel for num_threads(nt_overall) schedule(static, 1) if(nt_overall > 1)
 		for (int k = 0; k < m; k++) {
 			Data_section_tp *ds = a->data_sections + a->ds_fast_eval->idx[k];
 			// could be nested parallel below here

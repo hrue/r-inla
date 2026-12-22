@@ -8,15 +8,14 @@ static int csr_store_debug = 0;
 int GMRFLib_csr_init_store(void)
 {
 	GMRFLib_ENTER_FUNCTION;
-	csr_store_debug = GMRFLib_DEBUG_IF_TRUE();
-
-	if (csr_store_use) {
-		if (csr_store_must_init) {
-			map_strvp_init_hint(&csr_store, 128);
-			csr_store_must_init = 0;
-			if (csr_store_debug) {
-				printf("\tcsr_store: init storage\n");
-			}
+	if (csr_store_use && csr_store_must_init) {
+		if (!csr_store_debug) {
+			csr_store_debug = GMRFLib_DEBUG_IF_TRUE();
+		}
+		map_strvp_init_hint(&csr_store, 128);
+		csr_store_must_init = 0;
+		if (csr_store_debug) {
+			printf("\tcsr_store: init storage\n");
 		}
 	}
 	GMRFLib_LEAVE_FUNCTION;
@@ -72,7 +71,6 @@ int GMRFLib_csr_duplicate(GMRFLib_csr_tp **csr_to, GMRFLib_csr_tp *csr_from, int
 		int n1 = GMRFLib_align_len(n + 1, sizeof(int));
 		int len = n1 + na;
 		int llen = GMRFLib_align_len(len, sizeof(int));
-
 		(*csr_to)->copy_only = csr_from->copy_only;
 		(*csr_to)->s = Calloc(1, GMRFLib_csr_skeleton_tp);
 		(*csr_to)->s->sha = NULL;
@@ -80,7 +78,6 @@ int GMRFLib_csr_duplicate(GMRFLib_csr_tp **csr_to, GMRFLib_csr_tp *csr_from, int
 		(*csr_to)->s->n = n;
 		(*csr_to)->s->na = na;
 		(*csr_to)->s->iwork = Malloc(llen, int);
-
 		(*csr_to)->s->ia = (*csr_to)->s->iwork;
 		(*csr_to)->s->ja = (*csr_to)->s->iwork + n1;
 		Memcpy((void *) ((*csr_to)->s->iwork), (void *) (csr_from->s->iwork), (size_t) llen * sizeof(int));
@@ -93,17 +90,15 @@ int GMRFLib_csr_duplicate(GMRFLib_csr_tp **csr_to, GMRFLib_csr_tp *csr_from, int
 				(*csr_to)->a = csr_from->a;
 			} else {
 				(*csr_to)->a = Calloc(csr_from->s->na, double);
-
 				Memcpy((void *) ((*csr_to)->a), (void *) (csr_from->a), (size_t) (csr_from->s->na) * sizeof(double));
 			}
 		} else {
 			(*csr_to)->copy_only = 0;
 			(*csr_to)->a = Calloc(csr_from->s->na, double);
-
 			Memcpy((void *) ((*csr_to)->a), (void *) (csr_from->a), (size_t) (csr_from->s->na) * sizeof(double));
 		}
 	} else {
-		Assert(0 == 1);
+		Assert(0 == 1 && "This should not happen");
 	}
 
 	return GMRFLib_SUCCESS;
@@ -126,7 +121,6 @@ GMRFLib_csr_skeleton_tp *GMRFLib_csr_skeleton(GMRFLib_graph_tp *graph)
 
 	if (csr_store_use && graph->sha) {
 		void **p = NULL;
-
 		p = map_strvp_ptr(&csr_store, (char *) graph->sha);
 		if (csr_store_debug) {
 			if (p) {
@@ -206,7 +200,7 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 #define M (*csr)
 	M = Calloc(1, GMRFLib_csr_tp);
 	M->s = GMRFLib_csr_skeleton(graph);
-
+	
 	if (Qfunc == GMRFLib_tabulate_Qfunction_std) {
 		GMRFLib_tabulate_Qfunc_arg_tp *arg = (GMRFLib_tabulate_Qfunc_arg_tp *) Qfunc_arg;
 		if (arg->Q) {
@@ -233,7 +227,7 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 				nt_loc = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
 				tref = -GMRFLib_timer();
 			}
-#pragma omp parallel for num_threads(nt_loc) schedule(static) if(nt_loc > 1)
+#pragma omp parallel for num_threads(nt_loc) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC) if(nt_loc > 1)
 			for (int i = 0; i < M->s->n; i++) {
 				for (int k = M->s->ia[i]; k < M->s->ia[i + 1]; k++) {
 					int j = M->s->ja[k];
@@ -255,7 +249,7 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 				nt_loc = GMRFLib_adapt_nt_get(tag, tnum, level, num_threads);
 				tref = -GMRFLib_timer();
 			}
-#pragma omp parallel for num_threads(nt_loc) schedule(static) if(nt_loc > 1)
+#pragma omp parallel for num_threads(nt_loc) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC) if(nt_loc > 1)
 			for (int i = 0; i < M->s->n; i++) {
 				int k = M->s->ia[i];
 				Qfunc(thread_id, i, -1, &(M->a[k]), Qfunc_arg);

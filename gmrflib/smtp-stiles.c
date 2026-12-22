@@ -815,7 +815,7 @@ void GMRFLib_stiles_unbind_group(int in_group)
 		return;
 
 	// need to do this one in parallel
-#pragma omp parallel for num_threads(store->n_within_group[in_group]) schedule(static)
+#pragma omp parallel for num_threads(store->n_within_group[in_group]) schedule(static, 1)
 	for (int j = 0; j < store->n_within_group[in_group]; j++) {
 		GMRFLib_stiles_idx_tp stiles_idx = { in_group, j, 0 };
 		GMRFLib_stiles_unbind(&stiles_idx);

@@ -1,8 +1,8 @@
 // this is the optimized version of the inla-fast-eval-likelihood.c
 
 #define FE_BLOCK_SIZE 512
-#define FE_GUIDED_MIN_CHUNK 8
 #define FE_OMP_LIMIT 65536
+#define FE_CHUNK_SIZE GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC
 
 void inla_zero_if_true(int n, double *RESTRICT x, const bool *RESTRICT b)
 {
@@ -17,9 +17,9 @@ void inla_zero_if_true(int n, double *RESTRICT x, const bool *RESTRICT b)
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
-						       double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
+						       double *RESTRICT_UNUSED(x), double *RESTRICT acoof, double *RESTRICT bcoof,
+						       double *RESTRICT ccoof)
 {
-	(void) x;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
@@ -51,7 +51,7 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 				const bool d1 = e->d1;
 
 				if (likely(w1 && d1)) {
-#pragma omp parallel for simd schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT)
+#pragma omp parallel for simd schedule(simd: static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT)
 					for (int i = 0; i < n; i++) {
 						double yi = y[i] - offset[i];
 						pre_a[i] = fma(-0.5, yi * yi, LOG_NORMC_GAUSSIAN);
@@ -60,7 +60,7 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 					}
 				} else {
 					const double *RESTRICT d = e->d_idx->val;
-#pragma omp parallel for simd schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT)
+#pragma omp parallel for simd schedule(simd: static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT)
 					for (int i = 0; i < n; i++) {
 						double yi = y[i] - offset[i];
 						double tau = w1 ? 1.0 : w[i];
@@ -90,7 +90,7 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 		Memcpy(ccoof + j0, pre_c, n * sizeof(double));
 	} else {
 		const int *RESTRICT idx = e->d_idx->idx;
-#pragma omp simd
+#pragma omp parallel for simd schedule(simd: static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT && nt > 1)
 		for (int i = 0; i < n; i++) {
 			int j = idx[i];
 			acoof[j] = pre_a[i];
@@ -106,9 +106,9 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_UNUSED(nt), void *arg,
-						    double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
+						    double *RESTRICT_UNUSED(x), double *RESTRICT acoof, double *RESTRICT bcoof,
+						    double *RESTRICT ccoof)
 {
-	(void) x;
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
 	double log_prec_limit = -log(INLA_REAL_SMALL);
@@ -232,7 +232,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 				e->zeroE = Calloc(n, bool);
 				GMRFLib_log(n, e->E, tmp);
 				// need to handle the case E=0, as we have defined log(E)=0 for the Poisson...
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT && nt > 1)
 				for (int i = 0; i < n; i++) {
 					if (ISZERO(e->E[i])) {
 						e->zeroE[i] = 1;
@@ -267,7 +267,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 		double *RESTRICT ccoof_j0 = ccoof + j0;
 
 		if (likely(e->d1)) {
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 			for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 				double xx[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -295,7 +295,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 			}
 		} else {
 			const double *RESTRICT d = e->d_idx->val;
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 			for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 				double xx[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -327,7 +327,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 		const int *RESTRICT idx = e->d_idx->idx;
 
 		if (likely(e->d1)) {
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 			for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 				double xx[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -356,7 +356,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 			}
 		} else {
 			const double *RESTRICT d = e->d_idx->val;
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 			for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 				double xx[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -411,7 +411,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 			store0_ptr = e->store0;
 			if (!store0_ptr) {
 				double *tmp = Malloc(n, double);
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 				for (int i = 0; i < n; i++) {
 					gsl_sf_result res = { 0, 0 };
 					gsl_sf_lnchoose_e((unsigned int) e->nb[i], (unsigned int) e->y[i], &res);
@@ -440,7 +440,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 		double *RESTRICT bcoof_seq = bcoof + j0;
 		double *RESTRICT ccoof_seq = ccoof + j0;
 
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 		for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 			double xx[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -473,7 +473,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 	} else {
 		const int *RESTRICT idx = e->d_idx->idx;
 
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 		for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 			double xx[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -538,7 +538,7 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int POSSIBLY_UNUS
 				for (int i = 0; i < n; i++) {
 					tmp[i] += e->offset[i];
 				}
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 				for (int i = 0; i < n; i++) {
 					tmpp[i] = my_gsl_sf_lnfact((int) y[i]);
 				}
@@ -570,7 +570,7 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int POSSIBLY_UNUS
 		const double *RESTRICT d = e->d_idx->val;
 		const int is_d1 = e->d1;
 
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 		for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 			double nn[FE_BLOCK_SIZE] __attribute__((aligned(64)));
@@ -671,7 +671,7 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int POSSIBLY_UNUS
 		const double *RESTRICT d = e->d_idx->val;
 		const int is_d1 = e->d1;
 
-#pragma omp parallel for num_threads(nt) schedule(guided, FE_GUIDED_MIN_CHUNK) if(parallel: n > FE_OMP_LIMIT && nt > 1)
+#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
 		for (int i0 = 0; i0 < n; i0 += FE_BLOCK_SIZE) {
 
 			double nn[FE_BLOCK_SIZE] __attribute__((aligned(64)));

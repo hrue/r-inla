@@ -25,11 +25,25 @@ __BEGIN_DECLS
  *
  */
 // same definition as in GMRFLibP.h...
+#       if !defined(UNUSED)
+#              ifdef __GNUC__
+#                     define UNUSED(x) UNUSED_ ## x __attribute__((__unused__))
+#              else
+#                     define UNUSED(x) UNUSED_ ## x
+#              endif
+#       endif
 #       if !defined(POSSIBLY_UNUSED)
 #              ifdef __GNUC__
-#                     define POSSIBLY_UNUSED(x) __attribute__((__unused__)) x
+#                     define POSSIBLY_UNUSED(x) x __attribute__((__unused__))
 #              else
 #                     define POSSIBLY_UNUSED(x) x
+#              endif
+#       endif
+#       if !defined(POSSIBLY_UNUSED_FUNC)
+#              ifdef __GNUC__
+#                     define POSSIBLY_UNUSED_FUNC(x) __attribute__((__unused__)) x
+#              else
+#                     define POSSIBLY_UNUSED_FUNC(x) x
 #              endif
 #       endif
     typedef enum {
@@ -209,9 +223,8 @@ inla_cgeneric_func_tp inla_cgeneric_iid_model;
 inla_cgeneric_func_tp inla_cgeneric_ar1_model;
 inla_cgeneric_func_tp inla_cgeneric_generic0_model;
 
-static void POSSIBLY_UNUSED(inla_cgeneric_data_print) (FILE * fp, inla_cgeneric_data_tp * data) {
+static void POSSIBLY_UNUSED_FUNC(inla_cgeneric_data_print) (FILE * fp, inla_cgeneric_data_tp * data) {
 	fp = (fp ? fp : stdout);
-
 	fprintf(fp, "\nContent of cgeneric_data\n");
 	fprintf(fp, "\tthread.max   = [%1d]\n", data->threads.max);
 	fprintf(fp, "\tthread.outer = [%1d]\n", data->threads.outer);

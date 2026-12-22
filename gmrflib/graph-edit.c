@@ -10,7 +10,7 @@ int GMRFLib_ged_init3(GMRFLib_ged_tp **ged, int n, int *len, int num_threads)
 	(*ged)->n = n;
 	(*ged)->n_alloc = n;
 	(*ged)->Q = Calloc((*ged)->n_alloc, map_ii);
-#pragma omp parallel for num_threads(num_threads) schedule(static)
+#pragma omp parallel for num_threads(num_threads) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 	for (int i = 0; i < n; i++) {
 		map_ii_init_hint(&((*ged)->Q[i]), (size_t) IMAX(1, len[i]));
 	}

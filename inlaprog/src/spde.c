@@ -154,35 +154,22 @@ int inla_spde_KT_model_init(inla_spde_theta_tp *theta_model, GMRFLib_matrix_tp *
 	return INLA_OK;
 }
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wattributes"
-__attribute__((target_clones(INLA_CLONE_TARGETS "default")))
 double inla_spde_KT_model_eval(int thread_id, inla_spde_theta_tp *theta_model, int idx)
 {
-	int i;
-	double value;
-
+	double value = 0.0;
 	if (theta_model->theta_extra && theta_model->theta_extra[thread_id]) {
-		/*
-		 * use the one from extra 
-		 */
-		// printf("From extra %g\n", theta_model->theta_extra[thread_id][0]);
-		for (i = 0, value = 0.0; i < theta_model->ntheta; i++) {
+		// use the one from extra 
+		for (int i = 0; i < theta_model->ntheta; i++) {
 			value += theta_model->theta_extra[thread_id][i] * theta_model->basis[idx][i];
 		}
 	} else {
-		/*
-		 * use the common one 
-		 */
-		// printf("From general %g\n", theta_model->theta[0][thread_id][0]);
-		for (i = 0, value = 0.0; i < theta_model->ntheta; i++) {
+		// use the common one 
+		for (int i = 0; i < theta_model->ntheta; i++) {
 			value += theta_model->theta[i][thread_id][0] * theta_model->basis[idx][i];
 		}
 	}
 	return exp(value);
 }
-
-#pragma GCC diagnostic pop
 
 int inla_spde_KT_model_eval2(int thread_id, double *value0, double *value1, inla_spde_theta_tp *theta_model, int idx, int iidx)
 {
@@ -190,35 +177,27 @@ int inla_spde_KT_model_eval2(int thread_id, double *value0, double *value1, inla
 	 * for speedup; do this for two locations at the same time 
 	 */
 
-	int i;
-	double t, *b0 = NULL, *b1 = NULL;
-
-	*value0 = 0.0;
-	*value1 = 0.0;
-	b0 = theta_model->basis[idx];
-	b1 = theta_model->basis[iidx];
+	double *b0 = theta_model->basis[idx];
+	double *b1 = theta_model->basis[iidx];
+	double val[2] = { 0 };
 
 	if (theta_model->theta_extra && theta_model->theta_extra[thread_id]) {
-		/*
-		 * use the theta defined from extra() 
-		 */
-		for (i = 0; i < theta_model->ntheta; i++) {
-			t = theta_model->theta_extra[thread_id][i];
-			*value0 += t * b0[i];
-			*value1 += t * b1[i];
+		// use the theta defined from extra() 
+		for (int i = 0; i < theta_model->ntheta; i++) {
+			double t = theta_model->theta_extra[thread_id][i];
+			val[0] += t * b0[i];
+			val[1] += t * b1[i];
 		}
 	} else {
-		/*
-		 * use the common theta 
-		 */
-		for (i = 0; i < theta_model->ntheta; i++) {
-			t = theta_model->theta[i][thread_id][0];
-			*value0 += t * b0[i];
-			*value1 += t * b1[i];
+		// use the common theta 
+		for (int i = 0; i < theta_model->ntheta; i++) {
+			double t = theta_model->theta[i][thread_id][0];
+			val[0] += t * b0[i];
+			val[1] += t * b1[i];
 		}
 	}
-	*value0 = exp(*value0);
-	*value1 = exp(*value1);
+	*value0 = exp(val[0]);
+	*value1 = exp(val[1]);
 
 	return INLA_OK;
 }

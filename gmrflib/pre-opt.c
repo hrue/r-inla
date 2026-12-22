@@ -262,7 +262,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	GMRFLib_idxval_tp **ivs = GMRFLib_idxval_ncreate_x(num_threads, IMAX(1, nbeta + nf), 1);
 
-#pragma omp parallel for num_threads(num_threads) schedule(static)
+#pragma omp parallel for num_threads(num_threads) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 	for (int i = 0; i < npred; i++) {
 		int tnum = omp_get_thread_num();
 		GMRFLib_idxval_tp *iv = ivs[tnum];
@@ -329,7 +329,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 		for (int k = 1; k < num_threads + 1; k++) {
 			lim[k] = (N * k) / num_threads;
 		}
-#pragma omp parallel for num_threads(num_threads) schedule(static)
+#pragma omp parallel for num_threads(num_threads) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 		for (int kk = 0; kk < num_threads; kk++) {
 			int cut_low = lim[kk];
 			int cut_high = lim[kk + 1];
@@ -601,7 +601,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 
 	int *len = Malloc(N, int);
 	GMRFLib_ifill(N, 1, len);
-#pragma omp parallel for num_threads(num_threads) schedule(static)
+#pragma omp parallel for num_threads(num_threads) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 	for (int i = 0; i < gen_len_At; i++) {
 		for (int kk = 0; kk < gen_At[i]->n; kk++) {
 			int k = gen_At[i]->idx[kk];
@@ -619,7 +619,7 @@ int GMRFLib_preopt_init(GMRFLib_preopt_tp **preopt, int npred, int nf, int **c, 
 	GMRFLib_ged_init3(&ged, N, len, num_threads);
 	SHOW_TIME("like graph - part 2");
 
-#pragma omp parallel for num_threads(num_threads) schedule(static)
+#pragma omp parallel for num_threads(num_threads) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)
 	for (int i = 0; i < gen_len_At; i++) {
 		for (int kk = 0; kk < gen_At[i]->n; kk++) {
 			int k = gen_At[i]->idx[kk];

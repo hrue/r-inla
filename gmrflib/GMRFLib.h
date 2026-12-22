@@ -92,12 +92,15 @@
 #       if defined(__cplusplus) || defined(__GNUC__) || defined(_MSC_VER)
     // Use the compiler-extended version for C++ or flexible C compilers
 #              define RESTRICT __restrict
+#              define RESTRICT_UNUSED(x) __restrict x __attribute__((__unused__))
 #       elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L
     // Use the standard keyword for C99+ compliant C compilers
 #              define RESTRICT restrict
+#              define RESTRICT_UNUSED(x) restrict x
 #       else
     // Fall back to nothing for ancient compilers
 #              define RESTRICT
+#              define RESTRICT_UNUSED(x) x
 #       endif
 
 #       if defined(__GNUC__) || defined(__clang__)

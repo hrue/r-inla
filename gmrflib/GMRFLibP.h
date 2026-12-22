@@ -31,19 +31,17 @@ __BEGIN_DECLS
 #              define FORTRAN_CHARLEN_T int
 #       endif
 #       define F_ONE ((FORTRAN_CHARLEN_T)1)
-// see https://stackoverflow.com/questions/3599160/how-to-suppress-unused-parameter-warnings-in-c
 #       ifdef __GNUC__
 #              define UNUSED(x) UNUSED_ ## x __attribute__((__unused__))
+#              define POSSIBLY_UNUSED(x) x __attribute__((__unused__))
+#              define POSSIBLY_UNUSED_FUNC(x) __attribute__((__unused__)) x
 #       else
 #              define UNUSED(x) UNUSED_ ## x
+#              define POSSIBLY_UNUSED(x) x
+#              define POSSIBLY_UNUSED_FUNC(x) x
 #       endif
 #       if defined(NDEBUG)
 #              error The code assume that NDEBUG is *NOT* defined
-#       endif
-#       ifdef __GNUC__
-#              define POSSIBLY_UNUSED(x) __attribute__((__unused__)) x
-#       else
-#              define POSSIBLY_UNUSED(x) x
 #       endif
 #       if 1
 #              ifdef __cplusplus
@@ -58,36 +56,34 @@ __BEGIN_DECLS
 #              define aligned_int    int
 #       endif
 #       pragma omp declare simd
-static double POSSIBLY_UNUSED(SQR) (double x) {
+static double POSSIBLY_UNUSED_FUNC(SQR) (double x) {
 	return (x * x);
 }
 
 #       pragma omp declare simd
-static int POSSIBLY_UNUSED(ISQR) (int ix) {
+static int POSSIBLY_UNUSED_FUNC(ISQR) (int ix) {
 	return (ix * ix);
 }
 
 #       pragma omp declare simd
-static double POSSIBLY_UNUSED(POW3) (double x) {
+static double POSSIBLY_UNUSED_FUNC(POW3) (double x) {
 	return (x * x * x);
 }
 
 #       pragma omp declare simd
-static int POSSIBLY_UNUSED(IPOW3) (int ix) {
+static int POSSIBLY_UNUSED_FUNC(IPOW3) (int ix) {
 	return (ix * ix * ix);
 }
 
 #       pragma omp declare simd
-static double POSSIBLY_UNUSED(POW4) (double x) {
+static double POSSIBLY_UNUSED_FUNC(POW4) (double x) {
 	double xx = x * x;
-
 	return (xx * xx);
 }
 
 #       pragma omp declare simd
-static int POSSIBLY_UNUSED(IPOW4) (int ix) {
+static int POSSIBLY_UNUSED_FUNC(IPOW4) (int ix) {
 	int ixx = ix * ix;
-
 	return (ixx * ixx);
 }
 
@@ -101,44 +97,44 @@ static int POSSIBLY_UNUSED(IPOW4) (int ix) {
 #              define DMIN(a_, b_) fmin(a_, b_)
 #       else
 #              pragma omp declare simd
-static double POSSIBLY_UNUSED(DMAX) (double a, double b) {
+static double POSSIBLY_UNUSED_FUNC(DMAX) (double a, double b) {
 	return ((a) > (b) ? (a) : (b));
 }
 
 #              pragma omp declare simd
-static double POSSIBLY_UNUSED(DMIN) (double a, double b) {
+static double POSSIBLY_UNUSED_FUNC(DMIN) (double a, double b) {
 	return ((a) < (b) ? (a) : (b));
 }
 #       endif
 
 #       pragma omp declare simd
-static int POSSIBLY_UNUSED(IMAX) (int a, int b) {
+static int POSSIBLY_UNUSED_FUNC(IMAX) (int a, int b) {
 	return ((a) > (b) ? (a) : (b));
 }
 
 #       pragma omp declare simd
-static size_t POSSIBLY_UNUSED(sMAX) (size_t a, size_t b) {
+static size_t POSSIBLY_UNUSED_FUNC(sMAX) (size_t a, size_t b) {
 	return ((a) > (b) ? (a) : (b));
 }
 
 #       pragma omp declare simd
-static int POSSIBLY_UNUSED(IMIN) (int a, int b) {
+static int POSSIBLY_UNUSED_FUNC(IMIN) (int a, int b) {
 	return ((a) < (b) ? (a) : (b));
 }
 
 #       pragma omp declare simd
-static size_t POSSIBLY_UNUSED(sMIN) (size_t a, size_t b) {
+static size_t POSSIBLY_UNUSED_FUNC(sMIN) (size_t a, size_t b) {
 	return ((a) < (b) ? (a) : (b));
 }
 
 #       pragma omp declare simd
-static int POSSIBLY_UNUSED(ITRUNCATE) (int x, int low, int high) {
+static int POSSIBLY_UNUSED_FUNC(ITRUNCATE) (int x, int low, int high) {
 	// #define ITRUNCATE(x, low, high) IMIN(IMAX(x, low), high)
 	return IMIN(IMAX(x, low), high);
 }
 
 #       pragma omp declare simd
-static double POSSIBLY_UNUSED(TRUNCATE) (double x, double low, double high) {
+static double POSSIBLY_UNUSED_FUNC(TRUNCATE) (double x, double low, double high) {
 	// #define TRUNCATE(x, low, high) DMIN( DMAX(x, low), high) 
 	return DMIN(DMAX(x, low), high);
 }
@@ -740,7 +736,7 @@ typedef enum {
 		double ** work__ = Calloc(nt__, double *);		\
 		Assert(work__);						\
 									\
-                _Pragma("omp parallel for num_threads(nt__) if (nt__ > 1) schedule(static)") \
+                _Pragma("omp parallel for num_threads(nt__) if (nt__ > 1) schedule(static, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC)") \
 			CODE_BLOCK;					\
 									\
 		for (int i_ = 0; i_ < nt__; i_++) {			\
