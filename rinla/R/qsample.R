@@ -73,11 +73,8 @@
                                 constr = constr, seed = seed, cores = cores)
 
     if (is.null(sample) && !logdens) {
-        return (r$x)
+        return (r$sample)
     } else {
-        nm <- names(r)
-        nm[which(nm == "x")] <- "sample" 
-        names(r) <- nm
         return(r)
     }
 }
