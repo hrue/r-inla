@@ -42,8 +42,13 @@ int GMRFLib_openmp_implement_strategy_special(int outer, int inner)
 
 int GMRFLib_openmp_implement_strategy(GMRFLib_openmp_place_tp place, void *arg, GMRFLib_smtp_tp *smtp)
 {
-	GMRFLib_ENTER_FUNCTION;
+	// TODO: this functions is left behind, and does not do well, need to redo the whole setup...
 
+	// why is there two things essentially doing the same thing? 
+	// GMRFLib_openmp->max_threads_outer = GMRFLib_openmp->max_threads_nested[0];
+	// GMRFLib_openmp->max_threads_inner = GMRFLib_openmp->max_threads_nested[1];
+	
+	GMRFLib_ENTER_FUNCTION;
 	int debug = GMRFLib_DEBUG_IF_TRUE();
 	int nt;
 	int ntmax = GMRFLib_MAX_THREADS();
@@ -436,30 +441,22 @@ int GMRFLib_openmp_implement_strategy(GMRFLib_openmp_place_tp place, void *arg, 
 	}
 	}
 
-	if (0) {
-		P(place);
-		if (place > GMRFLib_OPENMP_PLACES_NONE)
-			abort();
-		printf("place = %s\n", GMRFLib_OPENMP_PLACE_NAME(place));
-		P(GMRFLib_openmp->max_threads_outer);
-		P(GMRFLib_openmp->max_threads_inner);
-	}
-
 	int nested = (GMRFLib_openmp->max_threads_outer > 1 && GMRFLib_openmp->max_threads_inner > 1);
-
-	// P(nested);
-
-	// only set if changed
 	if ((nested && !omp_get_nested_()) || (!nested && omp_get_nested_())) {
 		omp_set_nested_(nested);
 	}
 
 	omp_sched_t kind;
 	int chunk_size;
-
 	omp_get_schedule(&kind, &chunk_size);
-	if (kind != GMRFLib_openmp->schedule || chunk_size != GMRFLib_openmp->chunk_size) {
-		omp_set_schedule(GMRFLib_openmp->schedule, GMRFLib_openmp->chunk_size);
+	if (kind == omp_sched_guided && chunk_size != GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_GUIDED) {
+		GMRFLib_openmp->schedule = omp_sched_guided;
+		omp_set_schedule(GMRFLib_openmp->schedule, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_GUIDED);
+	} else if (kind == omp_sched_static && chunk_size != GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC) {
+		GMRFLib_openmp->schedule = omp_sched_static;
+		omp_set_schedule(GMRFLib_openmp->schedule, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC);
+	} else {
+		// nothing to do
 	}
 
 	omp_set_num_threads(GMRFLib_openmp->max_threads_outer);
@@ -470,7 +467,6 @@ int GMRFLib_openmp_implement_strategy(GMRFLib_openmp_place_tp place, void *arg, 
 	}
 
 	static char init_adapt_nt = 1;
-
 	if (init_adapt_nt) {
 		GMRFLib_adapt_nt_init(omp_max_max_nested());
 		init_adapt_nt = 0;

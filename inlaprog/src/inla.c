@@ -7387,7 +7387,6 @@ void inla_helper_init_cache(int POSSIBLY_UNUSED(verbose))
 		GMRFLib_openmp->max_threads_nested[2] = (num_p_cores > 1 ? 2 : 1);
 		GMRFLib_openmp->adaptive = (GMRFLib_openmp->max_threads_nested[2] > 1 ? 1 : 0);
 		GMRFLib_openmp->schedule = omp_sched_guided;
-		GMRFLib_openmp->chunk_size = GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_GUIDED;
 		GMRFLib_openmp->likelihood_nt = 0;
 		GMRFLib_openmp->strategy = GMRFLib_OPENMP_STRATEGY_DEFAULT;
 		GMRFLib_openmp_implement_strategy(GMRFLib_OPENMP_PLACES_DEFAULT, NULL, NULL);

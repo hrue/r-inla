@@ -713,7 +713,7 @@ typedef enum {
 		double ** work__ = Calloc(nt__, double *);		\
 		Assert(work__);						\
 									\
-                _Pragma("omp parallel for num_threads(nt__) if (nt__ > 1) schedule(guided, GMRFLib_openmp->chunk_size)") \
+                _Pragma("omp parallel for num_threads(nt__) if (nt__ > 1) schedule(guided, GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_GUIDED)") \
 			CODE_BLOCK;					\
 									\
 		for (int i_ = 0; i_ < nt__; i_++) {			\
