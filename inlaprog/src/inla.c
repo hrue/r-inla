@@ -5636,7 +5636,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			for (int k = 0; k < 2; k++) {	       /* mean and slope */
 				if (_NOT_FIXED(f_fixed[i][k])) {
 					double b = theta[count];
-
 					count++;
 					val += PRIOR_EVAL(mb->f_prior[i][k], &b);
 				}
@@ -5644,7 +5643,6 @@ double extra(int thread_id, double *theta, int ntheta, void *argument, GMRFLib_s
 			for (int k = 2; k < a->nbeta; k++) {   /* mean and slope */
 				if (_NOT_FIXED(f_fixed[i][k])) {
 					double b = theta[count];
-
 					count++;
 					// yes, we're using the prior for beta[2]
 					val += PRIOR_EVAL(mb->f_prior[i][2], &b);
@@ -5883,7 +5881,6 @@ int inla_INLA_preopt_experimental(inla_tp *mb)
 	Assert(count == N);
 
 	GMRFLib_prior_mean_tp **prior_mean = Calloc(N, GMRFLib_prior_mean_tp *);
-
 	for (count = 0, i = 0; i < mb->nf; i++) {
 		if (mb->f_bfunc2[i]) {
 			for (j = 0; j < mb->f_Ntotal[i]; j++) {

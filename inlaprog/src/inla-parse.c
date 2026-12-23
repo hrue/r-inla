@@ -15145,9 +15145,7 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			printf("\t\tprecision=[%f]\n", mb->f_precision[mb->nf]);
 		}
 
-		int fixed_default = 0;
-
-		fixed_default = iniparser_getint(ini, inla_string_join(secname, "FIXED"), fixed_default);
+		int fixed_default = iniparser_getint(ini, inla_string_join(secname, "FIXED"), 0);
 		if (fixed_default == -1) {
 			mb->f_fixed[mb->nf][0] = 1;
 		}
@@ -15157,7 +15155,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 
 		double *range = NULL;
 		range = Calloc(2, double);		       /* need this as it will be stored in the map argument */
-
 		range[0] = iniparser_getdouble(ini, inla_string_join(secname, "RANGE.LOW"), 0.0);	/* low = high ==> map = identity */
 		range[1] = iniparser_getdouble(ini, inla_string_join(secname, "RANGE.HIGH"), 0.0);
 
@@ -15176,45 +15173,35 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 			printf("\t\tfixed=[%1d]\n", mb->f_fixed[mb->nf][0]);
 		}
 		mb->f_theta[mb->nf] = Calloc(1, double **);
-
 		mb->f_theta[mb->nf][0] = beta;
-
 		mb->f_theta_map[mb->nf] = Calloc(1, map_func_tp *);
 		mb->f_theta_map_arg[mb->nf] = Calloc(1, void *);
-
 		mb->f_theta_map[mb->nf][0] = map_beta;	       /* need these */
 		mb->f_theta_map_arg[mb->nf][0] = (void *) range;	/* and this one as well */
-
 		if (!mb->f_fixed[mb->nf][0]) {
 			/*
 			 * add this \theta 
 			 */
 			mb->theta = Realloc(mb->theta, mb->ntheta + 1, double **);
 			mb->theta_hyperid = Realloc(mb->theta_hyperid, mb->ntheta + 1, char *);
-
 			mb->theta_hyperid[mb->ntheta] = mb->f_prior[mb->nf][0].hyperid;
 			mb->theta_tag = Realloc(mb->theta_tag, mb->ntheta + 1, char *);
 			mb->theta_tag_userscale = Realloc(mb->theta_tag_userscale, mb->ntheta + 1, char *);
 			mb->theta_dir = Realloc(mb->theta_dir, mb->ntheta + 1, char *);
-
 			GMRFLib_sprintf(&msg, "Beta_intern for %s", (secname ? secname : mb->f_tag[mb->nf]));
 			mb->theta_tag[mb->ntheta] = msg;
 			GMRFLib_sprintf(&msg, "Beta for %s", (secname ? secname : mb->f_tag[mb->nf]));
 			mb->theta_tag_userscale[mb->ntheta] = msg;
 			GMRFLib_sprintf(&msg, "%s-parameter", mb->f_dir[mb->nf]);
 			mb->theta_dir[mb->ntheta] = msg;
-
 			mb->theta_from = Realloc(mb->theta_from, mb->ntheta + 1, char *);
 			mb->theta_to = Realloc(mb->theta_to, mb->ntheta + 1, char *);
-
 			mb->theta_from[mb->ntheta] = Strdup(mb->f_prior[mb->nf][0].from_theta);
 			mb->theta_to[mb->ntheta] = Strdup(mb->f_prior[mb->nf][0].to_theta);
-
 			mb->theta[mb->ntheta] = beta;
 			mb->theta_map = Realloc(mb->theta_map, mb->ntheta + 1, map_func_tp *);
 			mb->theta_map[mb->ntheta] = map_beta;
 			mb->theta_map_arg = Realloc(mb->theta_map_arg, mb->ntheta + 1, void *);
-
 			mb->theta_map_arg[mb->ntheta] = (void *) range;
 			mb->ntheta++;
 		}
@@ -15225,7 +15212,6 @@ int inla_parse_ffield(inla_tp *mb, dictionary *ini, int sec)
 	case F_REVSIGM:
 	{
 		char *local_name = (mb->f_id[mb->nf] == F_SIGM ? Strdup("SIGM") : Strdup("REVSIGM"));
-
 		mb->f_precision[mb->nf] = iniparser_getdouble(ini, inla_string_join(secname, "PRECISION"), mb->f_precision[mb->nf]);
 		tmp = iniparser_getdouble(ini, inla_string_join(secname, "INITIAL0"), 1.0);
 		if (!mb->f_fixed[mb->nf][0] && mb->mode_use_mode) {

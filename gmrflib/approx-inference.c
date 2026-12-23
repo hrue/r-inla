@@ -2124,7 +2124,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 		double *bnew = NULL;
 
 		dens_count = k;
-
 		if (GMRFLib_OPENMP_IN_PARALLEL()) {
 			if (!ais[thread_id]) {
 				ais[thread_id] = GMRFLib_duplicate_ai_store(ai_store, GMRFLib_FALSE, GMRFLib_TRUE);
@@ -2192,7 +2191,6 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				 * the weight formula is only valid for nhyper > 1. 
 				 */
 				int origo = 1;
-
 				for (int i = 0; i < nhyper; i++) {
 					origo = (origo && ISZERO(z_local[i]));
 				}
@@ -3028,10 +3026,13 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				marginal_likelihood->marginal_likelihood_gaussian_approx -=
 				    0.5 * log(gsl_vector_get(eigen_values, (unsigned int) i));
 			}
-
-			if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD) {
+			
+			if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_EMPIRICAL_BAYES) {
+				marginal_likelihood->marginal_likelihood_integration = marginal_likelihood->marginal_likelihood_gaussian_approx;
+			} else if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD || 
+			    ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_GRID) {
 				/*
-				 * in this case we integrate the 'ccd' approximation; the normal with stdev corrections. 
+				 * in this case we integrate the 'ccd/grid' approximation; the normal with stdev corrections. 
 				 */
 				marginal_likelihood->marginal_likelihood_integration = 0.5 * nhyper * log(2.0 * M_PI) + log_dens_mode;
 				for (int i = 0; i < nhyper; i++) {
@@ -8046,15 +8047,13 @@ double GMRFLib_bfunc_eval(int thread_id, double *constant, GMRFLib_bfunc_tp *bfu
 		return 0.0;
 	}
 
-	double b = 0.0, mu0 = 0.0, mu = 0.0;
-	int i, j, idx = bfunc->idx;
+	int idx = bfunc->idx;
 	GMRFLib_bfunc2_tp *d = bfunc->bdef;
-
-	mu0 = d->mfunc(thread_id, MAPIDX(idx, d), d->mfunc_arg);
-	b = (mu0 ? (d->diagonal + d->Qfunc(thread_id, idx, idx, NULL, d->Qfunc_arg)) * mu0 : 0.0);
-	for (i = 0; i < d->graph->nnbs[idx]; i++) {
-		j = d->graph->nbs[idx][i];
-		mu = d->mfunc(thread_id, MAPIDX(j, d), d->mfunc_arg);
+	double mu0 = d->mfunc(thread_id, MAPIDX(idx, d), d->mfunc_arg);
+	double b = (mu0 ? (d->diagonal + d->Qfunc(thread_id, idx, idx, NULL, d->Qfunc_arg)) * mu0 : 0.0);
+	for (int i = 0; i < d->graph->nnbs[idx]; i++) {
+		int j = d->graph->nbs[idx][i];
+		double mu = d->mfunc(thread_id, MAPIDX(j, d), d->mfunc_arg);
 		if (mu) {
 			b += d->Qfunc(thread_id, idx, j, NULL, d->Qfunc_arg) * mu;
 		}
@@ -8075,7 +8074,6 @@ double GMRFLib_prior_mean_func_eval(int thread_id, GMRFLib_prior_mean_tp *prior_
 
 	if (d) {
 		int idx = prior_mean->idx;
-
 		return (d->mfunc(thread_id, MAPIDX(idx, d), d->mfunc_arg));
 	} else {
 		return (prior_mean->fixed_mean);
