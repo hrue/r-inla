@@ -1169,6 +1169,7 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 	}
 	mean = m1 / sum_w;
 	stdev = sqrt(DMAX(0.0, m2 / sum_w - SQR(mean)));
+
 	/*
 	 * compute the weighted density. note that we have to go through the user/real-scale to get this right 
 	 */
@@ -1180,89 +1181,112 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 	// for (int i = 0; i < nx; i++) xx_real[i] = xx[i] * stdev + mean;
 	GMRFLib_daxpb(nx, stdev, xx, mean, xx_real);
 
+	int num_issues = 0;
 	if (type != GMRFLib_DENSITY_TYPE_GAUSSIAN) {
 		GMRFLib_evaluate_ndensities(ddens, xx_real, nx, densities, probs);
 		GMRFLib_log(nx, ddens, log_dens);
 
 		// if something is weird, the sum will be weird. only then we need to check
 		double check = GMRFLib_dsum(nx, log_dens);
-
 		if (ISNAN(check) || ISINF(check)) {
-#pragma GCC ivdep
 			for (int i = 0; i < nx; i++) {
 				if (ISNAN(log_dens[i]) || ISINF(log_dens[i])) {
 					log_dens[i] = -FLT_MAX;
+					num_issues++;
 				}
 			}
 		}
 	}
 
-	switch (type) {
-	case GMRFLib_DENSITY_TYPE_GAUSSIAN:
-	{
-		GMRFLib_density_create_normal(density, 0.0, 1.0, mean, stdev, GMRFLib_TRUE);
-	}
-	break;
+	// we could also use '> 0' here...
+	if (num_issues > 2) {
+		// switch to a fall-back option using sn. must first compute the skewness, and then we just use 'sn' with the
+		// computed first three moments.
+		double m3 = 0.0;
+		for (int ii = 0; ii < probs->n; ii++) {
+			int i = probs->idx[ii];
+			double pp = probs->val[ii];
+			double um = densities[i]->user_mean;
+			m3 += pp * POW3(um - mean);
+		}
+		double sn_skew = (m3 / sum_w) / POW3(stdev);
+		if (ABS(sn_skew) > SKEW_LIMIT) {
+			// emergency, this is not going well...
+			sn_skew = 0.8 * SKEW_LIMIT * DSIGN(sn_skew);
+		}
+		double sn_mean = 0.0;
+		double sn_stdev = 1.0;
+		GMRFLib_sn_param_tp sn_p;
+		GMRFLib_sn_moments2par(&sn_p, &sn_mean, &sn_stdev, &sn_skew);
+		GMRFLib_density_create_sn(density, sn_p, mean, stdev, GMRFLib_TRUE);
+	} else {
+		switch (type) {
+		case GMRFLib_DENSITY_TYPE_GAUSSIAN:
+		{
+			GMRFLib_density_create_normal(density, 0.0, 1.0, mean, stdev, GMRFLib_TRUE);
+		}
+		break;
 
-	case GMRFLib_DENSITY_TYPE_AUTO:
-	case GMRFLib_DENSITY_TYPE_SCGAUSSIAN:
-	{
-		GMRFLib_density_create(density, GMRFLib_DENSITY_TYPE_SCGAUSSIAN, nx, xx, log_dens, mean, stdev, GMRFLib_TRUE);
-	}
-	break;
+		case GMRFLib_DENSITY_TYPE_AUTO:
+		case GMRFLib_DENSITY_TYPE_SCGAUSSIAN:
+		{
+			GMRFLib_density_create(density, GMRFLib_DENSITY_TYPE_SCGAUSSIAN, nx, xx, log_dens, mean, stdev, GMRFLib_TRUE);
+		}
+		break;
 
-	case GMRFLib_DENSITY_TYPE_SKEWNORMAL:
-	{
-		// sum(ww[])=11
-		double ww[] = { 1.0, 0.75, 0.5, 0.5, 0.5, 0.5, 0.375, 0.25, 0.25, 0.25, 0.25, 0.1875, 0.125, 0.125,
-			0.125, 0.1875, 0.25, 0.25, 0.25, 0.25, 0.375, 0.5, 0.5, 0.5, 0.5, 0.75, 1.0
-		};
-		Assert(sizeof(xx) == sizeof(ww));
+		case GMRFLib_DENSITY_TYPE_SKEWNORMAL:
+		{
+			// sum(ww[])=11
+			double ww[] = { 1.0, 0.75, 0.5, 0.5, 0.5, 0.5, 0.375, 0.25, 0.25, 0.25, 0.25, 0.1875, 0.125, 0.125,
+				0.125, 0.1875, 0.25, 0.25, 0.25, 0.25, 0.375, 0.5, 0.5, 0.5, 0.5, 0.75, 1.0
+			};
+			Assert(sizeof(xx) == sizeof(ww));
 
-		double mom0 = 0.0, mom1 = 0.0, mom2 = 0.0, mom3 = 0.0;
+			double mom0 = 0.0, mom1 = 0.0, mom2 = 0.0, mom3 = 0.0;
 
 #pragma omp simd reduction(+: mom0, mom1, mom2, mom3)
-		for (int i = 0; i < nx; i++) {
-			double d = ww[i] * ddens[i];
-			double x = xx[i];
-			double dx = d * x;
-			double x2 = x * x;
+			for (int i = 0; i < nx; i++) {
+				double d = ww[i] * ddens[i];
+				double x = xx[i];
+				double dx = d * x;
+				double x2 = x * x;
 
-			mom0 += d;
-			mom1 += dx;
-			mom2 += dx * x;
-			mom3 += dx * x2;
+				mom0 += d;
+				mom1 += dx;
+				mom2 += dx * x;
+				mom3 += dx * x2;
+			}
+			mom1 /= mom0;
+			mom2 /= mom0;
+			mom3 /= mom0;
+
+			double sn_mean = mom1;
+			double sn_var = DMAX(0.0, mom2 - SQR(mom1));
+			double sn_stdev = sqrt(sn_var);
+			double sn_skew = (mom3 - 3.0 * sn_mean * sn_var + POW3(sn_mean)) / POW3(sn_stdev);
+
+			// if skewness is extreme, we're better off switching...
+			if (ABS(sn_skew) > SKEW_LIMIT) {
+				GMRFLib_density_create(density, GMRFLib_DENSITY_TYPE_SCGAUSSIAN, nx, xx, log_dens, mean, stdev, GMRFLib_TRUE);
+			} else {
+				// we know the mean and variance, as we have computed this above more accurately, above, from the mixture. it seems
+				// reasonable to estimate skewness using the numerical compute mean and variance, so its coherent. but after our
+				// skewness estimate, we can revert back to the previously computed values, which is (0,1) in the standarized scale.
+				sn_mean = 0.0;
+				sn_stdev = sn_var = 1.0;
+				GMRFLib_sn_param_tp sn_p;
+
+				GMRFLib_sn_moments2par(&sn_p, &sn_mean, &sn_stdev, &sn_skew);
+				GMRFLib_density_create_sn(density, sn_p, mean, stdev, GMRFLib_TRUE);
+			}
 		}
-		mom1 /= mom0;
-		mom2 /= mom0;
-		mom3 /= mom0;
+		break;
 
-		double sn_mean = mom1;
-		double sn_var = DMAX(0.0, mom2 - SQR(mom1));
-		double sn_stdev = sqrt(sn_var);
-		double sn_skew = (mom3 - 3.0 * sn_mean * sn_var + POW3(sn_mean)) / POW3(sn_stdev);
-
-		// if skewness is extreme, we're better off switching...
-		if (ABS(sn_skew) > SKEW_LIMIT) {
-			GMRFLib_density_create(density, GMRFLib_DENSITY_TYPE_SCGAUSSIAN, nx, xx, log_dens, mean, stdev, GMRFLib_TRUE);
-		} else {
-			// we know the mean and variance, as we have computed this above more accurately, above, from the mixture. it seems
-			// reasonable to estimate skewness using the numerical compute mean and variance, so its coherent. but after our
-			// skewness estimate, we can revert back to the previously computed values, which is (0,1) in the standarized scale.
-			sn_mean = 0.0;
-			sn_stdev = sn_var = 1.0;
-			GMRFLib_sn_param_tp sn_p;
-
-			GMRFLib_sn_moments2par(&sn_p, &sn_mean, &sn_stdev, &sn_skew);
-			GMRFLib_density_create_sn(density, sn_p, mean, stdev, GMRFLib_TRUE);
+		default:
+			Assert(0 == 1);
 		}
 	}
-	break;
-
-	default:
-		Assert(0 == 1);
-	}
-
+	
 	Calloc_free();
 
 	return GMRFLib_SUCCESS;
