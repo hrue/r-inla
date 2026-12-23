@@ -730,7 +730,6 @@ int GMRFLib_evaluate_nlogdensity(double *logdens, double *x, int n, GMRFLib_dens
 		for (int i = 0; i < n; i++) {
 			// logdens[i] = log_norm_const_gaussian - log(density->stdev) - 0.5 * SQR(x[i] - density->mean) / SQR(density->stdev);
 			double xsqr = x[i] - m;
-
 			logdens[i] = c1 + c2 * xsqr * xsqr;
 		}
 	}
@@ -1054,12 +1053,9 @@ int GMRFLib_evaluate_ndensities(double *dens, double *x_user, int nx, GMRFLib_de
 		p = probs->val[k];
 		GMRFLib_density_user2std_n(x_std, x_user, densities[i], nx);
 		GMRFLib_evaluate_ndensity(d_tmp, x_std, nx, densities[i]);
-
 		double a = p / densities[i]->std_stdev;
 		int inc = 1;
-
 		daxpy_(&nx, &a, d_tmp, &inc, dens, &inc);
-
 		// for (j = 0; j < nx; j++) 
 		// dens[j] += p * d_tmp[j] / densities[i]->std_stdev;
 	}
@@ -1114,13 +1110,13 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 			GMRFLib_density_create_normal(density, (*densities)->mean, (*densities)->stdev, (*densities)->std_mean,
 						      (*densities)->std_stdev, 1);
 		}
-			break;
+		break;
 		case GMRFLib_DENSITY_TYPE_SKEWNORMAL:
 		{
 			// there no no cost of doing lookup_tables
 			GMRFLib_density_create_sn(density, *((*densities)->sn_param), (*densities)->std_mean, (*densities)->std_stdev, 1);
 		}
-			break;
+		break;
 		case GMRFLib_DENSITY_TYPE_AUTO:
 		case GMRFLib_DENSITY_TYPE_SCGAUSSIAN:
 		{
@@ -1137,7 +1133,7 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 					       (*densities)->std_mean, (*densities)->std_stdev, ((*densities)->P || (*densities)->Pinv ? 1 : 0));
 			Calloc_free();
 		}
-			break;
+		break;
 
 		default:
 			Assert(0 == 1);
@@ -1173,7 +1169,6 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 	}
 	mean = m1 / sum_w;
 	stdev = sqrt(DMAX(0.0, m2 / sum_w - SQR(mean)));
-
 	/*
 	 * compute the weighted density. note that we have to go through the user/real-scale to get this right 
 	 */
@@ -1187,7 +1182,6 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 
 	if (type != GMRFLib_DENSITY_TYPE_GAUSSIAN) {
 		GMRFLib_evaluate_ndensities(ddens, xx_real, nx, densities, probs);
-
 		GMRFLib_log(nx, ddens, log_dens);
 
 		// if something is weird, the sum will be weird. only then we need to check
@@ -1208,14 +1202,14 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 	{
 		GMRFLib_density_create_normal(density, 0.0, 1.0, mean, stdev, GMRFLib_TRUE);
 	}
-		break;
+	break;
 
 	case GMRFLib_DENSITY_TYPE_AUTO:
 	case GMRFLib_DENSITY_TYPE_SCGAUSSIAN:
 	{
 		GMRFLib_density_create(density, GMRFLib_DENSITY_TYPE_SCGAUSSIAN, nx, xx, log_dens, mean, stdev, GMRFLib_TRUE);
 	}
-		break;
+	break;
 
 	case GMRFLib_DENSITY_TYPE_SKEWNORMAL:
 	{
@@ -1263,7 +1257,7 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 			GMRFLib_density_create_sn(density, sn_p, mean, stdev, GMRFLib_TRUE);
 		}
 	}
-		break;
+	break;
 
 	default:
 		Assert(0 == 1);
@@ -1273,7 +1267,6 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 
 	return GMRFLib_SUCCESS;
 }
-
 #pragma GCC diagnostic pop
 
 int GMRFLib_density_create_normal(GMRFLib_density_tp **density, double mean, double stdev, double std_mean, double std_stdev, int lookup_tables)

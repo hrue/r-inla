@@ -539,7 +539,7 @@ inla.parse.Bmatrix.test <- function() {
             cat("of =", random.spec$of, "\n", sep = " ", file = file, append = TRUE)
         }
     }
-    if (inla.one.of(random.spec$model, c("copy", "scopy", "sigm", "revsigm", "log1exp", "fgn", "intslope"))) {
+    if (inla.one.of(random.spec$model, c("copy", "scopy", "sigm", "revsigm", "log1exp", "fgn", "intslope", "clinear"))) {
         if (!is.null(random.spec$precision)) {
             cat("precision =", random.spec$precision, "\n", sep = " ", file = file, append = TRUE)
         }

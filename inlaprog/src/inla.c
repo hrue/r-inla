@@ -7674,28 +7674,33 @@ int main_inla(int argc, char **argv)
 				ntt[ii] = IMAX(0, ntt[ii]);
 			}
 
-			if (ntt[0] <= 0) {
-				if (ntt[1] >= 1) {
-					ntt[0] = mt / ntt[1];
-				} else {
-					ntt[0] = mt;
+			if (ntt[0] == 1 && ntt[1] == 0 && ntt[2] == 0) {
+				// a special case: -t1  should ensure we're running in (complete) serial mode
+				ntt[0] = ntt[1] = ntt[2] == 1;
+			} else {
+				if (ntt[0] <= 0) {
+					if (ntt[1] >= 1) {
+						ntt[0] = mt / ntt[1];
+					} else {
+						ntt[0] = mt;
+					}
 				}
-			}
-			ntt[0] = IMIN(ntt[0], mt);
+				ntt[0] = IMIN(ntt[0], mt);
 
-			if (ntt[1] >= 1) {
-				ntt[1] = IMIN(ntt[1], mt / ntt[0]);
-			} else {
-				ntt[1] = IMAX(1, mt / ntt[0]);
-			}
+				if (ntt[1] >= 1) {
+					ntt[1] = IMIN(ntt[1], mt / ntt[0]);
+				} else {
+					ntt[1] = IMAX(1, mt / ntt[0]);
+				}
 
-			if (ntt[2] <= 0) {
-				ntt[2] = IMIN(mt, 2 * ntt[1]);
-			} else {
-				ntt[2] = IMIN(IMAX(ntt[0], ntt[1]), ntt[2]);
+				if (ntt[2] <= 0) {
+					ntt[2] = IMIN(mt, 2 * ntt[1]);
+				} else {
+					ntt[2] = IMIN(IMAX(ntt[0], ntt[1]), ntt[2]);
+				}
+				ntt[2] = IMIN(ntt[2], mt);
 			}
-			ntt[2] = IMIN(ntt[2], mt);
-
+			
 			if (verbose > 0) {
 				printf("\tRead ntt %d %d %d with max.threads %d\n", ntt[0], ntt[1], ntt[2], GMRFLib_MAX_THREADS());
 			}

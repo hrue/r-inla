@@ -668,7 +668,6 @@ double Qfunc_clinear(int UNUSED(thread_id), int i, int j, double *UNUSED(values)
 	}
 
 	inla_clinear_tp *a = (inla_clinear_tp *) arg;
-
 	Assert(i == j);
 	return (a->precision);
 }
@@ -680,7 +679,6 @@ double Qfunc_sigm(int UNUSED(thread_id), int i, int j, double *UNUSED(values), v
 	}
 
 	inla_sigm_tp *a = (inla_sigm_tp *) arg;
-
 	Assert(i == j);
 	return (a->precision);
 }
@@ -692,7 +690,6 @@ double Qfunc_log1exp(int UNUSED(thread_id), int i, int j, double *UNUSED(values)
 	}
 
 	inla_log1exp_tp *a = (inla_log1exp_tp *) arg;
-
 	Assert(i == j);
 	return (a->precision);
 }
@@ -704,7 +701,6 @@ double Qfunc_logdist(int UNUSED(thread_id), int i, int j, double *UNUSED(values)
 	}
 
 	inla_log1exp_tp *a = (inla_log1exp_tp *) arg;
-
 	Assert(i == j);
 	return (a->precision);
 }
@@ -713,7 +709,6 @@ double mfunc_clinear(int thread_id, int i, void *arg)
 {
 	inla_clinear_tp *a = (inla_clinear_tp *) arg;
 	double beta = map_beta(a->beta[thread_id][0], MAP_FORWARD, a->beta_arg);
-
 	return beta * a->x[i];
 }
 
@@ -721,13 +716,11 @@ double mfunc_sigm(int thread_id, int i, void *arg)
 {
 	inla_sigm_tp *a = (inla_sigm_tp *) arg;
 	double beta, halflife, shape, x, xx;
-
 	beta = a->beta[thread_id][0];
 	halflife = map_precision_forward(a->log_halflife[thread_id][0], MAP_FORWARD, NULL);
 	shape = map_precision_forward(a->log_shape[thread_id][0], MAP_FORWARD, NULL);
 	x = a->x[i];
 	Assert(x >= 0.0);
-
 	xx = pow(x / halflife, shape);
 	return beta * xx / (1.0 + xx);
 }
@@ -736,13 +729,11 @@ double mfunc_revsigm(int thread_id, int i, void *arg)
 {
 	inla_sigm_tp *a = (inla_sigm_tp *) arg;
 	double beta, halflife, shape, x, xx;
-
 	beta = a->beta[thread_id][0];
 	halflife = map_precision_forward(a->log_halflife[thread_id][0], MAP_FORWARD, NULL);
 	shape = map_precision_forward(a->log_shape[thread_id][0], MAP_FORWARD, NULL);
 	x = a->x[i];
 	Assert(x >= 0.0);
-
 	xx = pow(x / halflife, shape);
 	return beta * 1.0 / (1.0 + xx);
 }
@@ -751,13 +742,11 @@ double mfunc_log1exp(int thread_id, int i, void *arg)
 {
 	inla_log1exp_tp *a = (inla_log1exp_tp *) arg;
 	double beta, alpha, gama, x;
-
 	beta = a->beta[thread_id][0];
 	alpha = a->alpha[thread_id][0];
 	gama = a->gamma[thread_id][0];
 	x = a->x[i];
 	Assert(x >= 0.0);
-
 	return beta * log1p(exp(alpha - gama * x));
 }
 
@@ -765,13 +754,11 @@ double mfunc_logdist(int thread_id, int i, void *arg)
 {
 	inla_logdist_tp *a = (inla_logdist_tp *) arg;
 	double beta, alpha1, alpha2, x;
-
 	beta = a->beta[thread_id][0];
 	alpha1 = map_exp_forward(a->alpha1[thread_id][0], MAP_FORWARD, NULL);
 	alpha2 = map_exp_forward(a->alpha2[thread_id][0], MAP_FORWARD, NULL);
 	x = a->x[i];
 	Assert(x > 0.0);
-
 	return beta * (1.0 + exp(alpha1 * log(x) - alpha2 * x));
 }
 
@@ -786,7 +773,6 @@ double Qfunc_mec(int thread_id, int i, int j, double *UNUSED(values), void *arg)
 	double prec_obs = map_precision_forward(a->log_prec_obs[thread_id][0], MAP_FORWARD, NULL);
 	double beta = map_beta(a->beta[thread_id][0], MAP_FORWARD, a->map_beta_arg);
 	double *scale = a->scale;
-
 	Assert(i == j);
 	return (prec_x + prec_obs * scale[i]) / SQR(beta);
 }
@@ -800,7 +786,6 @@ double mfunc_mec(int thread_id, int i, void *arg)
 	double mean_x = map_identity_forward(a->mean_x[thread_id][0], MAP_FORWARD, NULL);
 	double *x_obs = a->x_obs;
 	double *scale = a->scale;
-
 	return beta * ((prec_obs * scale[i] * x_obs[i]) + (prec_x * mean_x)) / ((prec_obs * scale[i]) + prec_x);
 }
 
@@ -811,11 +796,9 @@ double Qfunc_meb(int thread_id, int i, int j, double *UNUSED(values), void *arg)
 	}
 
 	inla_meb_tp *a = (inla_meb_tp *) arg;
-
 	double prec = map_precision_forward(a->log_prec[thread_id][0], MAP_FORWARD, NULL);
 	double beta = map_beta(a->beta[thread_id][0], MAP_FORWARD, a->map_beta_arg);
 	double *scale = a->scale;
-
 	Assert(i == j);
 	return prec * scale[i] / SQR(beta);
 }
@@ -824,7 +807,6 @@ double mfunc_meb(int thread_id, int i, void *arg)
 {
 	inla_meb_tp *a = (inla_meb_tp *) arg;
 	double beta = map_beta(a->beta[thread_id][0], MAP_FORWARD, a->map_beta_arg);
-
 	return beta * a->x[i];
 }
 
@@ -1004,7 +986,6 @@ double Qfunc_iid2d(int thread_id, int i, int j, double *UNUSED(values), void *ar
 
 	inla_iid2d_arg_tp *a = (inla_iid2d_arg_tp *) arg;
 	double prec0, prec1, rho;
-
 	prec0 = map_precision_forward(a->log_prec0[thread_id][0], MAP_FORWARD, NULL);
 	prec1 = map_precision_forward(a->log_prec1[thread_id][0], MAP_FORWARD, NULL);
 	rho = map_rho_forward(a->rho_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -1028,7 +1009,6 @@ double Qfunc_2diid(int thread_id, int i, int j, double *UNUSED(values), void *ar
 
 	inla_2diid_arg_tp *a = (inla_2diid_arg_tp *) arg;
 	double prec0, prec1, rho;
-
 	prec0 = map_precision_forward(a->log_prec0[thread_id][0], MAP_FORWARD, NULL);
 	prec1 = map_precision_forward(a->log_prec1[thread_id][0], MAP_FORWARD, NULL);
 	rho = map_rho_forward(a->rho_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -1052,7 +1032,6 @@ double Qfunc_2diid_wishart(int thread_id, int i, int j, double *UNUSED(values), 
 
 	inla_2diid_arg_tp *a = (inla_2diid_arg_tp *) arg;
 	double prec0, prec1, rho;
-
 	prec0 = map_precision_forward(a->log_prec0[thread_id][0], MAP_FORWARD, NULL);
 	prec1 = map_precision_forward(a->log_prec1[thread_id][0], MAP_FORWARD, NULL);
 	rho = map_rho_forward(a->rho_intern[thread_id][0], MAP_FORWARD, NULL);
@@ -1076,7 +1055,6 @@ double Qfunc_ar1(int thread_id, int i, int j, double *UNUSED(values), void *arg)
 
 	inla_ar1_arg_tp *a = (inla_ar1_arg_tp *) arg;
 	double phi, prec, val;
-
 	/*
 	 * the log_prec is the log precision for the *marginal*; so we need to compute the log_prec for the innovation or conditional noise. 
 	 */
@@ -1113,7 +1091,6 @@ double Qfunc_ar1c(int thread_id, int i, int j, double *UNUSED(values), void *arg
 	inla_ar1c_arg_tp *a = (inla_ar1c_arg_tp *) arg;
 	double phi, prec_marginal, prec, val;
 	int ii, jj, m;
-
 	/*
 	 * the log_prec is the log precision for the *marginal*; so we need to compute the log_prec for the innovations
 	 */
@@ -1123,7 +1100,6 @@ double Qfunc_ar1c(int thread_id, int i, int j, double *UNUSED(values), void *arg
 
 	ii = IMIN(i, j);
 	jj = IMAX(i, j);
-
 	if (jj < a->n) {
 		// the AR1 part
 		if (ii != jj) {
@@ -1163,7 +1139,6 @@ double Qfunc_ou(int thread_id, int i, int j, double *UNUSED(values), void *arg)
 
 	inla_ou_arg_tp *a = (inla_ou_arg_tp *) arg;
 	double phi, prec, w, v, delta;
-
 	phi = map_exp_forward(a->phi_intern[thread_id][0], MAP_FORWARD, NULL);
 	prec = map_precision_forward(a->log_prec[thread_id][0], MAP_FORWARD, NULL);
 
@@ -1210,10 +1185,8 @@ double Qfunc_besag(int thread_id, int i, int j, double *UNUSED(values), void *ar
 
 	inla_besag_Qfunc_arg_tp *a = NULL;
 	double prec;
-
 	a = (inla_besag_Qfunc_arg_tp *) arg;
 	prec = (a->log_prec ? map_precision_forward(a->log_prec[thread_id][0], MAP_FORWARD, NULL) : 1.0);
-
 	if (a->prec_scale) {
 		if (a->prec_scale[i] > 0.0) {
 			prec *= a->prec_scale[i];
@@ -1242,14 +1215,12 @@ double Qfunc_besag2(int thread_id, int i, int j, double *UNUSED(values), void *a
 
 	inla_besag2_Qfunc_arg_tp *aa = NULL;
 	double a;
-
 	aa = (inla_besag2_Qfunc_arg_tp *) arg;
 	if (aa->log_a) {
 		a = map_exp_forward(aa->log_a[thread_id][0], MAP_FORWARD, NULL);
 	} else {
 		a = 1.0;
 	}
-
 	if (IMAX(i, j) < aa->besag_arg->graph->n) {
 		if (i == j) {
 			return (Qfunc_besag(thread_id, i, j, NULL, (void *) aa->besag_arg) + aa->precision / SQR(a)) / SQR(a) + aa->diag;
@@ -1268,10 +1239,8 @@ double Qfunc_besagproper(int thread_id, int i, int j, double *UNUSED(values), vo
 	if (j < 0) {
 		return NAN;
 	}
-
 	inla_besag_proper_Qfunc_arg_tp *a = NULL;
 	double prec;
-
 	a = (inla_besag_proper_Qfunc_arg_tp *) arg;
 	prec = map_precision_forward(a->log_prec[thread_id][0], MAP_FORWARD, NULL);
 	if (i == j) {
@@ -1288,11 +1257,9 @@ double Qfunc_besagproper2(int thread_id, int i, int j, double *UNUSED(values), v
 	if (j < 0) {
 		return NAN;
 	}
-
 	inla_besag_proper2_Qfunc_arg_tp *a = NULL;
 	double prec;
 	double lambda;
-
 	a = (inla_besag_proper2_Qfunc_arg_tp *) arg;
 	prec = map_precision_forward(a->log_prec[thread_id][0], MAP_FORWARD, NULL);
 	lambda = map_probability_forward(a->logit_lambda[thread_id][0], MAP_FORWARD, NULL);
@@ -1312,10 +1279,8 @@ double Qfunc_intslope(int thread_id, int node, int nnode, double *UNUSED(values)
 	int i, imin, imax, idx, subject, strata, icase;
 	double val = 0.0, xval = 0.0, gam, z = NAN;
 	inla_intslope_arg_tp *a = (inla_intslope_arg_tp *) arg;
-
 	imin = IMIN(node, nnode);
 	imax = IMAX(node, nnode);
-
 	if (imax < a->n) {
 		// the diagonal part
 		return a->precision;
@@ -1382,10 +1347,8 @@ double Qfunc_copy_part00(int thread_id, int i, int j, double *UNUSED(values), vo
 	}
 
 	inla_copy_arg_tp *a = (inla_copy_arg_tp *) arg;
-
 	if (i == j) {
 		double beta = a->map_beta(a->beta[thread_id][0], MAP_FORWARD, a->map_beta_arg);
-
 		return a->Qfunc(thread_id, i, j, NULL, a->Qfunc_arg) + a->precision * SQR(beta);
 	} else {
 		return a->Qfunc(thread_id, i, j, NULL, a->Qfunc_arg);
@@ -1400,7 +1363,6 @@ double Qfunc_copy_part01(int thread_id, int UNUSED(i), int j, double *UNUSED(val
 
 	inla_copy_arg_tp *a = (inla_copy_arg_tp *) arg;
 	double beta = a->map_beta(a->beta[thread_id][0], MAP_FORWARD, a->map_beta_arg);
-
 	return -a->precision * beta;
 }
 
@@ -1411,7 +1373,6 @@ double Qfunc_copy_part11(int UNUSED(thread_id), int UNUSED(i), int j, double *UN
 	}
 
 	inla_copy_arg_tp *a = (inla_copy_arg_tp *) arg;
-
 	return a->precision;
 }
 
@@ -1422,13 +1383,9 @@ double Qfunc_scopy_part00(int thread_id, int i, int j, double *UNUSED(values), v
 	}
 
 	inla_scopy_arg_tp *a = (inla_scopy_arg_tp *) arg;
-
 	int cache_idx = 0;
-
 	GMRFLib_CACHE_SET_IDX(cache_idx);
-
 	int build = 0;
-
 	for (int k = 0; k < a->nbeta; k++) {
 		if (a->betas[k][thread_id][0] != a->cache00[cache_idx]->betas[k]) {
 			build = 1;
@@ -1443,13 +1400,10 @@ double Qfunc_scopy_part00(int thread_id, int i, int j, double *UNUSED(values), v
 			for (int k = 0; k < a->nbeta; k++) {
 				a->cache00[cache_idx]->betas_tmp[k] = a->betas[k][thread_id][0];
 			}
-
 			if (a->nbeta > 2) {
 				double *theta = Calloc(a->nbeta, double);
-
 				for (int k = 0; k < a->nbeta; k++) {
 					double *b = a->cache00[cache_idx]->betas_tmp;
-
 					for (int jj = 0; jj < a->nbeta; jj++) {
 						theta[k] += a->W->A[k + jj * a->nbeta] * b[jj];
 					}
@@ -1466,11 +1420,9 @@ double Qfunc_scopy_part00(int thread_id, int i, int j, double *UNUSED(values), v
 		if (a->nbeta == 2) {
 			double *ab = a->cache00[cache_idx]->betas;
 			double beta = ab[0] + ab[1] * (a->cov_beta[i] - a->loc_mid) / a->loc_len;
-
 			return a->Qfunc(thread_id, i, j, NULL, a->Qfunc_arg) + a->precision * SQR(beta);
 		} else {
 			double beta = GMRFLib_spline_eval(a->cov_beta[i], a->cache00[cache_idx]->splinefun);
-
 			return a->Qfunc(thread_id, i, j, NULL, a->Qfunc_arg) + a->precision * SQR(beta);
 		}
 	} else {
@@ -1485,13 +1437,9 @@ double Qfunc_scopy_part01(int thread_id, int i, int j, double *UNUSED(values), v
 	}
 
 	inla_scopy_arg_tp *a = (inla_scopy_arg_tp *) arg;
-
 	int cache_idx = 0;
-
 	GMRFLib_CACHE_SET_IDX(cache_idx);
-
 	int build = 0;
-
 	for (int k = 0; k < a->nbeta; k++) {
 		if (a->betas[k][thread_id][0] != a->cache01[cache_idx]->betas[k]) {
 			build = 1;
@@ -1506,13 +1454,10 @@ double Qfunc_scopy_part01(int thread_id, int i, int j, double *UNUSED(values), v
 			for (int k = 0; k < a->nbeta; k++) {
 				a->cache01[cache_idx]->betas_tmp[k] = a->betas[k][thread_id][0];
 			}
-
 			if (a->nbeta > 2) {
 				double *theta = Calloc(a->nbeta, double);
-
 				for (int k = 0; k < a->nbeta; k++) {
 					double *b = a->cache01[cache_idx]->betas_tmp;
-
 					for (int jj = 0; jj < a->nbeta; jj++) {
 						theta[k] += a->W->A[k + jj * a->nbeta] * b[jj];
 					}
@@ -1528,10 +1473,8 @@ double Qfunc_scopy_part01(int thread_id, int i, int j, double *UNUSED(values), v
 	Assert(i == j);
 
 	double beta_i;
-
 	if (a->nbeta == 2) {
 		double *ab = a->cache01[cache_idx]->betas;
-
 		beta_i = ab[0] + ab[1] * (a->cov_beta[i] - a->loc_mid) / a->loc_len;
 	} else {
 		beta_i = GMRFLib_spline_eval(a->cov_beta[i], a->cache01[cache_idx]->splinefun);
@@ -1545,6 +1488,5 @@ double Qfunc_scopy_part11(int UNUSED(thread_id), int UNUSED(i), int j, double *U
 		return NAN;
 	}
 	inla_scopy_arg_tp *a = (inla_scopy_arg_tp *) arg;
-
 	return a->precision;
 }

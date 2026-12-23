@@ -67,10 +67,8 @@ int GMRFLib_opt_setup(double ***hyperparam, int nhyper,
 	G.log_extra = log_extra;
 	G.log_extra_arg = log_extra_arg;
 	G.f_count = Calloc(GMRFLib_MAX_THREADS(), int);
-
 	G.compute = compute;
 	G.solution = Calloc(nhyper, double);
-
 	G.fvalue = 0.0;
 	G.x = x;
 	G.b = b;
@@ -108,7 +106,6 @@ int GMRFLib_opt_setup(double ***hyperparam, int nhyper,
 int GMRFLib_opt_turn_off_parallel_linesearch()
 {
 	G.parallel_linesearch = 0;
-
 	return GMRFLib_SUCCESS;
 }
 
@@ -134,7 +131,6 @@ int GMRFLib_opt_setget_latent(double *latent, int setget)
 {
 	// setget >= 0 : set
 	// setget < 0 : get
-
 	if (!latent || !B.f_best_latent) {
 		return GMRFLib_SUCCESS;
 	}
@@ -190,11 +186,8 @@ int GMRFLib_opt_exit(void)
 	opt_setup = 0;
 	Memset(&G, 0, sizeof(GMRFLib_opt_arg_tp));
 	Memset(&B, 0, sizeof(Best_tp));
-
 	// we want to keep the directions. if the dimension changes then we reset... see below
-	if (0) {
-		Memset(&Opt_dir_params, 0, sizeof(opt_dir_params_tp));
-	}
+	// Memset(&Opt_dir_params, 0, sizeof(opt_dir_params_tp));
 	Memset(&fncall_timing, 0, sizeof(fncall_timing_tp));
 	GMRFLib_opt_set_smart_optim_part(1);
 
@@ -226,7 +219,6 @@ int GMRFLib_opt_f_omp(double **x, int nx, double *f, int *ierr)
 
 	int tmax, *err = NULL;
 	GMRFLib_ai_store_tp **ai_store = NULL, *ai_store_reference = NULL;
-
 	GMRFLib_ASSERT(GMRFLib_OPENMP_IN_PARALLEL() == 0, GMRFLib_ESNH);
 	tmax = GMRFLib_MAX_THREADS();
 	ai_store = Calloc(tmax, GMRFLib_ai_store_tp *);
@@ -241,7 +233,6 @@ int GMRFLib_opt_f_omp(double **x, int nx, double *f, int *ierr)
 		int thread_id = omp_get_thread_num();
 		int local_err = 0;
 		GMRFLib_ai_store_tp *ais = NULL;
-
 		if (thread_id == 0) {
 			ais = G.ai_store;
 		} else {
@@ -281,17 +272,15 @@ int GMRFLib_opt_f_intern(int thread_id,
 
 	GMRFLib_ENTER_FUNCTION;
 
-	int i;
 	const int debug = 0;
 	double ffx, fx_local;
 	double tref = GMRFLib_timer();
-
 	/*
 	 * tabulate Qfunc here. store it in argument 'tagQfunc' if present, otherwise, use local storage. 
 	 */
 	GMRFLib_tabulate_Qfunc_tp *tabQfunc_local = NULL;
 
-	for (i = 0; i < G.nhyper; i++) {
+	for (int i = 0; i < G.nhyper; i++) {
 		G.hyperparam[i][thread_id][0] = x[i];
 	}
 
@@ -300,7 +289,6 @@ int GMRFLib_opt_f_intern(int thread_id,
 
 	double con = 0.0, *bnew_ptr = NULL;
 	int free_bnew_ptr = 1;
-
 	// bnew_ptr is alloc'ed in here. recall to free it unless its kept
 	GMRFLib_bnew(thread_id, &bnew_ptr, &con, G.graph->n, G.b, G.bfunc);
 	if (bnew) {
@@ -354,7 +342,6 @@ int GMRFLib_opt_f_intern(int thread_id,
 #pragma omp critical (Name_a8223b8560b2af9a9e60da72c5e46a9412439b79)
 			{
 				FILE *fp = (G.ai_par->fp_log ? G.ai_par->fp_log : stdout);
-
 				fprintf(fp, "\n\n *** call exit(0) due to INLA_INTERNAL_MAX_FNCALLS=%1d\n", max_fncalls);
 				fprintf(fp, " *** num_fncall = %1d  time.pr.fncall =  %.4fs\n",
 					fncall_timing.num_fncall, fncall_timing.time_used / fncall_timing.num_fncall);
@@ -367,11 +354,9 @@ int GMRFLib_opt_f_intern(int thread_id,
 #pragma omp critical (Name_a38699a291079526a8d63683d419e9686e8f68b8)
 			if (check_for_exit) {
 				char *e = getenv("INLA_INTERNAL_MAX_FNCALLS");
-
 				if (GMRFLib_is_int(e, &max_fncalls)) {
 					max_fncalls = IMAX(0, max_fncalls);
 					FILE *fp = (G.ai_par->fp_log ? G.ai_par->fp_log : stdout);
-
 					fprintf(fp, "\n\n *** read INLA_INTERNAL_MAX_FNCALLS=%1d\n\n", max_fncalls);
 				}
 				check_for_exit = 0;
@@ -388,23 +373,19 @@ int GMRFLib_opt_f_intern(int thread_id,
 			if (debug) {
 				printf("f_local %g f_best %g\n", fx_local, B.f_best);
 			}
-
 			B.f_best = fx_local;
 			GMRFLib_opt_set_hyper(x);
 			GMRFLib_opt_set_latent(ais->mode);
-
 			if (debug) {
 				printf("\t%d: set: B.f_best %.12g fx %.12g\n", omp_get_thread_num(), B.f_best, fx_local);
 			}
 			if (G.ai_par->fp_log) {
 				fprintf(G.ai_par->fp_log, "maxld= %.4f fn=%3d theta=", -fx_local, GMRFLib_opt_get_f_count());
-				for (i = 0; i < G.nhyper; i++) {
+				for (int i = 0; i < G.nhyper; i++) {
 					fprintf(G.ai_par->fp_log, " %.4f", x[i]);
 				}
-
 				double m_min = GMRFLib_min_value(ais->mode, G.graph->n, NULL);
 				double m_max = GMRFLib_max_value(ais->mode, G.graph->n, NULL);
-
 				fprintf(G.ai_par->fp_log, " [%.2f, %.3f]\n", DMAX(ABS(m_min), ABS(m_max)),
 					fncall_timing.time_used / fncall_timing.num_fncall);
 				fflush(G.ai_par->fp_log);
@@ -418,10 +399,8 @@ int GMRFLib_opt_f_intern(int thread_id,
 				inla_write_state_to_file(B.f_best, fncall_timing.num_fncall, G.nhyper, x, G.graph->n, B.f_best_latent);
 				GMRFLib_write_state = 0;
 			}
-
 			static int first = 1;
 			static int use = 0;
-
 			if (first || use) {
 				first = 0;
 				if (!use) {
@@ -445,7 +424,6 @@ int GMRFLib_opt_f_intern(int thread_id,
 int GMRFLib_opt_gradf(double *x, double *gradx, int *ierr)
 {
 	int val = GMRFLib_opt_gradf_intern(x, gradx, NULL, ierr);
-
 	GMRFLib_opt_get_latent(G.ai_store->mode);
 
 	return val;
@@ -464,37 +442,28 @@ int GMRFLib_opt_gradf_intern(double *x, double *gradx, double *f0, int *ierr)
 	double h = G.ai_par->gradient_finite_difference_step_len, f_zero;
 	GMRFLib_ai_store_tp **ai_store = NULL;
 	GMRFLib_ai_store_tp *ai_store_reference = NULL;
-
 	GMRFLib_ASSERT(GMRFLib_OPENMP_IN_PARALLEL() == 0, GMRFLib_ESNH);
 	tmax = GMRFLib_MAX_THREADS();
 	ai_store = Calloc(tmax, GMRFLib_ai_store_tp *);
-
 	/*
 	 * this is the one to be copied 
 	 */
-
 	if (GMRFLib_openmp->max_threads_outer > 1) {
 		ai_store_reference = GMRFLib_duplicate_ai_store(G.ai_store, GMRFLib_TRUE, GMRFLib_TRUE);
 	}
-
 	if (G.ai_par->gradient_forward_finite_difference) {
 		/*
 		 * forward differences 
 		 */
 		double *f = Calloc(G.nhyper + 1, double);
-
 		int nt = IMIN(G.nhyper + 1, GMRFLib_openmp->max_threads_outer);
-
-		// nt = GMRFLib_openmp->max_threads_outer;
 #pragma omp parallel for num_threads(nt)
 		for (int i = 0; i < G.nhyper + 1; i++) {
 			int thread_id = omp_get_thread_num();
 			int j, err;
 			GMRFLib_ai_store_tp *ais = NULL;
 			double *xx = Calloc(G.nhyper, double);
-
 			Memcpy(xx, x, G.nhyper * sizeof(double));
-
 			if (GMRFLib_OPENMP_IN_PARALLEL()) {
 				if (thread_id == 0) {
 					ais = G.ai_store;
@@ -507,9 +476,7 @@ int GMRFLib_opt_gradf_intern(double *x, double *gradx, double *f0, int *ierr)
 			} else {
 				ais = G.ai_store;
 			}
-
 			GMRFLib_opt_get_latent(ais->mode);
-
 			/*
 			 * j is the point 
 			 */
@@ -542,15 +509,12 @@ int GMRFLib_opt_gradf_intern(double *x, double *gradx, double *f0, int *ierr)
 		 * use central differences. 'Estimate' the f0 using the mean of all difference
 		 */
 		double *f = NULL, *fm = NULL, *ff = NULL, *ffm = NULL;
-
 		/*
 		 * use a five-point stencil instead? 
 		 */
 		int use_five_point = GMRFLib_FALSE;
-
 		f = Calloc(G.nhyper, double);
 		fm = Calloc(G.nhyper, double);
-
 		if (use_five_point) {
 			ff = Calloc(G.nhyper, double);
 			ffm = Calloc(G.nhyper, double);
@@ -563,13 +527,9 @@ int GMRFLib_opt_gradf_intern(double *x, double *gradx, double *f0, int *ierr)
 			int j, err;
 			double *xx = NULL;
 			GMRFLib_ai_store_tp *ais = NULL;
-
 			j = (i < G.nhyper ? i : i - G.nhyper);
-
 			xx = Calloc(G.nhyper, double);
-
 			Memcpy(xx, x, G.nhyper * sizeof(double));
-
 			if (GMRFLib_OPENMP_IN_PARALLEL()) {
 				if (thread_id == 0) {
 					ais = G.ai_store;
@@ -582,9 +542,7 @@ int GMRFLib_opt_gradf_intern(double *x, double *gradx, double *f0, int *ierr)
 			} else {
 				ais = G.ai_store;
 			}
-
 			GMRFLib_opt_get_latent(ais->mode);
-
 			if (i < G.nhyper) {
 				GMRFLib_opt_dir_step(xx, j, h);
 				GMRFLib_opt_f_intern(thread_id, xx, &f[j], &err, ais, NULL, NULL);
@@ -620,7 +578,6 @@ int GMRFLib_opt_gradf_intern(double *x, double *gradx, double *f0, int *ierr)
 		 * this should be the mean of the means 
 		 */
 		double sum = 0.0;
-
 		if (use_five_point) {
 			for (int i = 0; i < G.nhyper; i++) {
 				sum += (ff[i] + f[i] + fm[i] + ffm[i]) / 4.0;
@@ -678,7 +635,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 		Memcpy(xx, x, G.nhyper*sizeof(double));			\
 		GMRFLib_opt_dir_step(xx, idx, step);			\
 		GMRFLib_opt_f_intern(thread_id, xx, &(result), &err, ais, NULL, NULL); \
-									\
 		if (debug){						\
 			int iii;					\
 			_Pragma("omp critical (Name_2e8e2833326725fba5e90f00121fa2f4837da9e0)")	\
@@ -705,7 +661,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 		GMRFLib_opt_dir_step(xx, idx, step);			\
 		GMRFLib_opt_dir_step(xx, iidx, sstep);			\
 		GMRFLib_opt_f_intern(thread_id, xx, &(result), &err, ais, NULL, NULL); \
-									\
 		if (debug){						\
 			int iii;					\
 			_Pragma("omp critical (Name_8d6d4b931060e9c58869abe48e57ad09db50094f)") \
@@ -742,7 +697,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 	double h = G.ai_par->hessian_finite_difference_step_len, f0 = NAN, *f1 = NULL, *fm1 = NULL, **xx_hold;
 	int n = G.nhyper, tmax, ok = 0, len_xx_hold;
 	int debug = GMRFLib_DEBUG_IF();
-
 	if (debug) {
 		printf("Enter estimate_hessian with\n\ttheta=[");
 		for (int i = 0; i < G.nhyper; i++) {
@@ -750,26 +704,21 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 		}
 		printf("] value[ %.5f]\n", -(*log_dens_mode));
 	}
-
 	tmax = GMRFLib_MAX_THREADS();
 	f1 = Malloc(n, double);
 	fm1 = Malloc(n, double);
-
 	GMRFLib_dfill(n, NAN, f1);
 	GMRFLib_dfill(n, NAN, fm1);
 	GMRFLib_dfill(ISQR(n), 0.0, hessian);
-
 	ai_store = Calloc(tmax, GMRFLib_ai_store_tp *);
 	h *= pow(G.ai_par->stupid_search_factor, count);       /* increase h with the number of trials */
 	len_xx_hold = 2 * n + 1;
 	ALLOC_XX_HOLD(len_xx_hold);
-
 	int *i2thread = Calloc(len_xx_hold, int);
 	int early_stop = 0;
 	GMRFLib_ai_store_tp *ai_store_reference = (GMRFLib_openmp->max_threads_outer > 1 ?
 						   GMRFLib_duplicate_ai_store(G.ai_store, GMRFLib_TRUE, GMRFLib_TRUE) : NULL);
 	int *order = Calloc(2 * n + 1, int);
-
 	order[0] = 2 * n;
 	for (int i = 0; i < n; i++) {
 		order[1 + i] = i;
@@ -779,7 +728,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 	double *early_local_latent = Calloc(G.graph->n, double);
 	double *early_local_hyper = Calloc(n, double);
 	double early_local_value = NAN;
-
 	char first_entry = 1;
 	int replace_from = -1;
 	int replace_to = 2 * n;
@@ -787,7 +735,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 
 #pragma omp parallel for num_threads(nt)
 	for (int ii = 0; ii < 2 * n + 1; ii++) {
-
 		// make sure i=2*n is always in the first round, so we swap first index with 2*n
 		if (first_entry) {
 #pragma omp critical (Name_66725a3e0e4eaee907aad6da6fedf36f9a47acb2)
@@ -796,21 +743,17 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 				first_entry = 0;
 			}
 		}
-
 		int i = order[ii], j;
 		int thread_id = omp_get_thread_num();
 		GMRFLib_ai_store_tp *ais = NULL;
-
 		if (i == replace_from) {
 			i = replace_to;
 		} else if (i == replace_to) {
 			i = replace_from;
 		}
-
 		if (EARLY_STOP_ENABLED) {
 			continue;
 		}
-
 		if (GMRFLib_OPENMP_IN_PARALLEL()) {
 			if (thread_id == 0) {
 				ais = G.ai_store;
@@ -827,13 +770,10 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 			ais = G.ai_store;
 			i2thread[i] = -1;
 		}
-
 		if (EARLY_STOP_ENABLED) {
 			continue;
 		}
-
 		double ff;
-
 		GMRFLib_opt_get_latent(ais->mode);
 		if (i < n) {
 			j = i;
@@ -846,7 +786,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 		} else {
 			j = 0;
 			double f0_local;
-
 			F1(f0_local, j, 0.0, xx_hold[i]);
 			ff = f0_local;
 			f0 = f0_local;
@@ -859,7 +798,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 					if (G.ai_par->fp_log || debug)
 						fprintf((G.ai_par->fp_log ? G.ai_par->fp_log : stderr),
 							"\nEnable early_stop ff < f0: %f < %f (diff %g)\n", ff, f0, f0 - ff);
-
 					if (ISNAN(early_local_value) || (ff < early_local_value)) {
 						Memcpy(early_local_latent, ais->mode, G.graph->n * sizeof(double));
 						Memcpy(early_local_hyper, xx_hold[i], n * sizeof(double));
@@ -877,7 +815,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 			fprintf(G.ai_par->fp_log,
 				"\nEarly stop. Mode not found sufficiently accurate f0=[%.6f] f_best=[%.6f] local.value=[%.6f]\n\n", f0, B.f_best,
 				early_local_value);
-
 		if (G.ai_par->mode_restart) {
 			if (early_local_value != B.f_best) {
 				// we are unable to reproduce the current 'f_best'. we need to reset the 'f_best', and restart from there
@@ -904,17 +841,14 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 		for (int i = 0; i < n; i++) {
 			hessian[i + i * n] = (f1[i] - 2 * f0 + fm1[i]) / SQR(h);
 		}
-
 		early_stop = 0;
 		double f_best_save = B.f_best;
-
 		if (!G.ai_par->hessian_force_diagonal) {
 			typedef struct {
 				int i, j;
 			} Idx_tp;
 			int nn = (n * (n - 1)) / 2;
 			Idx_tp *idx = NULL;
-
 			idx = Calloc(nn, Idx_tp);
 			for (int i = 0, k = 0; i < n; i++) {
 				for (int j = i + 1; j < n; j++) {
@@ -923,26 +857,20 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 					k++;
 				}
 			}
-
 			int enable_early_stop = 0;	       /* this must be enabled for early_stop to work here */
-
 			nt = IMIN(nn, GMRFLib_openmp->max_threads_outer);
 #pragma omp parallel for num_threads(nt)
 			for (int k = 0; k < nn; k++) {
 				int thread_id = omp_get_thread_num();
-
 				int ii, jj;
 				double f11 = NAN, fm11 = NAN, f1m1 = NAN, fm1m1 = NAN;
 				GMRFLib_ai_store_tp *ais = NULL;
-
 				ii = idx[k].i;
 				jj = idx[k].j;
 				hessian[ii + jj * n] = hessian[jj + ii * n] = NAN;
-
 				if (enable_early_stop && early_stop) {
 					continue;
 				}
-
 				if (GMRFLib_OPENMP_IN_PARALLEL()) {
 					if (thread_id == 0) {
 						ais = G.ai_store;
@@ -956,7 +884,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 				} else {
 					ais = G.ai_store;
 				}
-
 				GMRFLib_opt_get_latent(ais->mode);
 				if (G.ai_par->hessian_forward_finite_difference) {
 					F2(f11, ii, h, jj, h);
@@ -977,7 +904,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 						early_stop = 1;
 						continue;
 					}
-
 					GMRFLib_opt_get_latent(ais->mode);
 					F2(fm11, ii, -h, jj, h);
 					if (CHECK_FOR_EARLY_STOP && (fm11 < f0) && !early_stop && enable_early_stop) {
@@ -987,7 +913,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 						early_stop = 1;
 						continue;
 					}
-
 					GMRFLib_opt_get_latent(ais->mode);
 					F2(f1m1, ii, h, jj, -h);
 					if (CHECK_FOR_EARLY_STOP && (f1m1 < f0) && !early_stop && enable_early_stop) {
@@ -997,7 +922,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 						early_stop = 1;
 						continue;
 					}
-
 					GMRFLib_opt_get_latent(ais->mode);
 					F2(fm1m1, ii, -h, jj, -h);
 					if (CHECK_FOR_EARLY_STOP && (fm1m1 < f0) && !early_stop && enable_early_stop) {
@@ -1017,7 +941,6 @@ int GMRFLib_opt_estimate_hessian(double *hessian, double *x, double *log_dens_mo
 		if (G.ai_par->fp_log) {
 			fprintf(G.ai_par->fp_log, "\n");
 		}
-
 		if (G.ai_par->stupid_search_mode && G.ai_par->mode_restart && !ISEQUAL(f_best_save, B.f_best)) {
 			/*
 			 * There is a change 
@@ -1083,13 +1006,11 @@ GMRFLib_matrix_tp *GMRFLib_opt_get_directions(void)
 	if (Opt_dir_params.A) {
 		size_t i, j, n;
 		GMRFLib_matrix_tp *D = NULL;
-
 		n = Opt_dir_params.A->size1;
 		D = Calloc(1, GMRFLib_matrix_tp);
 		D->nrow = D->ncol = n;
 		D->elems = ISQR(n);
 		D->A = Calloc(ISQR(n), double);
-
 		for (i = 0; i < n; i++) {
 			for (j = 0; j < n; j++) {
 				D->A[i + j * n] = gsl_matrix_get(Opt_dir_params.A, i, j);
@@ -1136,13 +1057,10 @@ void GMRFLib_gsl_df(const gsl_vector *v, void *UNUSED(params), gsl_vector *df)
 
 	double *x = NULL, *gradx = NULL;
 	int ierr;
-
 	Assert(G.nhyper > 0);
 	x = Calloc(G.nhyper, double);
 	gradx = Calloc(G.nhyper, double);
-
 	Memset(gradx, 0, G.nhyper * sizeof(double));	       /* compiler warn */
-
 	for (int i = 0; i < G.nhyper; i++) {
 		x[i] = gsl_vector_get(v, i);
 	}
@@ -1151,7 +1069,6 @@ void GMRFLib_gsl_df(const gsl_vector *v, void *UNUSED(params), gsl_vector *df)
 		gsl_vector_set(df, i, gradx[i]);
 	}
 	GMRFLib_opt_get_latent(G.ai_store->mode);
-
 	Free(x);
 	Free(gradx);
 }
@@ -1165,13 +1082,10 @@ void GMRFLib_gsl_fdf(const gsl_vector *v, void *UNUSED(params), double *f, gsl_v
 	// opt_dir_params_tp *par = (opt_dir_params_tp *) params;
 	double *x = NULL, *gradx = NULL;
 	int ierr;
-
 	Assert(G.nhyper > 0);
 	x = Calloc(G.nhyper, double);
 	gradx = Calloc(G.nhyper, double);
-
 	Memset(gradx, 0, G.nhyper * sizeof(double));	       /* compiler warning... */
-
 	for (int i = 0; i < G.nhyper; i++) {
 		x[i] = gsl_vector_get(v, i);
 	}
@@ -1188,7 +1102,6 @@ int GMRFLib_gsl_get_results(double *theta_mode, double *log_dens_mode)
 {
 	Memcpy(theta_mode, G.solution, G.nhyper * sizeof(double));
 	*log_dens_mode = G.fvalue;
-
 	return GMRFLib_SUCCESS;
 }
 
@@ -1196,7 +1109,6 @@ int GMRFLib_opt_dir_step(double *x, int idx, double h)
 {
 	if (Opt_dir_params.A) {
 		size_t n = Opt_dir_params.A->size1;
-
 		for (int i = 0; i < (int) n; i++) {
 			x[i] += h * gsl_matrix_get(Opt_dir_params.A, i, idx);
 		}
@@ -1212,7 +1124,6 @@ int GMRFLib_opt_dir_transform_gradient(double *grad)
 	if (Opt_dir_params.A) {
 		size_t n = Opt_dir_params.A->size1, i, j;
 		double *g = Calloc(n, double);
-
 		for (i = 0; i < n; i++) {
 			for (j = 0; j < n; j++) {
 				g[i] += gsl_matrix_get(Opt_dir_params.tAinv, i, j) * grad[j];
@@ -1223,7 +1134,6 @@ int GMRFLib_opt_dir_transform_gradient(double *grad)
 	} else {
 		// the gradient is now ok as is.
 	}
-
 	return GMRFLib_SUCCESS;
 }
 
@@ -1232,12 +1142,10 @@ int GMRFLib_opt_dir_transform_hessian(double *hessian)
 	if (Opt_dir_params.A) {
 		size_t n = Opt_dir_params.A->size1;
 		double *h = Calloc(ISQR(n), double);
-
 		// H = t(solve(A)) %*% hessian %*% solve(A)
 		for (size_t i = 0; i < n; i++) {
 			for (size_t j = i; j < n; j++) {
 				double tmp = 0.0;
-
 				for (size_t ii = 0; ii < n; ii++) {
 					for (size_t jj = 0; jj < n; jj++) {
 						// yes, swap arguments
@@ -1260,21 +1168,16 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 	double step_size = ai_par->gsl_step_size, tol = ai_par->gsl_tol, dx = 0.0;
 	double eps_factor = 1.0;			       /* might depend on nhyper, as nhyper can be large... */
 	int status, iter = 0, iter_min = 1, iter_max = 1000;
-
 	const gsl_multimin_fdfminimizer_type *T = NULL;
 	gsl_multimin_fdfminimizer *s = NULL;
 	gsl_multimin_function_fdf my_func;
 	gsl_vector *x = NULL, *xx = NULL;
-
 	static gsl_matrix *A = NULL;
 	static gsl_matrix *Adir = NULL;
 	static gsl_matrix *tAinv = NULL;
-
 	int gsl_continue = (int) GSL_CONTINUE;		       /* so we can use it as in 'int' */
-
 	if (G.use_directions) {
 		if (Opt_dir_params.reset_directions || !Opt_dir_params.A || (Opt_dir_params.A && Opt_dir_params.A->size1 != (size_t) G.nhyper)) {
-
 			if (!A && !Adir && !tAinv) {
 				A = gsl_matrix_alloc(G.nhyper, G.nhyper);
 				Adir = gsl_matrix_alloc(G.nhyper, G.nhyper);
@@ -1282,15 +1185,12 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 			}
 			gsl_matrix_set_zero(A);
 			gsl_matrix_set_zero(tAinv);
-
 			double eps = GSL_ROOT3_DBL_EPSILON;
 			double diag = sqrt(DMAX(eps, 1.0 - ((double) Adir->size1 - 1.0) * SQR(eps)));
-
 			gsl_matrix_set_all(Adir, eps);
 			for (size_t i = 0; i < Adir->size1; i++) {
 				gsl_matrix_set(Adir, i, i, diag);
 			}
-
 			if (G.directions && !Opt_dir_params.reset_directions) {
 				// start fom here instead
 				if (Adir->size1 == G.directions->size1 && Adir->size2 == G.directions->size2) {
@@ -1305,7 +1205,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 			gsl_matrix_memcpy(A, Adir);
 			gsl_matrix_memcpy(tAinv, Adir);
 			Opt_dir_params.reset_directions = 0;
-
 		} else {
 			// ok
 		}
@@ -1314,18 +1213,15 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 	Opt_dir_params.A = A;
 	Opt_dir_params.tAinv = tAinv;
 	Opt_dir_params.thread_id = 0;
-
 	my_func.n = G.nhyper;
 	my_func.f = &GMRFLib_gsl_f;
 	my_func.df = &GMRFLib_gsl_df;
 	my_func.fdf = &GMRFLib_gsl_fdf;
 	my_func.params = (void *) &Opt_dir_params;
-
 	x = gsl_vector_alloc(G.nhyper);
 	for (size_t i = 0; i < (size_t) G.nhyper; i++) {
 		gsl_vector_set(x, i, G.hyperparam[i][Opt_dir_params.thread_id][0]);
 	}
-
 	// T = gsl_multimin_fdfminimizer_vector_bfgs2; /* GSL version */
 	if (G.parallel_linesearch) {
 		T = gsl_multimin_fdfminimizer_vector_bfgs4;
@@ -1337,7 +1233,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 
 	gsl_vector *x_prev = NULL;
 	double f_prev = gsl_multimin_fdfminimizer_minimum(s);
-
 	xx = gsl_multimin_fdfminimizer_x(s);
 	x_prev = gsl_vector_alloc(xx->size);
 	gsl_vector_memcpy(x_prev, xx);
@@ -1358,12 +1253,9 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 	do {
 		iter++;
 		status = gsl_multimin_fdfminimizer_iterate(s);
-
 		status_g = gsl_multimin_test_gradient(s->gradient, ai_par->gsl_epsg * eps_factor);
 		double gnrm2 = gsl_blas_dnrm2(s->gradient);
-
 		xx = gsl_multimin_fdfminimizer_x(s);
-
 		best_f = GMRFLib_opt_get_f();
 		GMRFLib_opt_get_hyper(best_hyper);
 		best_dx = 0.0;
@@ -1377,13 +1269,11 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 
 		status_best_f = (best_df < ai_par->gsl_epsf * eps_factor ? !gsl_continue : gsl_continue);
 		status_best_x = (best_dx < ai_par->gsl_epsx * eps_factor ? !gsl_continue : gsl_continue);
-
 		if (x_prev) {
 			dx = 0.0;
 			for (size_t i_s = 0; i_s < xx->size; i_s++) {
 				dx += SQR(gsl_vector_get(xx, i_s) - gsl_vector_get(x_prev, i_s));
 			}
-
 			if (G.use_directions) {
 				if (G.nhyper == 1) {
 					gsl_matrix_set(Adir, 0, 0, 1.0);
@@ -1406,7 +1296,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 				GMRFLib_gsl_mgs(A);
 				if (G.ai_par->fp_log) {
 					double cutoff = 0.25 * sqrt(1.0 / A->size1);
-
 					fprintf(G.ai_par->fp_log, "New directions for numerical gradient\n");
 					for (size_t j = 0; j < A->size2; j++) {
 						printf("\t  dir%.2zu", j + 1);
@@ -1417,7 +1306,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 				gsl_matrix_transpose_memcpy(tAinv, A);
 				GMRFLib_gsl_ginv(tAinv, GSL_SQRT_DBL_EPSILON, -1);
 			}
-
 			dx = sqrt(dx / xx->size);
 			status_x = gsl_multimin_test_size(dx, ai_par->gsl_epsx * eps_factor);
 		} else {
@@ -1425,43 +1313,35 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 		}
 
 		double df = ABS(f_prev - gsl_multimin_fdfminimizer_minimum(s));
-
 		status_f = gsl_multimin_test_size(df, ai_par->gsl_epsf * eps_factor);
 		f_prev = gsl_multimin_fdfminimizer_minimum(s);
-
 		if (ai_par->fp_log) {
 			fprintf(ai_par->fp_log, "Iter=%1d ", iter);
-
 			if (status_g != gsl_continue) {
 				fprintf(ai_par->fp_log, "|grad| = %.3g(pass) ", gnrm2);
 			} else {
 				fprintf(ai_par->fp_log, "|grad|=%.3g ", gnrm2);
 			}
-
 			if (status_x != gsl_continue) {
 				fprintf(ai_par->fp_log, "|dx|=%.3g(pass) ", dx);
 			} else {
 				fprintf(ai_par->fp_log, "|dx|=%.3g ", dx);
 			}
-
 			if (status_best_x != gsl_continue) {
 				fprintf(ai_par->fp_log, "|best.dx|=%.3g(pass) ", best_dx);
 			} else {
 				fprintf(ai_par->fp_log, "|best.dx|=%.3g ", best_dx);
 			}
-
 			if (status_f != gsl_continue) {
 				fprintf(ai_par->fp_log, "|df|=%.3g(pass) ", df);
 			} else {
 				fprintf(ai_par->fp_log, "|df|=%.3g ", df);
 			}
-
 			if (status_best_f != gsl_continue) {
 				fprintf(ai_par->fp_log, "|best.df|=%.3g(pass) ", best_df);
 			} else {
 				fprintf(ai_par->fp_log, "|best.df|=%.3g ", best_df);
 			}
-
 			if (status == GSL_ENOPROG) {
 				fprintf(ai_par->fp_log, "Reached numerical limit!");
 			} else if (status != GSL_SUCCESS) {
@@ -1490,7 +1370,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 		Assert(0 == 1);
 		xx = gsl_multimin_fdfminimizer_x(s);
 		G.fvalue = -gsl_multimin_fdfminimizer_minimum(s);
-
 		for (size_t i = 0; i < (size_t) G.nhyper; i++) {
 			G.solution[i] = gsl_vector_get(xx, i);
 		}
@@ -1501,7 +1380,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 
 	// this takes the latent from the best found so far
 	GMRFLib_opt_get_latent(G.ai_store->mode);
-
 	gsl_multimin_fdfminimizer_free(s);
 	gsl_vector_free(x);
 	if (x_prev) {
@@ -1514,7 +1392,6 @@ int GMRFLib_gsl_optimize(GMRFLib_ai_param_tp *ai_par)
 void GMRFLib_opt_trace_append(GMRFLib_opt_trace_tp **otrace, double f, double *theta, int nfunc)
 {
 	int size_alloc = 64;
-
 	if (!*otrace) {
 		*otrace = Calloc(1, GMRFLib_opt_trace_tp);
 		(*otrace)->nt = G.nhyper;
@@ -1536,14 +1413,12 @@ void GMRFLib_opt_trace_append(GMRFLib_opt_trace_tp **otrace, double f, double *t
 
 	static double wtime0 = -1;
 	double wtime = 0.0;
-
 	if (wtime0 < 0) {
 		wtime0 = GMRFLib_timer();
 		wtime = 0.0;
 	} else {
 		wtime = GMRFLib_timer() - wtime0;
 	}
-
 	Memcpy((*otrace)->f + (*otrace)->niter, &f, sizeof(double));
 	Memcpy((*otrace)->wtime + (*otrace)->niter, &wtime, sizeof(double));
 	Memcpy((*otrace)->theta + (*otrace)->niter * (*otrace)->nt, theta, (*otrace)->nt * sizeof(double));
@@ -1580,7 +1455,6 @@ void inla_write_state_to_file(double fval, int nfun, int ntheta, double *theta, 
 
 	static int count = 0;
 	const char *homedir = getenv("HOME");
-
 	if (!homedir) {
 		homedir = getpwuid(getuid())->pw_dir;
 	}
@@ -1590,12 +1464,9 @@ void inla_write_state_to_file(double fval, int nfun, int ntheta, double *theta, 
 	}
 
 	char *templat = NULL;
-
 	GMRFLib_sprintf(&templat, "%s/INLA-state-pid%1d-count%1d-XXXXXX", homedir, (int) getpid(), ++count);
-
 	ssize_t rval;
 	int fd = mkstemp(templat);
-
 	rval = write(fd, &fval, sizeof(double));
 	Assert(rval >= 0);
 	rval = write(fd, &nfun, sizeof(int));
@@ -1613,7 +1484,6 @@ void inla_write_state_to_file(double fval, int nfun, int ntheta, double *theta, 
 		Assert(rval >= 0);
 	}
 	close(fd);
-
 	fprintf(stdout, "\n\n*** state written to file [%s]\n\n", templat);
 }
 #endif
