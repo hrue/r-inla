@@ -14,7 +14,7 @@ control.expert(
   opt.solve = FALSE,
   opt.storage = FALSE,
   opt.num.threads = TRUE,
-  opt.loglike = FALSE,
+  opt.loglike = TRUE,
   memory.alignment = -1,
   blas.num.threads = NULL,
   pin.to.pcores = FALSE
