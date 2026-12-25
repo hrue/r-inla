@@ -200,7 +200,7 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 #define M (*csr)
 	M = Calloc(1, GMRFLib_csr_tp);
 	M->s = GMRFLib_csr_skeleton(graph);
-	
+
 	if (Qfunc == GMRFLib_tabulate_Qfunction_std) {
 		GMRFLib_tabulate_Qfunc_arg_tp *arg = (GMRFLib_tabulate_Qfunc_arg_tp *) Qfunc_arg;
 		if (arg->Q) {
@@ -217,7 +217,6 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 	if (M->copy_only == 0) {
 		M->a = Malloc(M->s->na, double);
 		double val = Qfunc(thread_id, 0, -1, &(M->a[0]), Qfunc_arg);
-
 		if (ISNAN(val)) {
 			double tref = 0.0;
 			int nt_loc = num_threads;
@@ -234,7 +233,6 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 					M->a[k] = Qfunc(thread_id, i, j, NULL, Qfunc_arg);
 				}
 			}
-
 			if (num_threads > 1) {
 				tref += GMRFLib_timer();
 				GMRFLib_adapt_nt_update(tag, tnum, level, tref);
@@ -254,7 +252,6 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 				int k = M->s->ia[i];
 				Qfunc(thread_id, i, -1, &(M->a[k]), Qfunc_arg);
 			}
-
 			if (num_threads > 1) {
 				tref += GMRFLib_timer();
 				GMRFLib_adapt_nt_update(tag, tnum, level, tref);
@@ -262,17 +259,6 @@ int GMRFLib_Q2csr(int thread_id, GMRFLib_csr_tp **csr, GMRFLib_graph_tp *graph, 
 			}
 		}
 	}
-#if 0
-	int nan_error = 0;
-	tref[0] -= GMRFLib_timer();
-	for (int i = 0; i < M->s->na; i++) {
-		GMRFLib_STOP_IF_NAN_OR_INF(M->a[i], i, -1);
-		if (nan_error) {
-			GMRFLib_LEAVE_FUNCTION;
-			return !GMRFLib_SUCCESS;
-		}
-	}
-#endif
 
 	char *tag = NULL;
 	GMRFLib_sprintf(&tag, "%s:%1d:%1d:%1d", __FILE__, __LINE__, graph->n, M->s->na);

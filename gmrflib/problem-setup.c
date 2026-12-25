@@ -48,21 +48,17 @@ int GMRFLib_init_constr_store_logdet(void)
 
 double GMRFLib_Qfunc_wrapper(int thread_id, int sub_node, int sub_nnode, double *values, void *arguments)
 {
-	int node, nnode;
 	double val;
-	GMRFLib_Qfunc_arg_tp *args = NULL;
-
-	args = (GMRFLib_Qfunc_arg_tp *) arguments;
+	GMRFLib_Qfunc_arg_tp *args = (GMRFLib_Qfunc_arg_tp *) arguments;
 
 	// we know that the mapping is identity in this case and that the sub_graph is the same as the graph
 	// this is also validated in the problem-setup
 
-	node = sub_node;
-	nnode = sub_nnode;
-
+	int node = sub_node;
+	int nnode = sub_nnode;
 	if (nnode >= 0) {
 		// the normal case, nothing spesific to do
-		if (node == nnode) {
+		if (unlikely(node == nnode)) {
 			val = (*(args->user_Qfunc)) (thread_id, node, nnode, NULL, args->user_Qfunc_args) + args->diagonal_adds[node];
 		} else {
 			val = (*(args->user_Qfunc)) (thread_id, node, nnode, NULL, args->user_Qfunc_args);
@@ -70,14 +66,12 @@ double GMRFLib_Qfunc_wrapper(int thread_id, int sub_node, int sub_nnode, double 
 	} else {
 		// this is the multi-case
 		val = (*(args->user_Qfunc)) (thread_id, node, -1, values, args->user_Qfunc_args);
-		if (ISNAN(val)) {
+		if (likely(ISNAN(val))) {
 			// the Qfunction does not support it, move on doing it manually
-			int j, jj, k = 0;
-
-			values[k++] = (*(args->user_Qfunc)) (thread_id, node, node, NULL, args->user_Qfunc_args) + args->diagonal_adds[node];
-			for (jj = 0; jj < args->graph->lnnbs[node]; jj++) {
-				j = args->graph->lnbs[node][jj];
-				values[k++] = (*(args->user_Qfunc)) (thread_id, node, j, NULL, args->user_Qfunc_args);
+			values[0] = (*(args->user_Qfunc)) (thread_id, node, node, NULL, args->user_Qfunc_args) + args->diagonal_adds[node];
+			for (int jj = 0, k = 1; jj < args->graph->lnnbs[node]; jj++, k++) {
+				int j = args->graph->lnbs[node][jj];
+				values[k] = (*(args->user_Qfunc)) (thread_id, node, j, NULL, args->user_Qfunc_args);
 			}
 		} else {
 			values[0] += args->diagonal_adds[node];
@@ -392,7 +386,6 @@ int GMRFLib_init_problem_store(int thread_id,
 	GMRFLib_Qfunc_arg_tp *sub_Qfunc_arg = NULL;
 
 	GMRFLib_ENTER_FUNCTION;
-
 	GMRFLib_ASSERT(problem, GMRFLib_EINVARG);
 	GMRFLib_ASSERT(graph, GMRFLib_EINVARG);
 	GMRFLib_ASSERT(Qfunc, GMRFLib_EINVARG);
@@ -430,15 +423,12 @@ int GMRFLib_init_problem_store(int thread_id,
 	 */
 	if (!x) {
 		x = Calloc(graph->n, double);
-
 		free_x = 1;
 	}
 
 	*problem = Calloc(1, GMRFLib_problem_tp);
-
 	if (stiles_idx) {
 		GMRFLib_stiles_idx_tp *sidx = Calloc(1, GMRFLib_stiles_idx_tp);
-
 		Memcpy(sidx, stiles_idx, sizeof(GMRFLib_stiles_idx_tp));
 		if (sidx->within_group < 0) {
 			sidx->within_group = omp_get_thread_num();
@@ -498,7 +488,6 @@ int GMRFLib_init_problem_store(int thread_id,
 		 * use the reordering in store 
 		 */
 		(*problem)->sub_sm_fact.remap = Calloc(sub_n, int);
-
 		Memcpy((*problem)->sub_sm_fact.remap, store->remap, sub_n * sizeof(int));
 		if (smtp == GMRFLib_SMTP_BAND) {
 			(*problem)->sub_sm_fact.bandwidth = store->bandwidth;
@@ -554,6 +543,7 @@ int GMRFLib_init_problem_store(int thread_id,
 	}
 	sub_Qfunc_arg->user_Qfunc = Qfunc;
 	sub_Qfunc_arg->user_Qfunc_args = Qfunc_args;
+
 	GMRFLib_EWRAP1(GMRFLib_tabulate_Qfunc(thread_id, &((*problem)->tab), (*problem)->sub_graph, sub_Qfunc, (void *) sub_Qfunc_arg, NULL));
 
 	Free(sub_Qfunc_arg->diagonal_adds);
@@ -569,7 +559,6 @@ int GMRFLib_init_problem_store(int thread_id,
 	 * zero unless it already is so. [this was a nasty bug...] 
 	 */
 	bb = (*problem)->sub_mean;
-
 	if (b) {
 		Memcpy(bb, b, sub_n * sizeof(double));
 	}
@@ -601,15 +590,14 @@ int GMRFLib_init_problem_store(int thread_id,
 		(*problem)->sub_sm_fact.TAUCS_cache = GMRFLib_taucs_cache_duplicate(store->TAUCS_cache);
 	}
 
-	int ret;
-
-	ret = GMRFLib_build_sparse_matrix(thread_id, &((*problem)->sub_sm_fact), (*problem)->tab->Qfunc,
-					  (char *) ((*problem)->tab->Qfunc_arg), (*problem)->sub_graph, *problem);
+	int ret = GMRFLib_build_sparse_matrix(thread_id, &((*problem)->sub_sm_fact), (*problem)->tab->Qfunc,
+					      (char *) ((*problem)->tab->Qfunc_arg), (*problem)->sub_graph, *problem);
 	if (ret != GMRFLib_SUCCESS) {
 		return ret;
 	}
 
 	ret = GMRFLib_factorise_sparse_matrix(&((*problem)->sub_sm_fact), (*problem)->sub_graph, *problem);
+
 	if (ret != GMRFLib_SUCCESS) {
 #if 0
 #       pragma omp critical (Name_f00e7fa853c3143c7e085df069302f8c195844d1)
@@ -635,14 +623,13 @@ int GMRFLib_init_problem_store(int thread_id,
 	 */
 	if (constr && constr->nc > 0) {
 		int nc;
-		double *aat_m = NULL, alpha, beta, *b_add = NULL, *aqat_m = NULL;
+		double *aat_m = NULL, alpha, beta, *aqat_m = NULL;
 
 		/*
 		 * first make new constraints on the subgraph. ok to call this function if fixed_values is NULL, then
 		 * we just get a copy of constr back. 
 		 */
-		b_add = Calloc((*problem)->sub_graph->n, double);
-
+		double *b_add = Calloc((*problem)->sub_graph->n, double);
 		if (sub_n == graph->n) {
 			GMRFLib_duplicate_constr(&((*problem)->sub_constr), constr, graph);
 		} else {

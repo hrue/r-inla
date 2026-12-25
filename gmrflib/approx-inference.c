@@ -3026,11 +3026,10 @@ int GMRFLib_ai_INLA_experimental(GMRFLib_density_tp ***density,
 				marginal_likelihood->marginal_likelihood_gaussian_approx -=
 				    0.5 * log(gsl_vector_get(eigen_values, (unsigned int) i));
 			}
-			
+
 			if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_EMPIRICAL_BAYES) {
 				marginal_likelihood->marginal_likelihood_integration = marginal_likelihood->marginal_likelihood_gaussian_approx;
-			} else if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD || 
-			    ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_GRID) {
+			} else if (ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_CCD || ai_par->int_strategy == GMRFLib_AI_INT_STRATEGY_GRID) {
 				/*
 				 * in this case we integrate the 'ccd/grid' approximation; the normal with stdev corrections. 
 				 */

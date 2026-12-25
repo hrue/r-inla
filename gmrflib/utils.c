@@ -1781,12 +1781,10 @@ void gsl_sort2_ii(int *RESTRICT data1, int *RESTRICT data2, const int n)
 
 	while (N > 0) {
 		int tmp1 = data1[0];
-
 		data1[0] = data1[N];
 		data1[N] = tmp1;
 
 		int tmp2 = data2[0];
-
 		data2[0] = data2[N];
 		data2[N] = tmp2;
 

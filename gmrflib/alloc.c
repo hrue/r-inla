@@ -28,7 +28,6 @@ int GMRFLib_memory_alignment_enabled = 1;
 void *malloc_intern(size_t size)
 {
 	void *p = malloc(size);
-
 	Assert(p);
 	return p;
 }
@@ -36,10 +35,8 @@ void *malloc_intern(size_t size)
 void *amalloc_intern(size_t size)
 {
 	void *p = NULL;
-
 	if (GMRFLib_memory_alignment_enabled) {
 		size_t new_size = GMRFLib_align_len(size, 1);
-
 		p = aligned_alloc(GMRFLib_memory_alignment, new_size);
 	} else {
 		p = malloc(size);
@@ -51,7 +48,6 @@ void *amalloc_intern(size_t size)
 void *calloc_intern(size_t nmemb, size_t size)
 {
 	void *p = calloc(nmemb, size);
-
 	Assert(p);
 	return p;
 }
@@ -59,11 +55,9 @@ void *calloc_intern(size_t nmemb, size_t size)
 void *acalloc_intern(size_t nmemb, size_t size)
 {
 	void *p = NULL;
-
 	if (GMRFLib_memory_alignment_enabled) {
 		size_t n = nmemb * size;
 		size_t nn = GMRFLib_align_len(n, 1);
-
 		p = aligned_alloc(GMRFLib_memory_alignment, nn);
 		Assert(p);
 		Memset(p, 0, nn);
@@ -77,7 +71,6 @@ void *acalloc_intern(size_t nmemb, size_t size)
 void *realloc_intern(void *ptr, size_t size)
 {
 	void *p = NULL;
-
 	if (ptr) {
 		p = realloc(ptr, size);
 	} else {
@@ -90,7 +83,6 @@ void *realloc_intern(void *ptr, size_t size)
 void *arealloc_intern(void *ptr, size_t size)
 {
 	void *p = NULL;
-
 	if (!ptr) {
 		p = malloc_intern(size);
 	} else {
@@ -101,7 +93,6 @@ void *arealloc_intern(void *ptr, size_t size)
 			if (!GMRFLib_is_aligned(p)) {
 				size_t new_size = GMRFLib_align_len(size, 1);
 				void *pp = malloc_intern(new_size);
-
 				Assert(pp);
 				Memcpy(pp, p, size);
 				Free(p);
@@ -121,7 +112,6 @@ size_t GMRFLib_align_len_OLD(size_t n, size_t size)
 	// assume that _memory_alignment divisible by size (oops: no check)
 	int mm = (size_t) GMRFLib_memory_alignment / size;
 	div_t d = div(n, mm);
-
 	return n + (d.rem == 0 ? 0 : mm - d.rem);
 }
 

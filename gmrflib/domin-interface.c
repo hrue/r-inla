@@ -1408,7 +1408,7 @@ void GMRFLib_opt_trace_append(GMRFLib_opt_trace_tp **otrace, double f, double *t
 		(*otrace)->f = Realloc((*otrace)->f, (*otrace)->nalloc, double);
 		(*otrace)->nfunc = Realloc((*otrace)->nfunc, (*otrace)->nalloc, int);
 		(*otrace)->wtime = Realloc((*otrace)->wtime, (*otrace)->nalloc, double);
-		(*otrace)->theta = Realloc((*otrace)->theta, (*otrace)->nalloc * (*otrace)->nt, double);
+		(*otrace)->theta = Realloc((*otrace)->theta, (*otrace)->nalloc * IMAX(1, (*otrace)->nt), double);
 	}
 
 	static double wtime0 = -1;

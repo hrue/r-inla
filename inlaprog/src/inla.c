@@ -7260,11 +7260,16 @@ int inla_tp_free(inla_tp *mb)
 
 		if (ds.fast_eval) {
 			Free(ds.fast_eval->E);
+			Free(ds.fast_eval->zeroE);
 			Free(ds.fast_eval->S);
 			Free(ds.fast_eval->y);
 			Free(ds.fast_eval->offset);
 			Free(ds.fast_eval->w);
 			Free(ds.fast_eval->nb);
+			Free(ds.fast_eval->store0);
+			Free(ds.fast_eval->store1);
+			Free(ds.fast_eval->store2);
+			GMRFLib_idxval_free(ds.fast_eval->d_idx);
 		}
 
 		Free(d->d);
@@ -7672,7 +7677,7 @@ int main_inla(int argc, char **argv)
 			}
 
 			if (ntt[0] == 1 && ntt[1] == 0 && ntt[2] == 0) {
-				// a special case: -t1  should ensure we're running in (complete) serial mode
+				// a special case: -t1 should ensure we're running in (complete) serial mode
 				ntt[0] = ntt[1] = ntt[2] == 1;
 			} else {
 				if (ntt[0] <= 0) {
@@ -7697,7 +7702,7 @@ int main_inla(int argc, char **argv)
 				}
 				ntt[2] = IMIN(ntt[2], mt);
 			}
-			
+
 			if (verbose > 0) {
 				printf("\tRead ntt %d %d %d with max.threads %d\n", ntt[0], ntt[1], ntt[2], GMRFLib_MAX_THREADS());
 			}

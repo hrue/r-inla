@@ -1,3 +1,16 @@
+#define FE_BLOCK_SIZE 512
+#define FE_OMP_LIMIT 65536
+#define FE_CHUNK_SIZE GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC
+
+void inla_zero_if_true(int n, double *RESTRICT x, const bool *RESTRICT b)
+{
+	// set x[i] to 0 if b[i] is TRUE
+#pragma omp simd
+	for (int i = 0; i < n; i++) {
+		x[i] *= !b[i];
+	}
+}
+
 GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *arg, double *RESTRICT x,
 					     double *RESTRICT aa, double *RESTRICT bb, double *RESTRICT cc)
 {
@@ -38,4 +51,4 @@ GMRFLib_idx_tp *inla_loglikelihood_fast_eval(int thread_id, int nt, void *arg, d
 // this is the optimized one
 #include "inla-fast-eval-likelihood-opt.c"
 // this is more readable, still pretty good. does not include parallel pragma's
-//#include "inla-fast-eval-likelihood.c"
+// #include "inla-fast-eval-likelihood.c"

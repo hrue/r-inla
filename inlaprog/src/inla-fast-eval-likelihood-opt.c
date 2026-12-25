@@ -1,18 +1,5 @@
 // this is the optimized version of the inla-fast-eval-likelihood.c
 
-#define FE_BLOCK_SIZE 512
-#define FE_OMP_LIMIT 65536
-#define FE_CHUNK_SIZE GMRFLib_OPENMP_DEFAULT_CHUNK_SIZE_STATIC
-
-void inla_zero_if_true(int n, double *RESTRICT x, const bool *RESTRICT b)
-{
-	// set x[i] to 0 if b[i] is TRUE
-#pragma omp simd
-	for (int i = 0; i < n; i++) {
-		x[i] *= !b[i];
-	}
-}
-
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
@@ -24,61 +11,52 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	double *store0_ptr;
-#pragma omp atomic read
-	store0_ptr = e->store0;
-
-	if (!store0_ptr) {
+	if (!e->store0) {
 #pragma omp critical (Name_2bae132659e97e9352c315c08ae915f04249a991)
-		{
-#pragma omp atomic read
-			store0_ptr = e->store0;
-			if (!store0_ptr) {
-				double *mem = Malloc(3 * n, double);
-				double *pre_a = mem;
-				double *pre_b = mem + n;
-				double *pre_c = mem + 2 * n;
-				double *logw = NULL;
-				if (!e->w1) {
-					logw = Malloc(n, double);
-					GMRFLib_log(n, e->w, logw);
-				}
-
-				const double *RESTRICT y = e->y;
-				const double *RESTRICT offset = e->offset;
-				const double *RESTRICT w = e->w;
-				const bool w1 = e->w1;
-				const bool d1 = e->d1;
-
-				if (likely(w1 && d1)) {
-#pragma omp parallel for simd schedule(simd: static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT)
-					for (int i = 0; i < n; i++) {
-						double yi = y[i] - offset[i];
-						pre_a[i] = fma(-0.5, yi * yi, LOG_NORMC_GAUSSIAN);
-						pre_b[i] = yi;
-						pre_c[i] = 1.0;
-					}
-				} else {
-					const double *RESTRICT d = e->d_idx->val;
-#pragma omp parallel for simd schedule(simd: static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT)
-					for (int i = 0; i < n; i++) {
-						double yi = y[i] - offset[i];
-						double tau = w1 ? 1.0 : w[i];
-						double ltau = w1 ? 0.0 : logw[i];
-						double di = d1 ? 1.0 : d[i];
-						double a_val = fma(-0.5 * tau, yi * yi, LOG_NORMC_GAUSSIAN + 0.5 * ltau);
-						pre_a[i] = di * a_val;
-						pre_b[i] = di * (tau * yi);
-						pre_c[i] = di * tau;
-					}
-				}
-#pragma omp atomic write
-				e->store0 = mem;
-				store0_ptr = mem;
+		if (!e->store0) {
+			double *mem = Calloc(3 * n, double);
+			double *pre_a = mem;
+			double *pre_b = mem + n;
+			double *pre_c = mem + 2 * n;
+			double *logw = NULL;
+			if (!e->w1) {
+				logw = Calloc(n, double);
+				GMRFLib_log(n, e->w, logw);
 			}
+
+			const double *RESTRICT y = e->y;
+			const double *RESTRICT offset = e->offset;
+			const double *RESTRICT w = e->w;
+			const bool w1 = e->w1;
+			const bool d1 = e->d1;
+
+			if (likely(w1 && d1)) {
+				for (int i = 0; i < n; i++) {
+					double yi = y[i] - offset[i];
+					pre_a[i] = fma(-0.5, yi * yi, LOG_NORMC_GAUSSIAN);
+					pre_b[i] = yi;
+					pre_c[i] = 1.0;
+				}
+			} else {
+				const double *RESTRICT d = e->d_idx->val;
+#pragma omp simd
+				for (int i = 0; i < n; i++) {
+					double yi = y[i] - offset[i];
+					double tau = w1 ? 1.0 : w[i];
+					double ltau = w1 ? 0.0 : logw[i];
+					double di = d1 ? 1.0 : d[i];
+					double a_val = fma(-0.5 * tau, yi * yi, LOG_NORMC_GAUSSIAN + 0.5 * ltau);
+					pre_a[i] = di * a_val;
+					pre_b[i] = di * (tau * yi);
+					pre_c[i] = di * tau;
+				}
+			}
+			Free(logw);
+			e->store0 = mem;
 		}
 	}
 
+	double *store0_ptr = e->store0;
 	const double *RESTRICT pre_a = store0_ptr;
 	const double *RESTRICT pre_b = store0_ptr + n;
 	const double *RESTRICT pre_c = store0_ptr + 2 * n;
@@ -115,35 +93,24 @@ void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_
 	int n = e->d_idx->n;
 	double lprec, prec;
 
-	double *store0_ptr;
-#pragma omp atomic read
-	store0_ptr = e->store0;
-
-	if (!store0_ptr) {
+	if (!e->store0) {
 #pragma omp critical (Name_f29d11438ebc09b2d2fcbd1b59de7b0f1638b365)
-		{
-#pragma omp atomic read
-			store0_ptr = e->store0;
-			if (!store0_ptr) {
-				double *mem = Malloc(3 * n, double);
-				double *logw = mem;
-				double *y_adj = mem + n;
-				double *half_y2 = mem + 2 * n;
-				if (!e->w1) {
-					GMRFLib_log(n, e->w, logw);
-				}
-#pragma omp simd
-				for (int i = 0; i < n; i++) {
-					double yi = e->y[i] - e->offset[i];
-					y_adj[i] = yi;
-					half_y2[i] = 0.5 * yi * yi;
-				}
-#pragma omp atomic write
-				e->store0 = mem;
-				store0_ptr = mem;
+		if (!e->store0) {
+			double *mem = Calloc(3 * n, double);
+			double *logw = mem;
+			double *half_y2 = mem + 2 * n;
+			if (!e->w1) {
+				GMRFLib_log(n, e->w, logw);
 			}
+#pragma omp simd
+			for (int i = 0; i < n; i++) {
+				double yi = e->y[i] - e->offset[i];
+				half_y2[i] = 0.5 * yi * yi;
+			}
+			e->store0 = mem;
 		}
 	}
+	double *store0_ptr = e->store0;
 
 	if (likely(ds->data_observations.log_prec_gaussian_offset[thread_id][0] > log_prec_limit)) {
 		lprec = ds->data_observations.log_prec_gaussian[thread_id][0];
@@ -203,6 +170,53 @@ void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_
 			ccoof[j] = di * tau;
 		}
 	}
+
+#if 0
+	for (int i = 0; i < e->d_idx->n; i++) {
+		int j = e->d_idx->idx[i];
+		lprec = ds->data_observations.log_prec_gaussian[thread_id][0];
+		double p = exp(lprec) * w[i];
+		double di = d[i];
+
+		double aval = -0.9189385332 + 0.5 * log(p) - 0.5 * p * SQR(y[i] - x[j]);
+		double bval = p * (y[i] - x[j]);
+		double cval = -p;
+
+		double x0 = x[j];
+		double aa = aval + x0 * (-bval + 0.5 * x0 * cval);
+		double bb = bval - x0 * cval;
+		double cc = cval;
+
+		aval = aa * di;
+		bval = bb * di;
+		cval = -cc * di;
+
+		int err = 0;
+		if (ABS(aval - acoof[j]) > 1E-6 || ABS(bval - bcoof[j]) > 1E-6 || ABS(cval - ccoof[j]) > 1E-6)
+			err++;
+		if (err) {
+#       pragma omp critical (Name_poasjdjasd)
+			{
+				P(e->seq);
+				P(i);
+				P(j);
+				P(x[j]);
+				P(y[i]);
+				P(w[i]);
+				P(prec);
+				P(d[i]);
+				P(aval);
+				P(bval);
+				P(cval);
+				P(acoof[j]);
+				P(bcoof[j]);
+				P(ccoof[j]);
+			}
+		}
+		if (err)
+			abort();
+	}
+#endif
 }
 
 #pragma GCC diagnostic pop
@@ -210,45 +224,34 @@ void loglikelihood_fast_eval_gaussian_identity_link(int thread_id, int POSSIBLY_
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
+void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), int nt, void *arg,
 					      double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	double *store1_ptr;
-#pragma omp atomic read
-	store1_ptr = e->store1;
-
-	if (!store1_ptr) {
+	if (!e->store0) {
 #pragma omp critical (Name_aaab16d4d530d920a8e4b175a86ae6fdb937969f)
-		{
-#pragma omp atomic read
-			store1_ptr = e->store1;
-			if (!store1_ptr) {
-				double *tmp = Malloc(n, double);
-				double *tmpp = Malloc(n, double);
-				e->zeroE = Calloc(n, bool);
-				GMRFLib_log(n, e->E, tmp);
-				// need to handle the case E=0, as we have defined log(E)=0 for the Poisson...
-#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(parallel: n > FE_OMP_LIMIT && nt > 1)
-				for (int i = 0; i < n; i++) {
-					if (ISZERO(e->E[i])) {
-						e->zeroE[i] = 1;
-						tmp[i] = 0.0;  /* set log(E[i])=0 */
-					}
-					tmpp[i] = my_gsl_sf_lnfact((int) e->y[i]);
+		if (!e->store0) {
+			double *tmp = Calloc(n, double);
+			double *tmpp = Calloc(n, double);
+			e->zeroE = Calloc(n, bool);
+			GMRFLib_log(n, e->E, tmp);
+			// need to handle the case E=0, as we have defined log(E)=0 for the Poisson...
+			for (int i = 0; i < n; i++) {
+				if (ISZERO(e->E[i])) {
+					e->zeroE[i] = 1;
+					tmp[i] = 0.0;	       /* set log(E[i])=0 */
 				}
-#pragma omp simd
-				for (int i = 0; i < n; i++) {
-					tmp[i] += e->offset[i];
-				}
-				e->store0 = tmp;	       /* logE + offset */
-#pragma omp atomic write
-				e->store1 = tmpp;	       /* log_y! */
-				store1_ptr = tmpp;
+				tmpp[i] = my_gsl_sf_lnfact((int) e->y[i]);
 			}
+#pragma omp simd
+			for (int i = 0; i < n; i++) {
+				tmp[i] += e->offset[i];
+			}
+			e->store1 = tmpp;		       /* log_y! */
+			e->store0 = tmp;		       /* logE + offset */
 		}
 	}
 
@@ -256,7 +259,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 	 * 2 * 512 * 8 bytes = 8 KB -> fits entirely in L1 Data Cache 
 	 */
 	const double *RESTRICT logE = e->store0;
-	const double *RESTRICT log_yfact = store1_ptr;
+	const double *RESTRICT log_yfact = e->store1;
 	const double *RESTRICT y = e->y;
 
 	if (likely(e->seq)) {
@@ -393,34 +396,23 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id), int POSSIBLY_UNUSED(nt), void *arg,
+void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id), int nt, void *arg,
 						 double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	Data_section_tp *ds = (Data_section_tp *) arg;
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	double *store0_ptr;
-#pragma omp atomic read
-	store0_ptr = e->store0;
-
-	if (!store0_ptr) {
+	if (!e->store0) {
 #pragma omp critical (Name_d524d7d00cff3e0d3400009dc9b3187c4b84fa49)
-		{
-#pragma omp atomic read
-			store0_ptr = e->store0;
-			if (!store0_ptr) {
-				double *tmp = Malloc(n, double);
-#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
-				for (int i = 0; i < n; i++) {
-					gsl_sf_result res = { 0, 0 };
-					gsl_sf_lnchoose_e((unsigned int) e->nb[i], (unsigned int) e->y[i], &res);
-					tmp[i] = res.val;
-				}
-#pragma omp atomic write
-				e->store0 = tmp;	       /* log(n choose y) */
-				store0_ptr = tmp;
+		if (!e->store0) {
+			double *tmp = Calloc(n, double);
+			for (int i = 0; i < n; i++) {
+				gsl_sf_result res = { 0, 0 };
+				gsl_sf_lnchoose_e((unsigned int) e->nb[i], (unsigned int) e->y[i], &res);
+				tmp[i] = res.val;
 			}
+			e->store0 = tmp;		       /* log(n choose y) */
 		}
 	}
 
@@ -428,7 +420,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 	 * 3 * 512 * 8 bytes = 12 KB -> fits entirely in L1 Data Cache 
 	 */
 	const double *RESTRICT offset = e->offset;
-	const double *RESTRICT store0 = store0_ptr;
+	const double *RESTRICT store0 = e->store0;
 	const double *RESTRICT y = e->y;
 	const double *RESTRICT nb = e->nb;
 	const double *RESTRICT d = e->d_idx->val;
@@ -510,7 +502,7 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 __attribute__((target_clones(INLA_CLONE_TARGETS "default")))
-void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int POSSIBLY_UNUSED(nt), void *arg,
+void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int nt, void *arg,
 						double *RESTRICT x, double *RESTRICT acoof, double *RESTRICT bcoof, double *RESTRICT ccoof)
 {
 	Data_section_tp *ds = (Data_section_tp *) arg;
@@ -521,36 +513,25 @@ void loglikelihood_fast_eval_nbinomial_log_link(int thread_id, int POSSIBLY_UNUS
 	const double *RESTRICT E = e->E;
 	const double *RESTRICT S = e->S;
 
-	double *store0_ptr;
-#pragma omp atomic read
-	store0_ptr = e->store0;
-
-	if (!store0_ptr) {
+	if (!e->store0) {
 #pragma omp critical (Name_4a6ff8f1e880df0284478deb75aefa66c60debcb)
-		{
-#pragma omp atomic read
-			store0_ptr = e->store0;
-			if (!store0_ptr) {
-				double *tmp = Malloc(n, double);
-				double *tmpp = Malloc(n, double);
-				GMRFLib_log(n, (double *) E, tmp);
+		if (!e->store0) {
+			double *tmp = Calloc(n, double);
+			double *tmpp = Calloc(n, double);
+			GMRFLib_log(n, (double *) E, tmp);
 #pragma omp simd
-				for (int i = 0; i < n; i++) {
-					tmp[i] += e->offset[i];
-				}
-#pragma omp parallel for num_threads(nt) schedule(static, FE_CHUNK_SIZE) if(n > FE_OMP_LIMIT && nt > 1)
-				for (int i = 0; i < n; i++) {
-					tmpp[i] = my_gsl_sf_lnfact((int) y[i]);
-				}
-				e->store1 = tmpp;	       /* log(y!) */
-#pragma omp atomic write
-				e->store0 = tmp;	       /* log(E) + offset */
-				store0_ptr = tmp;
+			for (int i = 0; i < n; i++) {
+				tmp[i] += e->offset[i];
 			}
+			for (int i = 0; i < n; i++) {
+				tmpp[i] = my_gsl_sf_lnfact((int) y[i]);
+			}
+			e->store1 = tmpp;		       /* log(y!) */
+			e->store0 = tmp;		       /* log(E) + offset */
 		}
 	}
 
-	const double *RESTRICT logE = store0_ptr;
+	const double *RESTRICT logE = e->store0;
 	const double *RESTRICT log_yfact = e->store1;
 	const double exp_theta = exp(ds->data_observations.log_size[thread_id][0]);
 	const int variant = ds->variant;

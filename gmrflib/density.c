@@ -1110,13 +1110,13 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 			GMRFLib_density_create_normal(density, (*densities)->mean, (*densities)->stdev, (*densities)->std_mean,
 						      (*densities)->std_stdev, 1);
 		}
-		break;
+			break;
 		case GMRFLib_DENSITY_TYPE_SKEWNORMAL:
 		{
 			// there no no cost of doing lookup_tables
 			GMRFLib_density_create_sn(density, *((*densities)->sn_param), (*densities)->std_mean, (*densities)->std_stdev, 1);
 		}
-		break;
+			break;
 		case GMRFLib_DENSITY_TYPE_AUTO:
 		case GMRFLib_DENSITY_TYPE_SCGAUSSIAN:
 		{
@@ -1133,7 +1133,7 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 					       (*densities)->std_mean, (*densities)->std_stdev, ((*densities)->P || (*densities)->Pinv ? 1 : 0));
 			Calloc_free();
 		}
-		break;
+			break;
 
 		default:
 			Assert(0 == 1);
@@ -1225,14 +1225,14 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 		{
 			GMRFLib_density_create_normal(density, 0.0, 1.0, mean, stdev, GMRFLib_TRUE);
 		}
-		break;
+			break;
 
 		case GMRFLib_DENSITY_TYPE_AUTO:
 		case GMRFLib_DENSITY_TYPE_SCGAUSSIAN:
 		{
 			GMRFLib_density_create(density, GMRFLib_DENSITY_TYPE_SCGAUSSIAN, nx, xx, log_dens, mean, stdev, GMRFLib_TRUE);
 		}
-		break;
+			break;
 
 		case GMRFLib_DENSITY_TYPE_SKEWNORMAL:
 		{
@@ -1271,7 +1271,8 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 			} else {
 				// we know the mean and variance, as we have computed this above more accurately, above, from the mixture. it seems
 				// reasonable to estimate skewness using the numerical compute mean and variance, so its coherent. but after our
-				// skewness estimate, we can revert back to the previously computed values, which is (0,1) in the standarized scale.
+				// skewness estimate, we can revert back to the previously computed values, which is (0,1) in the standarized
+				// scale.
 				sn_mean = 0.0;
 				sn_stdev = sn_var = 1.0;
 				GMRFLib_sn_param_tp sn_p;
@@ -1280,17 +1281,18 @@ int GMRFLib_density_combine_x(GMRFLib_density_tp **density, GMRFLib_density_tp *
 				GMRFLib_density_create_sn(density, sn_p, mean, stdev, GMRFLib_TRUE);
 			}
 		}
-		break;
+			break;
 
 		default:
 			Assert(0 == 1);
 		}
 	}
-	
+
 	Calloc_free();
 
 	return GMRFLib_SUCCESS;
 }
+
 #pragma GCC diagnostic pop
 
 int GMRFLib_density_create_normal(GMRFLib_density_tp **density, double mean, double stdev, double std_mean, double std_stdev, int lookup_tables)

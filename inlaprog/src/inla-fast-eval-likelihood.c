@@ -10,9 +10,9 @@ void loglikelihood_fast_eval_stdgaussian_identity_link(int POSSIBLY_UNUSED(threa
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	if (!(e->store0)) {
+	if (!e->store0) {
 #pragma omp critical (Name_3a8b8bcdf6a84d240ac73277a9e066b38003fcc9)
-		if (!(e->store0)) {
+		if (!e->store0) {
 			double *tmp = Malloc(n, double);
 			double *tmp2 = Malloc(n, double);
 			GMRFLib_log(n, e->w, tmp);
@@ -155,9 +155,9 @@ void loglikelihood_fast_eval_gaussian_identity_link(int POSSIBLY_UNUSED(thread_i
 	int n = e->d_idx->n;
 	double lprec, prec;
 
-	if (!(e->store0)) {
+	if (!e->store0) {
 #pragma omp critical (Name_715b96fb6f8b0746275475dacc1f218fc2a5c661)
-		if (!(e->store0)) {
+		if (!e->store0) {
 			double *tmp = Malloc(n, double);
 			double *tmp2 = Malloc(n, double);
 			GMRFLib_log(n, e->w, tmp);
@@ -314,19 +314,20 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	if (!(e->store1)) {
+	if (!e->store0) {
 #pragma omp critical (Name_aaab16d4d530d920a8e4b175a86ae6fdb937969f)
-		if (!(e->store1)) {
+		if (!e->store0) {
 			double *tmp = Malloc(n, double);
 			double *tmpp = Malloc(n, double);
+			e->zeroE = Calloc(n, bool);
 			GMRFLib_log(n, e->E, tmp);
 			// need to handle the case E=0, as we have defined log(E)=0 for the Poisson...
-			GMRFLib_idx_create(&e->zeroE);
 			for (int i = 0; i < n; i++) {
 				if (ISZERO(e->E[i])) {
-					GMRFLib_idx_add(&e->zeroE, i);
+					e->zeroE[i] = 1;
 					tmp[i] = 0.0;	       /* set log(E[i])=0 */
 				}
+				tmpp[i] = my_gsl_sf_lnfact((int) e->y[i]);
 			}
 #pragma omp simd
 			for (int i = 0; i < n; i++) {
@@ -335,14 +336,13 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 			for (int i = 0; i < n; i++) {
 				tmpp[i] = my_gsl_sf_lnfact((int) e->y[i]);
 			}
-			e->store0 = tmp;		       /* logE + offset */
 			e->store1 = tmpp;		       /* log_y! */
+			e->store0 = tmp;		       /* logE + offset */
 		}
 	}
-	// need this to vectorize better
+
 	double *xx = Malloc(n, double);
 	double *exx = Malloc(n, double);
-
 	const double *RESTRICT logE = e->store0;
 	const double *RESTRICT log_yfact = e->store1;
 	const double *RESTRICT y = e->y;
@@ -359,12 +359,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 			xx[i] = x_j0[i] + logE[i];
 		}
 		GMRFLib_exp(n, xx, exx);
-
-#pragma omp simd
-		for (int i = 0; i < e->zeroE->n; i++) {
-			int j = e->zeroE->idx[i];
-			exx[j] = 0.0;
-		}
+		inla_zero_if_true(n, exx, e->zeroE);
 
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
@@ -405,12 +400,7 @@ void loglikelihood_fast_eval_poisson_log_link(int POSSIBLY_UNUSED(thread_id), in
 			xx[i] = x[j] + logE[i];
 		}
 		GMRFLib_exp(n, xx, exx);
-
-#pragma omp simd
-		for (int i = 0; i < e->zeroE->n; i++) {
-			int j = e->zeroE->idx[i];
-			exx[j] = 0.0;
-		}
+		inla_zero_if_true(n, exx, e->zeroE);
 
 #pragma omp simd
 		for (int i = 0; i < n; i++) {
@@ -464,9 +454,9 @@ void loglikelihood_fast_eval_binomial_logit_link(int POSSIBLY_UNUSED(thread_id),
 	inla_fast_eval_tp *e = ds->fast_eval;
 	int n = e->d_idx->n;
 
-	if (!(e->store0)) {
+	if (!e->store0) {
 #pragma omp critical (Name_4bad2a30ecfb5a3e19de32413d59602b7535cf5e)
-		if (!(e->store0)) {
+		if (!e->store0) {
 			double *tmp = Malloc(n, double);
 			for (int i = 0; i < n; i++) {
 				gsl_sf_result res = { 0, 0 };
@@ -574,9 +564,9 @@ void loglikelihood_fast_eval_nbinomial_log_link(int POSSIBLY_UNUSED(thread_id), 
 	const double *RESTRICT E = e->E;
 	const double *RESTRICT S = e->S;
 
-	if (!(e->store0)) {
+	if (!e->store0) {
 #pragma omp critical (Name_4a6ff8f1e880df0284478deb75aefa66c60debcb)
-		if (!(e->store0)) {
+		if (!e->store0) {
 			double *tmp = Malloc(n, double);
 			double *tmpp = Malloc(n, double);
 			GMRFLib_log(n, (double *) E, tmp);

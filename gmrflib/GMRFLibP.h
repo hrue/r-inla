@@ -805,9 +805,10 @@ typedef enum {
 #       define GMRFLib_INT_GHQ_POINTS   (15)		       /* MUST BE ODD!!!! for the quadrature */
 #       define GMRFLib_INT_GHQ_ALLOC_LEN (16)		       /* This must align with MEM_ALIGN */
 
-#       define TIMER_INIT(use_, n_)				\
+#       define TIMER_INIT(use_, n_)			\
 	static double timer_[2 + (n_)];			\
 	static int timer_first_ = 1;			\
+	static int timer_line_[(n_)] = {0};		\
 	const int timer_use_ = use_;			\
 	int timer_n_ = 2 + n_;				\
 	int timer_idx_ = -1;				\
@@ -816,22 +817,25 @@ typedef enum {
 		GMRFLib_dfill(timer_n_, 0.0, timer_);	\
 	}
 
-#       define TIMER_CHECK							\
+#       define TIMER_CHECK						\
 	if (timer_use_) {						\
 		Assert(timer_idx_ < timer_n_);				\
 		double tim = GMRFLib_timer();				\
-		if (timer_idx_ >= 0)					\
+		if (timer_idx_ >= 0) {					\
 			timer_[timer_idx_] += tim;			\
-		timer_[++timer_idx_] -= tim;				\
+			timer_line_[timer_idx_] = __LINE__;		\
+		}							\
+		timer_idx_++;						\
+		timer_[timer_idx_] -= tim;				\
 	}
 
-#       define TIMER_SUMMARY							\
+#       define TIMER_SUMMARY						\
 	TIMER_CHECK;							\
 	if (timer_use_ && timer_idx_ > 0) {				\
 		double sum = GMRFLib_dsum(timer_idx_, timer_);		\
 		printf("\n%s:%d: (%s) relative ", __FILE__, __LINE__, __GMRFLib_FuncName); \
 		for (int i_ = 0; i_ < timer_idx_; i_++) {		\
-			printf(" [%1d] %.4f", i_, timer_[i_] / sum);	\
+			printf("\t[%1d] %.4f (LINE: %1d)\n", i_, timer_[i_] / sum, timer_line_[i_]); \
 		}							\
 		printf("\n\n");						\
 	}								\

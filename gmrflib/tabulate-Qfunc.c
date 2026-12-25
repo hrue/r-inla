@@ -143,9 +143,7 @@ int GMRFLib_tabulate_Qfunc_core(int thread_id,
 			GMRFLib_adapt_nt_update(tag, tnum, level, tref);
 			Free(tag);
 		}
-
 	}
-
 	return GMRFLib_SUCCESS;
 }
 

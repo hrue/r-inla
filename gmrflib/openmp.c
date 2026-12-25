@@ -47,7 +47,7 @@ int GMRFLib_openmp_implement_strategy(GMRFLib_openmp_place_tp place, void *arg, 
 	// why is there two things essentially doing the same thing? 
 	// GMRFLib_openmp->max_threads_outer = GMRFLib_openmp->max_threads_nested[0];
 	// GMRFLib_openmp->max_threads_inner = GMRFLib_openmp->max_threads_nested[1];
-	
+
 	GMRFLib_ENTER_FUNCTION;
 	int debug = GMRFLib_DEBUG_IF_TRUE();
 	int nt;

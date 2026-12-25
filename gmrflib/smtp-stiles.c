@@ -548,7 +548,6 @@ void GMRFLib_stiles_Qinv(GMRFLib_stiles_idx_tp *stiles_idx)
 int GMRFLib_stiles_build(GMRFLib_stiles_idx_tp *stiles_idx, int thread_id, GMRFLib_Qfunc_tp *Qfunc, void *Qfunc_arg)
 {
 	GMRFLib_stiles_idx_tp lidx = *stiles_idx;
-
 	lidx.within_group = (stiles_idx->within_group < 0 ? omp_get_thread_num() : stiles_idx->within_group);
 
 	// return a malloc'ed vector of Qi. values
@@ -557,7 +556,6 @@ int GMRFLib_stiles_build(GMRFLib_stiles_idx_tp *stiles_idx, int thread_id, GMRFL
 
 	GMRFLib_graph_tp *graph = (GMRFLib_graph_tp *) (store->graphs->ptr[lidx.in_group]);
 	int n = graph->n;
-
 	int N = graph->n + graph->nnz / 2;
 	double *x = Malloc(N, double);
 
@@ -568,13 +566,11 @@ int GMRFLib_stiles_build(GMRFLib_stiles_idx_tp *stiles_idx, int thread_id, GMRFL
 		Memcpy(x, arg->Q->a, N * sizeof(double));
 	} else {
 		double *values = Calloc(1 + graph->max_nnbs, double);
-
 		if (ISNAN(Qfunc(thread_id, 0, -1, values, Qfunc_arg))) {
 			for (int i = 0, k = 0; i < n; i++) {
 				x[k++] = Qfunc(thread_id, i, i, NULL, Qfunc_arg);
 				for (int jj = 0; jj < graph->lnnbs[i]; jj++) {
 					int j = graph->lnbs[i][jj];
-
 					x[k++] = Qfunc(thread_id, i, j, NULL, Qfunc_arg);
 				}
 			}
@@ -582,7 +578,6 @@ int GMRFLib_stiles_build(GMRFLib_stiles_idx_tp *stiles_idx, int thread_id, GMRFL
 			for (int i = 0, k = 0; i < n; i++) {
 				Qfunc(thread_id, i, -1, values, Qfunc_arg);
 				int len = 1 + graph->lnnbs[i];
-
 				Memcpy(x + k, values, len * sizeof(double));
 				k += len;
 			}
